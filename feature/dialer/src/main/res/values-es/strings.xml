@@ -31,4 +31,5 @@
     <string name="history_search_empty_description">Prueba con otro nombre o número de teléfono, o limpia la búsqueda para ver todos los registros.</string>
     <string name="dialer_calling_code_description">Prefijo %1$s, %2$s</string>
     <string name="dialer_matched_contact_description">Contacto guardado: %1$s</string>
+    <string name="dialer_keypad_title">Teclado numérico</string>
 </resources>

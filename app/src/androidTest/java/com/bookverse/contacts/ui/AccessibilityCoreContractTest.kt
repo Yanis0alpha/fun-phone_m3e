@@ -31,8 +31,7 @@ class AccessibilityCoreContractTest {
                             NavigationItem.Recents,
                             NavigationItem.Extras,
                         ),
-                        indicatorProgress = 0f,
-                        backgroundColor = MaterialTheme.colorScheme.background,
+                        selectedPage = 0,
                         onTabSelected = {},
                     )
                 }

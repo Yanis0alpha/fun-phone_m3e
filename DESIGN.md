@@ -60,7 +60,7 @@ flowchart TD
     Favorites --> Detail[Detalle de contacto]
     Contacts --> Detail
     History --> Detail
-    Main --> Dialer[Marcador]
+    Main --> Dialer[Hoja persistente del marcador]
     Tools --> Productivity[Notas · Gastos · Pomodoro]
     Tools --> Protected[Contraseñas · contenido protegido]
     Tools --> Utilities[QR · Voz · Festivos · Paint]
@@ -365,9 +365,9 @@ La migración conserva las demás preferencias. Elegir un estilo o importar pref
 migración como aplicada; la elección no se vuelve a sobrescribir. El backup conserva los tres
 estilos, las semillas nuevas, el color personalizado y la variante oscura.
 
-`AppChrome` centraliza medidas y `LocalAppChromeStyle` coordina tema, barras, controles y dock.
-`AppScreenScaffold` posee el backdrop de cada destino secundario; en las pestañas comparte el estado
-de `MainNavigationScaffold` para que encabezado y dock reutilicen una sola captura del contenido.
+`AppChrome` centraliza medidas y `LocalAppChromeStyle` coordina tema, encabezados y controles.
+`AppScreenScaffold` posee el backdrop de cada pantalla. La navegación inferior y la hoja del
+marcador son superficies Material 3 y no capturan el contenido de las pestañas.
 La fuente de captura contiene únicamente el contenido detrás de las barras. Los controles y
 títulos se dibujan fuera del efecto. El contenedor raíz de navegación no captura destinos secundarios.
 La fuente incluye el color base del `Scaffold`: el espacio vacío conserva el fondo real al
@@ -381,7 +381,7 @@ otra capa por superficie que no cabe a 120 Hz; por debajo usa la superficie sól
 blur y refracción en Android 12+ y Desactivados lo apaga. Android 10–11, ahorro de batería,
 dispositivos de poca memoria y editores protegidos/cámara/juegos usan siempre una superficie tonal
 sólida. La preferencia es local del dispositivo y no viaja en la copia de ajustes. Notas, la lista de Contraseñas
-y Gastos comparten el backdrop real de las pestañas. Los listeners y capas se liberan al abandonar
+y Gastos usan un backdrop por pantalla, igual que las pestañas. Los listeners y capas se liberan al abandonar
 su composición, y el backdrop se descarta cuando la ventana deja de estar visible. El acceso
 autenticado y `FLAG_SECURE` siguen perteneciendo a `ProtectedScreenHost`, no a la política visual.
 Las llamadas conservan sus superficies y contratos Telecom.
@@ -404,13 +404,21 @@ En ventanas de menos de 480 dp de alto usa la barra compacta para reservar espac
 no consume desplazamientos del formulario. `AppBarStateRegistry` conserva solo offsets de barras
 y listas por ruta/carpeta; nunca guarda contenido de formularios. Las cuatro pestañas conservan
 sus estados al volver desde un detalle. `MainTabPagerSync` coordina el toque y el swipe con el
-indicador del dock. Las transiciones conservan sus tipos, invierten la dirección al volver y
+indicador de la barra de navegación. Las transiciones conservan sus tipos, invierten la dirección al volver y
 respetan la velocidad elegida y la escala de animaciones del sistema.
 
-El dock tiene márgenes de 16 dp, ancho máximo de 560 dp, forma de cápsula y altura según el texto.
+Todas las pestañas principales usan la misma `NavigationBar` Material 3 de ancho completo, con
+etiquetas y un indicador `primaryContainer`/`onPrimaryContainer`. Justo encima se encuentra la
+hoja estándar del marcador (`BottomSheetScaffold`), sin FAB. En reposo reserva el 10 % de la altura
+de la ventana (mínimo táctil de 48 dp); al deslizar hacia arriba se expande al 70 %. Tocar el asa
+permite alternar sin deslizar. Un gesto hacia abajo o Atrás vuelve a la posición de reposo, sin
+cambiar de pestaña ni borrar el número en edición. La barra permanece accesible en ambos estados.
+El teclado numérico, las acciones y las sugerencias se desplazan juntos si falta espacio. La hoja
+no se superpone a los editores, al onboarding ni a las pantallas de llamada.
+
 `LiquidGlassSurface` reutiliza el backdrop con blur de 10 dp, reflejos direccionales y sombra discreta.
 Los reflejos se concentran en dos zonas opuestas y desaparecen entre ellas; nunca dibujan un aro
-uniforme ni un segundo círculo interior. Dock, FAB y búsquedas comparten este material. Las topbars
+uniforme ni un segundo círculo interior. Los FAB de creación y las búsquedas comparten este material. Las topbars
 usan su variante de ancho completo, con blur de 16 dp y un reflejo tenue en el borde inferior.
 El cristal flotante claro usa `surfaceContainerHigh` con menos tinte y una absorción tonal amplia;
 la reflexión y el volumen siguen siendo visibles sobre fondos uniformes, incluso blancos. Ese
@@ -421,29 +429,14 @@ En Android 13+ un shader AGSL refracta únicamente el fondo en los bordes; icono
 fuera de esa capa. Android 12 conserva blur y reflejos. Las condiciones de fallback mantienen una
 superficie sólida y desactivan la refracción. El shader se compila una vez por superficie y sus
 uniforms solo cambian con el tamaño/densidad; no existe una animación ambiental permanente.
-La selección mantiene una cápsula de cristal neutro que se desplaza y estira ligeramente con el
-progreso del pager. El icono y el texto seleccionados usan `primary`, derivado del acento elegido;
-sobre cristal claro se profundiza hacia `onSurface` para mantener el contraste con la lente y la absorción óptica,
-y los inactivos usan `onSurfaceVariant`; el color sigue directamente el progreso del swipe.
-El estado seleccionado también se anuncia mediante semántica Tab y texto en negrita. La respuesta
-al toque y al foco se recorta a la cápsula de cada opción para evitar contornos rectangulares.
-El marcador aparece separado por encima. Su FAB Moderno
-es circular de 64 dp, usa cristal neutro con icono nítido y reduce suavemente su escala al pulsarlo.
-`ModernFloatingActionButton` también sirve a las acciones de creación compartidas.
-Inicio, Notas, Contraseñas y Gastos usan este mismo FAB, con el cristal y reflejos parciales del dock,
-sin aro uniforme ni lente circular interior. La lente de selección queda reservada al dock y usa
-un relleno tonal sin contorno propio.
+`ModernFloatingActionButton` se conserva para las acciones de creación de Notas, Contraseñas y Gastos.
 El icono permanece nítido fuera de la capa óptica. Los menús flotantes de Notas y Contraseñas se dibujan en `contentOverlay`
 de `AppScreenScaffold`, como hermanos del contenido capturado. Nunca forman parte de su propia
 fuente de blur. La lista de Contraseñas y los Gastos bloqueados crean esa fuente únicamente dentro
 del contenido autenticado; al bloquearse se elimina la composición y su capa óptica. Los editores
 protegidos y las demás rutas excluidas conservan la superficie sólida con reflejos, incluso si
 heredan una captura de un contenedor superior.
-`DialerFloatingActionButton` comparte las tres variantes entre la pantalla principal y el preview:
-Moderno conserva el cristal de 64 dp; Minimal usa un círculo de 56 dp, superficie neutra, icono
-`onSurface` y borde; Retro conserva el FAB Material con acento. El espacio inferior desplazable se
-calcula con la altura real del dock y del inset del sistema; con teclado abierto se reserva el inset IME. Los grupos
-Modernos usan esquinas de 24 dp y los controles accionables conservan un mínimo de 48 dp.
+Los grupos Modernos usan esquinas de 24 dp y los controles accionables conservan un mínimo de 48 dp.
 
 Apariencia edita un borrador local con una vista previa conjunta y datos ficticios. Solo Aplicar
 escribe sus valores en una transacción; Cancelar descarta el borrador. Se conservan las 27 semillas
@@ -460,8 +453,8 @@ los gates físicos de fluidez, 60/120 Hz y llamadas. El presupuesto p90 ≤ 24 m
 Los enlaces telefónicos entregan destino e input en una sola actualización de `NavigationViewModel`,
 antes de que termine la carga inicial. Los intents nuevos sustituyen el número incluso si el marcador
 ya está abierto. Recrear la Activity no vuelve a aplicar el enlace sobre una edición del usuario.
-El número vive solo en memoria del ViewModel; el estado guardado conserva únicamente rutas. Abrir
-el FAB o un intent DIAL sin datos abre el marcador vacío. Ningún enlace inicia una llamada por sí solo.
+El número vive solo en memoria del ViewModel; el estado guardado conserva únicamente rutas. Un intent DIAL
+sin datos abre el marcador vacío. Ningún enlace inicia una llamada por sí solo.
 El prefijo internacional `+` se conserva al pegar o editar; un número que ya lo incluye no recibe
 un segundo prefijo del selector de país. Actualizar el editor desde un enlace deja el cursor al final.
 

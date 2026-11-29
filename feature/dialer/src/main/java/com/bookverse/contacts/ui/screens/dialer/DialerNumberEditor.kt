@@ -52,6 +52,7 @@ internal fun DialerNumberEditor(
             DialerEditText(context).apply {
                 registerEditText(this)
                 setBackgroundColor(AndroidColor.TRANSPARENT)
+                isSaveEnabled = false
                 isSingleLine = true
                 gravity = Gravity.CENTER
                 setPadding(0, 0, 0, 0)

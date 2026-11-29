@@ -23,7 +23,7 @@ class MainTabNavigationBarTest {
         val selectedRoute = AtomicReference<String>()
         showTabs(
             tabs = allTabs,
-            indicatorProgress = 1f,
+            selectedPage = 1,
             onTabSelected = { selectedRoute.set(it.route) },
         )
 
@@ -41,7 +41,7 @@ class MainTabNavigationBarTest {
     fun hiddenToolsConfigurationDoesNotExposeTheToolsTab() {
         showTabs(
             tabs = allTabs.dropLast(1),
-            indicatorProgress = 0f,
+            selectedPage = 0,
             onTabSelected = {},
         )
 
@@ -59,7 +59,7 @@ class MainTabNavigationBarTest {
 
     private fun showTabs(
         tabs: List<NavigationItem>,
-        indicatorProgress: Float,
+        selectedPage: Int,
         onTabSelected: (NavigationItem) -> Unit,
     ) {
         composeRule.runOnUiThread {
@@ -67,8 +67,7 @@ class MainTabNavigationBarTest {
                 MaterialTheme {
                     MainTabNavigationBar(
                         tabs = tabs,
-                        indicatorProgress = indicatorProgress,
-                        backgroundColor = MaterialTheme.colorScheme.background,
+                        selectedPage = selectedPage,
                         onTabSelected = onTabSelected,
                     )
                 }

@@ -71,6 +71,7 @@ done
 
 app_test_classes="com.bookverse.contacts.ui.screens.settings.OnboardingRestorationTest"
 app_test_classes+=",com.bookverse.contacts.ui.navigation.MainTabNavigationBarTest"
+app_test_classes+=",com.bookverse.contacts.ui.navigation.MainDialerSheetTest"
 app_test_classes+=",com.bookverse.contacts.ui.screens.tools.ToolsPresetSelectorTest"
 app_test_classes+=",com.bookverse.contacts.ui.AccessibilityCoreContractTest"
 

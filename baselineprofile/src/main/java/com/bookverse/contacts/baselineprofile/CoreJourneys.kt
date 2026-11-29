@@ -18,7 +18,7 @@ private const val UI_TIMEOUT_MILLIS = 5_000L
 private const val TAB_CONTACTS = "Contacts"
 private const val TAB_FAVORITES = "Favorites"
 private const val TAB_HISTORY = "History"
-private const val DIALER_DESCRIPTION = "Dialer"
+private const val KEYPAD_LABEL = "Keypad"
 private const val DIALED_DIGITS = "5551234"
 private const val JOURNEY_LOCALE = "en-US"
 
@@ -84,7 +84,7 @@ private fun MacrobenchmarkScope.openTab(label: String) {
 }
 
 private fun MacrobenchmarkScope.openDialer() {
-    findRequired(By.desc(DIALER_DESCRIPTION)).click()
+    findRequired(By.text(KEYPAD_LABEL)).click()
     device.waitForIdle()
     DIALED_DIGITS.forEach { digit ->
         keypadKey(digit).click()

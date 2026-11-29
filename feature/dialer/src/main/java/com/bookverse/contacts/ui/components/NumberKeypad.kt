@@ -33,6 +33,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.onClick as accessibilityClick
+import androidx.compose.ui.semantics.onLongClick
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -184,6 +189,21 @@ private fun RowScope.NumberKeypadButton(
                 scaleX = scale,
                 scaleY = scale
             )
+            .semantics(mergeDescendants = true) {
+                role = Role.Button
+                accessibilityClick {
+                    currentOnKeyDown?.invoke()
+                    currentOnClick()
+                    currentOnKeyUp?.invoke()
+                    true
+                }
+                if (onLongPress != null) {
+                    onLongClick {
+                        currentOnLongPress?.invoke()
+                        true
+                    }
+                }
+            }
             .pointerInput(Unit) {
                 detectTapGestures(
                     onPress = {

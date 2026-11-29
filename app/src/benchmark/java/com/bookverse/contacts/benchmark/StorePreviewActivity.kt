@@ -250,14 +250,13 @@ class StorePreviewActivity : FragmentActivity() {
                         bottomBar = {
                             MainTabNavigationBar(
                                 tabs = listOf(NavigationItem.Favorites, NavigationItem.Contacts, NavigationItem.Recents, NavigationItem.Extras),
-                                indicatorProgress = when (scene) { "contacts" -> 1f; "tools" -> 3f; else -> 0f },
-                                backgroundColor = colors.background,
+                                selectedPage = when (scene) { "contacts" -> 1; "tools" -> 3; else -> 0 },
                                 onTabSelected = {},
                             )
                         },
-                        floatingActionButton = {},
-                        containerColor = colors.background,
-                        contentWindowInsets = WindowInsets(0, 0, 0, 0),
+                        dialerContent = {
+                            DialerScreen(null, settings, contacts, number, {}, phoneActions = PhoneActions, onCallPhoneNumber = { _, _ -> })
+                        },
                     ) { padding -> Box(Modifier.fillMaxSize().padding(padding)) { SceneContent(scene, number, fixtureNote) } }
                 } else {
                     SceneContent(scene, number, fixtureNote)

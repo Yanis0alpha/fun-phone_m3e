@@ -5,7 +5,6 @@ import android.app.Activity
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.animation.core.EaseInElastic
 import androidx.compose.animation.core.EaseOutElastic
@@ -32,7 +31,6 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
@@ -48,7 +46,6 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.bookverse.contacts.core.ui.R
-import com.bookverse.contacts.ui.components.DialerFloatingActionButton
 import com.bookverse.contacts.data.model.Contact
 import com.bookverse.contacts.domain.contacts.ContactInputPolicy
 import com.bookverse.contacts.data.notes.ChecklistItem
@@ -147,7 +144,6 @@ fun MainScreen(
     val accentBarStyle by appSettingsViewModel.accentBarStyle.collectAsStateWithLifecycle()
     val immersiveIncomingCallsEnabled by appSettingsViewModel.immersiveIncomingCalls.collectAsStateWithLifecycle()
     val backgroundColor = MaterialTheme.colorScheme.background
-    val textColor = MaterialTheme.colorScheme.onBackground
     val fontFamily = remember(fontType) { Fonts.getFontFamily(fontType) }
     val profileContact = contactsViewModel.profile.collectAsStateWithLifecycle().value
     val contacts by contactsViewModel.contacts.collectAsStateWithLifecycle()
@@ -178,7 +174,6 @@ fun MainScreen(
         }
     }
     val mainTabRoutes = mainTabs.map { it.route }
-    val isMainTab = mainTabRoutes.contains(currentScreen)
 
     LaunchedEffect(toolsOrder.toolsMenuHidden) {
         if (toolsOrder.toolsMenuHidden && currentScreen == NavigationItem.Extras.route) {
@@ -326,22 +321,6 @@ fun MainScreen(
     val pagerState = rememberPagerState(
         initialPage = mainTabRoutes.indexOf(currentScreen).coerceAtLeast(0)
     ) { mainTabRoutes.size }
-
-    val listStateProvider: () -> LazyListState? = {
-        when (currentScreen) {
-            NavigationItem.Contacts.route -> contactsListState
-            NavigationItem.Recents.route -> historyListState
-            NavigationItem.Extras.route -> extrasListState
-            else -> null
-        }
-    }
-
-    val gridStateProvider: () -> LazyGridState? = {
-        when (currentScreen) {
-            NavigationItem.Favorites.route -> favoritesGridState
-            else -> null
-        }
-    }
 
     val routeStateHolder = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
     val appBarStates = com.bookverse.contacts.ui.components.rememberAppBarStateRegistry()
@@ -574,9 +553,7 @@ fun MainScreen(
                         ) { screen ->
                             when (screen) {
                                 null -> routeStateHolder.SaveableStateProvider("main") { MainTabsScaffold(
-                                    isMainTab = isMainTab,
                                     pagerState = pagerState,
-                                    backgroundColor = backgroundColor,
                                     navigationViewModel = navigationViewModel,
                                     mainTabs = mainTabs,
                                     favoritesGridState = favoritesGridState,
@@ -600,32 +577,16 @@ fun MainScreen(
                                         navigationViewModel.openSecondary(SecondaryScreen.PROFILE)
                                     },
                                     onCreateContact = {
+                                        addContactPhone = ""
+                                        addContactCountry = null
                                         navigationViewModel.openSecondary(SecondaryScreen.ADD_CONTACT)
                                     },
                                     onDialerPhoneNumberChange = navigationViewModel::setDialerNumber,
-                                    floatingActionButton = {
-                                        val listState = listStateProvider()
-                                        val gridState = gridStateProvider()
-                                        val hideOnScroll by remember(listState, gridState) {
-                                            derivedStateOf {
-                                                when {
-                                                    listState != null ->
-                                                        listState.isScrollInProgress &&
-                                                            listState.firstVisibleItemScrollOffset > 0
-                                                    gridState != null ->
-                                                        gridState.isScrollInProgress &&
-                                                            gridState.firstVisibleItemScrollOffset > 0
-                                                    else -> false
-                                                }
-                                            }
-                                        }
-
-                                        AnimatedVisibility(visible = isMainTab && (accentBarStyle == AccentBarStyle.MODERN || !hideOnScroll)) {
-                                            DialerFloatingActionButton(
-                                                style = accentBarStyle,
-                                                onClick = { navigationViewModel.openDialer() },
-                                            )
-                                        }
+                                    dialerNumber = dialerPhoneNumber,
+                                    onAddDialedContact = { phone, country ->
+                                        addContactPhone = phone
+                                        addContactCountry = country
+                                        navigationViewModel.openSecondary(SecondaryScreen.ADD_CONTACT)
                                     },
                                 ) }
 

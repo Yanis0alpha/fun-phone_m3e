@@ -4,18 +4,15 @@ import com.bookverse.contacts.utils.PhoneActions
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.consumeWindowInsets
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.derivedStateOf
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import com.bookverse.contacts.data.model.Contact
+import com.bookverse.contacts.settings.Country
+import com.bookverse.contacts.ui.screens.dialer.DialerScreen
 import com.bookverse.contacts.utils.SecondaryScreen
 import com.bookverse.contacts.ui.screens.tools.ToolsScreen
 import com.bookverse.contacts.ui.screens.contacts.ContactListScreen
@@ -27,9 +24,7 @@ import com.bookverse.contacts.ui.viewmodel.NavigationViewModel
 
 @Composable
 fun MainTabsScaffold(
-    isMainTab: Boolean,
     pagerState: PagerState,
-    backgroundColor: Color,
     navigationViewModel: NavigationViewModel,
     mainTabs: List<NavigationItem>,
     favoritesGridState: LazyGridState,
@@ -46,30 +41,30 @@ fun MainTabsScaffold(
     onNavigateToProfile: () -> Unit,
     onCreateContact: () -> Unit,
     onDialerPhoneNumberChange: (String) -> Unit,
-    floatingActionButton: @Composable () -> Unit = {},
+    dialerNumber: String,
+    onAddDialedContact: (String, Country?) -> Unit,
 ) {
     val tabStateHolder = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
-    val indicatorProgress by remember {
-        derivedStateOf {
-            pagerState.currentPage + pagerState.currentPageOffsetFraction
-        }
-    }
 
     MainNavigationScaffold(
         bottomBar = {
-            if (isMainTab) {
-                MainTabNavigationBar(
-                    tabs = mainTabs,
-                    indicatorProgress = indicatorProgress,
-                    backgroundColor = backgroundColor,
-                    onTabSelected = { navigationViewModel.navigateTo(it.route) },
-                )
-            }
+            MainTabNavigationBar(
+                tabs = mainTabs,
+                selectedPage = pagerState.currentPage,
+                onTabSelected = { navigationViewModel.navigateTo(it.route) },
+            )
         },
-        floatingActionButton = floatingActionButton,
-        modifier = Modifier,
-        contentWindowInsets = WindowInsets(0, 0, 0, 0),
-        containerColor = backgroundColor
+        dialerContent = {
+            DialerScreen(
+                onBack = null,
+                appSettingsViewModel = appSettingsViewModel,
+                directory = contactsViewModel,
+                phoneNumber = dialerNumber,
+                onPhoneNumberChange = onDialerPhoneNumberChange,
+                onAddContactClick = onAddDialedContact,
+                phoneActions = PhoneActions,
+            )
+        },
     ) { innerPadding ->
         HorizontalPager(
             state = pagerState,

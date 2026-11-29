@@ -1,69 +1,122 @@
 package com.bookverse.contacts.ui.navigation
 
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.ime
-import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Scaffold
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Dialpad
+import androidx.compose.material3.BottomSheetScaffold
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.SheetValue
+import androidx.compose.material3.Text
+import androidx.compose.material3.rememberBottomSheetScaffoldState
+import androidx.compose.material3.rememberStandardBottomSheetState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.layout.onSizeChanged
-import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.bookverse.contacts.ui.components.LocalAppBackdrop
-import com.bookverse.contacts.ui.components.LocalMainContentBottomPadding
-import com.bookverse.contacts.ui.components.rememberAppBackdrop
-import com.bookverse.contacts.ui.theme.LocalAppChromeStyle
-import com.bookverse.contacts.ui.theme.chromePolicy
+import com.bookverse.contacts.feature.dialer.R
+import kotlinx.coroutines.launch
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun MainNavigationScaffold(
-    modifier: Modifier,
     bottomBar: @Composable () -> Unit,
-    floatingActionButton: @Composable () -> Unit,
-    containerColor: Color,
-    contentWindowInsets: WindowInsets,
+    dialerContent: @Composable () -> Unit,
+    modifier: Modifier = Modifier,
     content: @Composable (PaddingValues) -> Unit,
 ) {
-    if (!LocalAppChromeStyle.current.chromePolicy.floatingDock) {
-        Scaffold(
-            modifier = modifier.navigationBarsPadding(), bottomBar = bottomBar,
-            floatingActionButton = floatingActionButton, containerColor = containerColor,
-            contentWindowInsets = contentWindowInsets, content = content,
-        )
-        return
+    val sheet = rememberStandardBottomSheetState(initialValue = SheetValue.PartiallyExpanded, skipHiddenState = true)
+    val scaffold = rememberBottomSheetScaffoldState(bottomSheetState = sheet)
+    val dialerState = rememberSaveableStateHolder()
+    val scope = rememberCoroutineScope()
+
+    BoxWithConstraints(modifier.fillMaxSize().imePadding()) {
+        val peek = (maxHeight * 0.10f).coerceAtLeast(48.dp)
+        val expanded = (maxHeight * 0.70f).coerceAtLeast(peek)
+        Column(Modifier.fillMaxSize()) {
+            BottomSheetScaffold(
+                modifier = Modifier.weight(1f).fillMaxWidth().clipToBounds()
+                    .consumeWindowInsets(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom))
+                    .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)),
+                scaffoldState = scaffold,
+                containerColor = MaterialTheme.colorScheme.background,
+                sheetPeekHeight = peek,
+                sheetContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+                sheetDragHandle = { DialerSheetHandle(peek) },
+                sheetContent = {
+                    var bodyVisible by remember { mutableStateOf(false) }
+                    val showKeypad = bodyVisible || sheet.currentValue == SheetValue.Expanded ||
+                        sheet.targetValue == SheetValue.Expanded
+                    Box(
+                        Modifier.fillMaxWidth().height(expanded - peek)
+                            .onGloballyPositioned { bodyVisible = it.boundsInRoot().height > 1f },
+                    ) {
+                        if (showKeypad) {
+                            BackHandler { scope.launch { sheet.partialExpand() } }
+                            dialerState.SaveableStateProvider("keypad") { dialerContent() }
+                        }
+                    }
+                },
+                content = content,
+            )
+            bottomBar()
+        }
     }
-    val backdrop = rememberAppBackdrop()
-    val density = LocalDensity.current
-    val imeHeight = with(density) { WindowInsets.ime.getBottom(this).toDp() }
-    var dockHeight by remember { mutableStateOf(100.dp) }
-    CompositionLocalProvider(
-        LocalAppBackdrop provides backdrop,
-        LocalMainContentBottomPadding provides if (imeHeight > 0.dp) imeHeight else dockHeight + 80.dp,
+}
+
+@Composable
+private fun DialerSheetHandle(height: Dp) {
+    Column(
+        modifier = Modifier.fillMaxWidth().height(height),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically),
     ) {
-        Box(modifier.fillMaxSize()) {
-            // The active screen supplies the shared source for its header and this dock.
-            Box(Modifier.fillMaxSize()) { content(PaddingValues()) }
-            if (imeHeight == 0.dp) {
-                Box(
-                    Modifier.align(Alignment.BottomCenter)
-                        .onSizeChanged { dockHeight = with(density) { it.height.toDp() } }
-                        .navigationBarsPadding().padding(bottom = 8.dp),
-                ) { bottomBar() }
-                Box(Modifier.align(Alignment.BottomEnd).padding(end = 20.dp, bottom = dockHeight + 12.dp)) {
-                    floatingActionButton()
-                }
-            }
+        Spacer(Modifier.size(32.dp, 4.dp).background(MaterialTheme.colorScheme.outline, CircleShape))
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Icon(Icons.Rounded.Dialpad, contentDescription = null, modifier = Modifier.size(20.dp))
+            Text(
+                text = stringResource(R.string.dialer_keypad_title),
+                style = MaterialTheme.typography.titleSmall,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
         }
     }
 }

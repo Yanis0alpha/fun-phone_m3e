@@ -45,6 +45,7 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
@@ -63,6 +64,7 @@ import com.bookverse.contacts.feature.dialer.R
 import com.bookverse.contacts.ui.components.NumberKeypad
 import com.bookverse.contacts.ui.theme.AppChrome
 import com.bookverse.contacts.ui.theme.CallAcceptColor
+import com.bookverse.contacts.ui.theme.highestContrastContent
 import com.bookverse.contacts.ui.theme.chromePolicy
 import com.bookverse.contacts.ui.theme.AccentBarStyle
 import com.bookverse.contacts.core.ui.R as CoreUiR
@@ -94,6 +96,7 @@ internal fun DialerScreenLayout(
     onOneLongPress: () -> Unit,
     onNumberLongPress: (Int) -> Unit,
     loadContactPhoto: suspend (Uri) -> Bitmap?,
+    inSheet: Boolean = false,
     numberContext: DialerNumberContext = DialerNumberContext(),
     onCountryClick: (() -> Unit)? = null,
     onMatchedContactClick: (() -> Unit)? = null,
@@ -106,44 +109,18 @@ internal fun DialerScreenLayout(
         val availableHeight = maxHeight
         val fontScale = LocalDensity.current.fontScale
         val keypadSpacing = if (compactHeight) 4.dp else 8.dp
-        val compactButtonSize = if (compactHeight && fontScale < 1.5f) 52.dp else null
+        val compactButtonSize = when {
+            inSheet -> (44.dp * fontScale).coerceAtLeast(if (maxHeight < 400.dp) 48.dp else 56.dp)
+            compactHeight && fontScale < 1.5f -> 52.dp
+            else -> null
+        }
 
-        Column(
-            modifier = Modifier
-                .widthIn(max = 600.dp)
-                .fillMaxWidth()
-                .fillMaxSize(),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            DialerResultsArea(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .weight(1f),
-                dialedNumber = dialedNumber,
-                suggestionEntries = suggestionEntries,
-                filteredContacts = filteredContacts,
-                unknownTitle = unknownTitle,
-                accentColor = accentColor,
-                textColor = textColor,
-                loadContactPhoto = loadContactPhoto,
-                onContactCall = onContactCall,
-                onAddContact = onAddContact,
-            )
-
+        val keypad: @Composable (Modifier) -> Unit = { panelModifier ->
             DialerControlPanel(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .then(
-                        if (compactHeight) {
-                            Modifier
-                                .heightIn(max = availableHeight)
-                                .verticalScroll(rememberScrollState())
-                        } else {
-                            Modifier
-                        }
-                    ),
+                modifier = panelModifier,
                 accentColor = accentColor,
-                accentBarStyle = accentBarStyle,
+                accentBarStyle = if (inSheet) AccentBarStyle.MINIMAL else accentBarStyle,
+                inSheet = inSheet,
                 fontType = fontType,
                 dtmfTonesEnabled = dtmfTonesEnabled,
                 vibrationDuration = vibrationDuration,
@@ -167,6 +144,39 @@ internal fun DialerScreenLayout(
                 keypadSpacing = keypadSpacing,
             )
         }
+
+        Column(
+            modifier = Modifier
+                .widthIn(max = 600.dp)
+                .fillMaxWidth()
+                .fillMaxSize(),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            DialerResultsArea(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .weight(1f),
+                keypad = if (inSheet) ({ keypad(Modifier.fillMaxWidth()) }) else null,
+                dialedNumber = dialedNumber,
+                suggestionEntries = suggestionEntries,
+                filteredContacts = filteredContacts,
+                unknownTitle = unknownTitle,
+                accentColor = accentColor,
+                textColor = textColor,
+                loadContactPhoto = loadContactPhoto,
+                onContactCall = onContactCall,
+                onAddContact = onAddContact,
+            )
+            if (!inSheet) {
+                keypad(
+                    if (compactHeight) {
+                        Modifier.fillMaxWidth().heightIn(max = availableHeight).verticalScroll(rememberScrollState())
+                    } else {
+                        Modifier.fillMaxWidth()
+                    },
+                )
+            }
+        }
     }
 }
 
@@ -184,6 +194,7 @@ internal fun DialerResultsArea(
     loadContactPhoto: suspend (Uri) -> Bitmap?,
     onContactCall: (String) -> Unit,
     onAddContact: () -> Unit,
+    keypad: (@Composable () -> Unit)? = null,
 ) {
     val showAddContactCta = dialedNumber.isNotBlank() && dialedNumber.none { it == '*' || it == '#' }
 
@@ -192,6 +203,7 @@ internal fun DialerResultsArea(
         contentPadding = contentPadding,
         verticalArrangement = Arrangement.spacedBy(if (modern) 2.dp else 8.dp),
     ) {
+        if (keypad != null) item(key = "keypad") { keypad() }
         if (dialedNumber.isEmpty()) {
             item(key = "dialer_suggestions_title") {
                 DialerSectionHeading(
@@ -283,6 +295,7 @@ private fun DialerControlPanel(
     modifier: Modifier,
     accentColor: Color,
     accentBarStyle: AccentBarStyle,
+    inSheet: Boolean,
     fontType: String,
     dtmfTonesEnabled: String,
     vibrationDuration: Int,
@@ -318,20 +331,26 @@ private fun DialerControlPanel(
 
     Surface(
         modifier = modifier,
-        shape = panelShape,
-        color = colorScheme.surface,
+        shape = if (inSheet) RectangleShape else panelShape,
+        color = if (inSheet) colorScheme.surfaceContainerLow else colorScheme.surface,
         contentColor = colorScheme.onSurface,
         tonalElevation = if (isMinimal) 0.dp else 2.dp,
-        border = panelBorder,
+        border = if (inSheet) null else panelBorder,
     ) {
         Column(
-            modifier = Modifier.padding(
+            modifier = if (inSheet) Modifier else Modifier.padding(
                 start = if (keypadButtonSize != null) 12.dp else 20.dp,
                 end = if (keypadButtonSize != null) 12.dp else 20.dp,
                 top = if (keypadButtonSize != null) 12.dp else 18.dp,
                 bottom = if (keypadButtonSize != null) 16.dp else 24.dp,
             ),
-            verticalArrangement = Arrangement.spacedBy(if (keypadButtonSize != null) 10.dp else 16.dp),
+            verticalArrangement = Arrangement.spacedBy(
+                when {
+                    inSheet -> 8.dp
+                    keypadButtonSize != null -> 10.dp
+                    else -> 16.dp
+                },
+            ),
         ) {
             if (!numberContext.isEmpty || onCountryClick != null) {
                 DialerNumberContextRow(
@@ -421,6 +440,7 @@ private fun DialerControlPanel(
                 dtmfTonesEnabled = dtmfTonesEnabled,
                 buttonSize = keypadButtonSize,
                 keySpacing = keypadSpacing,
+                keyContainerColor = if (inSheet) colorScheme.surfaceContainerHighest else null,
             )
 
             Row(
@@ -446,7 +466,7 @@ private fun DialerControlPanel(
                     icon = Icons.Outlined.Call,
                     label = stringResource(CoreUiR.string.call),
                     containerColor = CallAcceptColor,
-                    contentColor = contentColorFor(CallAcceptColor),
+                    contentColor = if (inSheet) highestContrastContent(CallAcceptColor) else contentColorFor(CallAcceptColor),
                     onClick = onCall,
                 )
             }

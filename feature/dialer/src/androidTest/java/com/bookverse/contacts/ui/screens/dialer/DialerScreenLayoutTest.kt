@@ -1,6 +1,7 @@
 package com.bookverse.contacts.ui.screens.dialer
 
 import androidx.activity.ComponentActivity
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.Modifier
@@ -14,6 +15,7 @@ import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
@@ -181,6 +183,21 @@ class DialerScreenLayoutTest {
         assertEquals(plainCall, contextCall)
     }
 
+    @Test
+    fun compactSheetScrollsToEveryKeyAndRequiresAnExplicitCall() {
+        val digits = StringBuilder()
+        val called = AtomicBoolean(false)
+        showLayout(inSheet = true, onDigit = { digits.append(it) }, onCall = { called.set(true) })
+        for (key in listOf("2", "0", "*", "#")) {
+            composeRule.onNodeWithText(key).performScrollTo().assertIsDisplayed().performClick()
+        }
+        assertEquals("20*#", digits.toString())
+        assertTrue(!called.get())
+        composeRule.onNodeWithText(composeRule.activity.getString(CoreUiR.string.call))
+            .performScrollTo().assertIsDisplayed().performClick()
+        assertTrue(called.get())
+    }
+
     private fun showLayout(
         dialedNumber: String = "",
         filteredContacts: List<DialerContactSearchIndex> = emptyList(),
@@ -188,11 +205,15 @@ class DialerScreenLayoutTest {
         onAddContact: () -> Unit = {},
         numberContext: DialerNumberContext = DialerNumberContext(),
         accentBarStyle: AccentBarStyle = AccentBarStyle.MINIMAL,
+        inSheet: Boolean = false,
+        onDigit: (String) -> Unit = {},
+        onCall: () -> Unit = {},
     ) {
         testContent.show {
             MaterialTheme {
                 DialerScreenLayout(
-                    modifier = Modifier.fillMaxSize(),
+                    modifier = if (inSheet) Modifier.height(210.dp) else Modifier.fillMaxSize(),
+                    inSheet = inSheet,
                     accentColor = Color(0xFF2196F3),
                     textColor = MaterialTheme.colorScheme.onBackground,
                     accentBarStyle = accentBarStyle,
@@ -212,11 +233,11 @@ class DialerScreenLayoutTest {
                     registerEditText = {},
                     onContactCall = onContactCall,
                     onAddContact = onAddContact,
-                    onCall = {},
+                    onCall = onCall,
                     onWhatsApp = {},
                     onDelete = {},
                     onLongDelete = {},
-                    onDigit = {},
+                    onDigit = onDigit,
                     onOneLongPress = {},
                     onNumberLongPress = {},
                     loadContactPhoto = { null },

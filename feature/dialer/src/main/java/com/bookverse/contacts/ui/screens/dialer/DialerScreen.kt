@@ -6,6 +6,8 @@ import android.content.Context
 import android.view.inputmethod.InputMethodManager
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -22,7 +24,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
@@ -60,7 +64,7 @@ import kotlin.math.min
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun DialerScreen(
-    onBack: () -> Unit,
+    onBack: (() -> Unit)?,
     appSettingsViewModel: AppSettingsViewModel = viewModel(),
     directory: DialerDirectory,
     phoneNumber: String,
@@ -89,7 +93,8 @@ fun DialerScreen(
     val fontType by appSettingsViewModel.fontType.collectAsStateWithLifecycle()
     val accentBarStyle by appSettingsViewModel.accentBarStyle.collectAsStateWithLifecycle()
     val dtmfTonesEnabled by appSettingsViewModel.dtmfTonesEnabled.collectAsStateWithLifecycle()
-    val backgroundColor = MaterialTheme.colorScheme.background
+    val inSheet = onBack == null
+    val backgroundColor = if (inSheet) MaterialTheme.colorScheme.surfaceContainerLow else MaterialTheme.colorScheme.background
     val textColor = MaterialTheme.colorScheme.onBackground
     val dataStore = remember(context) { AppDataStore.getDataStore(context) }
     var lastDialedNumber by remember { mutableStateOf<String?>(null) }
@@ -416,10 +421,6 @@ fun DialerScreen(
         keyboardController?.hide()
     }
 
-    BackHandler {
-        onBack()
-    }
-
     fun requestAddContact() {
         val existence = resolveNumberExistence(fullNumber)
         when {
@@ -443,7 +444,7 @@ fun DialerScreen(
         }
     }
 
-    val isModern = accentBarStyle == AccentBarStyle.MODERN
+    val isModern = !inSheet && accentBarStyle == AccentBarStyle.MODERN
     var keypadSheetHeight by remember { mutableStateOf(0.dp) }
     val onDialerValueChange: (TextFieldValue) -> Unit = { updatedValue ->
         phoneFieldValue = updatedValue
@@ -481,13 +482,8 @@ fun DialerScreen(
         )
     }
 
-    Scaffold(
-        topBar = {
-            SecondaryTopBar(
-                title = stringResource(CoreUiR.string.dialer),
-                onBackClick = onBack,
-            )
-        },
+    DialerFrame(
+        onBack = onBack,
         snackbarHost = { AppSnackbarHost(snackbar.hostState) },
         containerColor = backgroundColor,
         contentOverlay = { overlayPadding ->
@@ -541,6 +537,7 @@ fun DialerScreen(
             )
         } else {
             DialerScreenLayout(
+                inSheet = inSheet,
                 modifier = Modifier
                     .fillMaxSize()
                     .background(backgroundColor)
@@ -584,6 +581,32 @@ fun DialerScreen(
             },
             selectedCountry = selectedCountry,
             showCountryCode = true,
+        )
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun DialerFrame(
+    onBack: (() -> Unit)?,
+    snackbarHost: @Composable () -> Unit,
+    containerColor: Color,
+    contentOverlay: @Composable (PaddingValues) -> Unit,
+    content: @Composable (PaddingValues) -> Unit,
+) {
+    if (onBack == null) {
+        Box(Modifier.fillMaxSize()) {
+            content(PaddingValues(0.dp))
+            Box(Modifier.align(Alignment.BottomCenter)) { snackbarHost() }
+        }
+    } else {
+        BackHandler(onBack = onBack)
+        Scaffold(
+            topBar = { SecondaryTopBar(title = stringResource(CoreUiR.string.dialer), onBackClick = onBack) },
+            snackbarHost = snackbarHost,
+            containerColor = containerColor,
+            contentOverlay = contentOverlay,
+            content = content,
         )
     }
 }
