@@ -13,16 +13,20 @@ import androidx.compose.material.icons.outlined.History
 import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.bookverse.contacts.core.ui.R
+import com.bookverse.contacts.feature.contacts.R as ContactsR
+import com.bookverse.contacts.feature.dialer.R as DialerR
 
 sealed class NavigationItem(
     val route: String,
     val titleResId: Int,
     val icon: ImageVector,
     val outlineIcon: ImageVector,
+    val headerTitleResId: Int = titleResId,
 ) {
     data object Favorites : NavigationItem(
         route = "favorites",
         titleResId = R.string.tab_favorites,
+        headerTitleResId = ContactsR.string.favorites_title,
         icon = Icons.Filled.Favorite,
         outlineIcon = Icons.Outlined.FavoriteBorder,
     )
@@ -30,6 +34,7 @@ sealed class NavigationItem(
     data object Contacts : NavigationItem(
         route = "contacts",
         titleResId = R.string.tab_contacts,
+        headerTitleResId = ContactsR.string.contacts_title,
         icon = Icons.Filled.Contacts,
         outlineIcon = Icons.Outlined.Contacts,
     )
@@ -37,6 +42,7 @@ sealed class NavigationItem(
     data object Recents : NavigationItem(
         route = "history",
         titleResId = R.string.tab_history,
+        headerTitleResId = DialerR.string.recents_title,
         icon = Icons.Filled.History,
         outlineIcon = Icons.Outlined.History,
     )

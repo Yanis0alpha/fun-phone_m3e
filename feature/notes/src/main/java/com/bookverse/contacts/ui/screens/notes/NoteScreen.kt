@@ -70,7 +70,6 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
@@ -343,11 +342,9 @@ fun NoteScreen(
         handleBack()
     }
 
-    val scrollBehavior = com.bookverse.contacts.ui.components.rememberAppBarScrollBehavior(expandable = false)
 
     Box(modifier = Modifier.fillMaxSize()) {
     Scaffold(
-        modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         snackbarHost = { AppSnackbarHost(snackbar.hostState) },
         topBar = {
             SecondaryTopBar(
@@ -375,7 +372,6 @@ fun NoteScreen(
                         feedback = true
                     )
                 },
-                scrollBehavior = scrollBehavior
             )
         }
     ) { padding ->

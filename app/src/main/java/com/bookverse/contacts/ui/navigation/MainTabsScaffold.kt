@@ -24,6 +24,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.bookverse.contacts.App
@@ -32,11 +33,10 @@ import com.bookverse.contacts.data.backup.AppBackupManager
 import com.bookverse.contacts.data.model.Contact
 import com.bookverse.contacts.settings.Country
 import com.bookverse.contacts.ui.components.LocalAppBackdrop
-import com.bookverse.contacts.ui.components.DockTextState
-import com.bookverse.contacts.ui.components.LocalDockTextState
 import com.bookverse.contacts.ui.components.LocalAppBarRoute
 import com.bookverse.contacts.ui.components.LocalBackdropAllowed
 import com.bookverse.contacts.ui.components.LocalMainContentBottomPadding
+import com.bookverse.contacts.ui.components.MainTabHeaderHost
 import com.bookverse.contacts.ui.components.materialShapePattern
 import com.bookverse.contacts.ui.components.ScreenBackdropHost
 import com.bookverse.contacts.ui.screens.contacts.ContactListScreen
@@ -93,7 +93,6 @@ fun MainTabsScaffold(
     }
 
     val overlayDock = LocalAppChromeStyle.current.chromePolicy.backdrop
-    val dockText = if (overlayDock) remember { DockTextState() } else null
     ScreenBackdropHost {
         val dockBackdrop = LocalAppBackdrop.current
         MainNavigationScaffold(
@@ -128,8 +127,6 @@ fun MainTabsScaffold(
                     val selected = pagerState.currentPage == page
                     val sampled = dockBackdrop != null && selected
                     CompositionLocalProvider(
-                        LocalAppBarRoute provides tab.route,
-                        LocalDockTextState provides if (selected) dockText else null,
                         LocalAppBackdrop provides if (sampled) dockBackdrop else null,
                         LocalBackdropAllowed provides sampled,
                         LocalMainContentBottomPadding provides dockClearance,
@@ -151,6 +148,7 @@ fun MainTabsScaffold(
                             NavigationItem.Contacts -> ContactListScreen(
                                 contactsViewModel = contactsViewModel,
                                 contactTagViewModel = contactTagViewModel,
+                                isCurrentPage = selected,
                                 onContactClick = previewContact,
                                 appSettingsViewModel = appSettingsViewModel,
                                 listState = contactsListState,
@@ -163,6 +161,7 @@ fun MainTabsScaffold(
 
                             NavigationItem.Recents -> HistoryScreen(
                                 callHistory = contactsViewModel,
+                                isCurrentPage = selected,
                                 onOpenSecondary = { navigationViewModel.openSecondary(it) },
                                 phoneActions = PhoneActions,
                                 onDialerPhoneNumberChange = onDialerPhoneNumberChange,
@@ -176,6 +175,7 @@ fun MainTabsScaffold(
                             )
 
                             NavigationItem.Extras -> ToolsScreen(
+                                isCurrentPage = selected,
                                 onBackClick = { navigationViewModel.navigateTo(NavigationItem.Favorites.route) },
                                 onNavigateToSettings = { navigationViewModel.navigateTo(NavigationItem.Settings.route) },
                                 onNavigateToGames = { navigationViewModel.openSecondary(SecondaryScreen.GAMES) },
@@ -260,19 +260,24 @@ private fun SettingsTab(
 }
 
 @Composable
-private fun MainTabPages(
+internal fun MainTabPages(
     pagerState: PagerState,
     tabs: List<NavigationItem>,
     scale: FloatState,
     modifier: Modifier,
     page: @Composable (Int) -> Unit,
 ) {
-    Box(modifier) {
-        val turning by remember(scale) { derivedStateOf { scale.floatValue < 1f } }
-        if (turning) Box(Modifier.matchParentSize().background(MaterialTheme.colorScheme.background).materialShapePattern("tab-switch"))
-        HorizontalPager(
-            state = pagerState, key = { tabs[it].route },
-            modifier = Modifier.fillMaxSize().graphicsLayer { scaleX = scale.floatValue; scaleY = scaleX },
-        ) { page(it) }
+    val active = tabs[pagerState.currentPage.coerceIn(tabs.indices)]
+    MainTabHeaderHost(active.route, stringResource(active.headerTitleResId), modifier) {
+        Box(Modifier.fillMaxSize()) {
+            val turning by remember(scale) { derivedStateOf { scale.floatValue < 1f } }
+            if (turning) Box(Modifier.matchParentSize().background(MaterialTheme.colorScheme.background).materialShapePattern("tab-switch"))
+            HorizontalPager(
+                state = pagerState, key = { tabs[it].route },
+                modifier = Modifier.fillMaxSize().graphicsLayer { scaleX = scale.floatValue; scaleY = scaleX },
+            ) { index ->
+                CompositionLocalProvider(LocalAppBarRoute provides tabs[index].route) { page(index) }
+            }
+        }
     }
 }

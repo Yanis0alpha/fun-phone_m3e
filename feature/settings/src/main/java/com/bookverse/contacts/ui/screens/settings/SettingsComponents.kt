@@ -37,6 +37,7 @@ import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -58,7 +59,7 @@ import com.bookverse.contacts.feature.settings.R
 import com.bookverse.contacts.ui.components.CookiePlate
 import com.bookverse.contacts.ui.components.GroupRowGap
 import com.bookverse.contacts.ui.components.connectedRowShape
-import com.bookverse.contacts.ui.components.SettingsCardSurface
+import com.bookverse.contacts.ui.components.ScreenCardSurface
 import com.bookverse.contacts.ui.theme.LocalAppChromeStyle
 import com.bookverse.contacts.ui.theme.chromePolicy
 import com.bookverse.contacts.ui.theme.ExpressiveMotion
@@ -170,7 +171,7 @@ internal fun SettingsPreferenceRow(
             afterAction?.invoke()
         }
     }
-    SettingsCardSurface(shape) {
+    ScreenCardSurface(shape) {
         SettingsItemContent(item = item, modifier = modifier.then(action).heightIn(min = 48.dp), toggle = toggle)
     }
 }

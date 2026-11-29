@@ -12,7 +12,6 @@ import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -32,7 +31,7 @@ import com.bookverse.contacts.ui.components.GroupColumnGap
 import com.bookverse.contacts.ui.components.GroupRowGap
 import com.bookverse.contacts.ui.components.LocalMainContentBottomPadding
 import com.bookverse.contacts.ui.components.connectedRowShape
-import com.bookverse.contacts.ui.components.expressiveListColor
+import com.bookverse.contacts.ui.components.ScreenCardSurface
 import com.bookverse.contacts.ui.components.groupColumnCount
 import com.bookverse.contacts.utils.ContactDisplay
 import com.bookverse.contacts.utils.ContactDisplay.toRelativeDate
@@ -44,8 +43,10 @@ internal fun HistoryDayGrid(
     groups: Map<String, List<RecentOperation>>,
     state: LazyGridState,
     contentPadding: PaddingValues,
+    selectedKeys: Set<String> = emptySet(),
+    banner: (@Composable () -> Unit)? = null,
     footer: (@Composable () -> Unit)? = null,
-    row: @Composable (RecentOperation) -> Unit,
+    row: @Composable (RecentOperation, Boolean) -> Unit,
 ) {
     val context = LocalContext.current
     val locale = LocaleController.effectiveLocale(context)
@@ -59,6 +60,7 @@ internal fun HistoryDayGrid(
             ),
             horizontalArrangement = Arrangement.spacedBy(GroupColumnGap), verticalArrangement = Arrangement.spacedBy(GroupRowGap),
         ) {
+            if (banner != null) item(key = "permissions", span = { GridItemSpan(maxLineSpan) }) { banner() }
             groups.forEach { (date, operations) ->
                 item(key = "date:$date", span = { GridItemSpan(maxLineSpan) }) {
                     Text(
@@ -69,17 +71,19 @@ internal fun HistoryDayGrid(
                     )
                 }
                 itemsIndexed(operations, key = { _, op -> op.historyKey }) { i, op ->
-                    Surface(shape = connectedRowShape(i, operations.lastIndex, columns), color = expressiveListColor()) {
-                        row(op)
+                    val selected = op.historyKey in selectedKeys
+                    ScreenCardSurface(shape = connectedRowShape(i, operations.lastIndex, columns), selected = selected) {
+                        row(op, selected)
                     }
                 }
             }
             if (footer != null) item(key = "more", span = { GridItemSpan(maxLineSpan) }) { footer() }
         }
         if (groups.size >= 10) {
-            val sections = remember(groups, locale) {
+            val hasBanner = banner != null
+            val sections = remember(groups, locale, hasBanner) {
                 val shortDate = SimpleDateFormat("dd/MM/yy", locale)
-                var index = 0
+                var index = if (hasBanner) 1 else 0
                 groups.values.map { operations ->
                     val section = shortDate.format(Date(operations.first().date)) to index
                     index += 1 + operations.size

@@ -27,7 +27,6 @@ import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -94,13 +93,9 @@ fun PasswordFoldersScreen(
     }
     BackHandler { onBackClick() }
 
-    val scrollBehavior = com.bookverse.contacts.ui.components.rememberAppBarScrollBehavior()
     Scaffold(
-        modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
             SecondaryTopBar(
-                expandable = true,
-                scrollBehavior = scrollBehavior,
                 title = stringResource(CoreUiR.string.note_folders_title),
                 onBackClick = onBackClick,
                 actions = {

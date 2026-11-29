@@ -1,13 +1,11 @@
 package com.bookverse.contacts.ui.screens.contacts
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -15,6 +13,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
@@ -55,10 +54,8 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -72,10 +69,11 @@ import com.bookverse.contacts.ui.components.AppSnackbarHost
 import com.bookverse.contacts.ui.components.ButtonSheetScaffold
 import com.bookverse.contacts.ui.components.ExpressiveContactAvatar
 import com.bookverse.contacts.ui.components.ExpressiveEmptyState
-import com.bookverse.contacts.ui.components.MainTopBar
+import com.bookverse.contacts.ui.components.MainTabHeader
+import com.bookverse.contacts.ui.components.MainTabPageScaffold
 import com.bookverse.contacts.ui.components.PermissionBanner
 import com.bookverse.contacts.ui.components.emptyTabViewport
-import com.bookverse.contacts.ui.components.expressiveListColor
+import com.bookverse.contacts.ui.components.ScreenCardSurface
 import com.bookverse.contacts.ui.components.rememberAppSnackbarState
 import com.bookverse.contacts.ui.viewmodel.AppSettingsViewModel
 import com.bookverse.contacts.ui.viewmodel.ContactsViewModel
@@ -83,7 +81,6 @@ import com.bookverse.contacts.ui.viewmodel.FavoritesCardShape
 import com.bookverse.contacts.ui.viewmodel.FavoritesSortOrder
 import com.bookverse.contacts.utils.initialInfo
 import java.util.Locale
-import com.bookverse.contacts.ui.components.AppScreenScaffold as Scaffold
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -107,7 +104,6 @@ fun FavoritesScreen(
     val sortOrder by appSettingsViewModel.favoritesSortOrder.collectAsStateWithLifecycle()
     val customOrder by appSettingsViewModel.favoritesCustomOrder.collectAsStateWithLifecycle()
     val showProfileInFavorites by appSettingsViewModel.showProfileInFavorites.collectAsStateWithLifecycle()
-    val scrollBehavior = com.bookverse.contacts.ui.components.rememberAppBarScrollBehavior()
     val snackbar = rememberAppSnackbarState()
     val context = LocalContext.current
     var showSettingsSheet by rememberSaveable { mutableStateOf(false) }
@@ -161,39 +157,27 @@ fun FavoritesScreen(
         }
     }
 
-    Scaffold(
+    MainTabPageScaffold(
         backgroundPatternKey = "favorites",
-        modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
-        contentWindowInsets = WindowInsets(0, 0, 0, 0),
-        topBar = {
-            Column {
-                MainTopBar(
-                    title = stringResource(R.string.favorites_title),
-                    scrollBehavior = scrollBehavior,
-                    actions = {
-                        IconAction(
-                            imageVector = Icons.Default.DisplaySettings,
-                            contentDescription = stringResource(R.string.favorites_settings_action),
-                            onClick = { showSettingsSheet = true }
-                        )
-                        if (favoriteContacts.isNotEmpty() || showProfileInFavorites) {
-                            IconAction(
-                                imageVector = Icons.Default.GroupAdd,
-                                contentDescription = stringResource(R.string.add_favorites_cta),
-                                onClick = { showAddFavoritesDialog = true }
-                            )
-                        }
-                    }
+        cachePatternForCards = true,
+        snackbarHost = { AppSnackbarHost(snackbar.hostState) },
+        header = MainTabHeader(
+            title = stringResource(R.string.favorites_title),
+            actions = {
+                IconAction(
+                    imageVector = Icons.Default.DisplaySettings,
+                    contentDescription = stringResource(R.string.favorites_settings_action),
+                    onClick = { showSettingsSheet = true }
                 )
-                if (isLimitedMode) {
-                    PermissionBanner(
-                        onReviewPhoneStatus = onReviewPhoneStatus,
-                        onChooseTools = onChooseTools,
+                if (favoriteContacts.isNotEmpty() || showProfileInFavorites) {
+                    IconAction(
+                        imageVector = Icons.Default.GroupAdd,
+                        contentDescription = stringResource(R.string.add_favorites_cta),
+                        onClick = { showAddFavoritesDialog = true }
                     )
                 }
             }
-        },
-        snackbarHost = { AppSnackbarHost(snackbar.hostState) }
+        ),
     ) { paddingValues ->
         Box(
             modifier = Modifier
@@ -219,6 +203,9 @@ fun FavoritesScreen(
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                     state = gridState
                 ) {
+                    if (isLimitedMode) item(key = "permissions", span = { GridItemSpan(maxLineSpan) }) {
+                        PermissionBanner(onReviewPhoneStatus, onChooseTools)
+                    }
                     if (showProfileInFavorites) {
                         item(key = "profile") {
                             ProfileFavoriteItem(
@@ -572,22 +559,20 @@ private fun FavoriteTile(
     portrait: @Composable (Modifier) -> Unit,
 ) {
     val round = cardShapeMode == FavoritesCardShape.ROUND
-    Box(
-        modifier.fillMaxWidth().aspectRatio(1f).clip(shape).clickable(onClick = onClick)
-            .background(expressiveListColor()),
-        contentAlignment = Alignment.Center,
-    ) {
-        portrait(Modifier.align(Alignment.TopCenter).padding(top = 6.dp).fillMaxWidth(if (round) 0.68f else 0.74f).aspectRatio(1f))
-        Surface(
-            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = if (round) 12.dp else 6.dp)
-                .fillMaxWidth(if (round) 0.74f else 0.92f),
-            shape = CircleShape, color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        ) {
-            Text(
-                name, Modifier.padding(horizontal = 8.dp, vertical = 3.dp), textAlign = TextAlign.Center,
-                style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurface,
-                fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis,
-            )
+    ScreenCardSurface(shape, modifier.fillMaxWidth().aspectRatio(1f)) {
+        Box(Modifier.fillMaxSize().clickable(onClick = onClick), contentAlignment = Alignment.Center) {
+            portrait(Modifier.align(Alignment.TopCenter).padding(top = 6.dp).fillMaxWidth(if (round) 0.68f else 0.74f).aspectRatio(1f))
+            Surface(
+                modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = if (round) 12.dp else 6.dp)
+                    .fillMaxWidth(if (round) 0.74f else 0.92f),
+                shape = CircleShape, color = MaterialTheme.colorScheme.surfaceContainerHigh,
+            ) {
+                Text(
+                    name, Modifier.padding(horizontal = 8.dp, vertical = 3.dp), textAlign = TextAlign.Center,
+                    style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurface,
+                    fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                )
+            }
         }
     }
 }

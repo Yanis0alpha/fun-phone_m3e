@@ -54,7 +54,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.ProgressBarRangeInfo
@@ -90,7 +89,6 @@ fun PomodoroScreen(
     val totalSeconds by pomodoroViewModel.totalSeconds.collectAsStateWithLifecycle()
     val completedSessions by pomodoroViewModel.completedSessions.collectAsStateWithLifecycle()
     val settings by pomodoroViewModel.settings.collectAsStateWithLifecycle()
-    val scrollBehavior = com.bookverse.contacts.ui.components.rememberAppBarScrollBehavior(expandable = false)
     var showSettingsSheet by remember { mutableStateOf(false) }
 
     LaunchedEffect(timerState) {
@@ -124,12 +122,10 @@ fun PomodoroScreen(
     }
 
     Scaffold(
-        modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
             SecondaryTopBar(
                 title = stringResource(CoreUiR.string.pomodoro_title),
                 onBackClick = onBackClick,
-                scrollBehavior = scrollBehavior,
                 actions = {
                     IconAction(
                         imageVector = Icons.Default.Settings,

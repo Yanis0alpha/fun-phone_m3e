@@ -9,11 +9,9 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -36,7 +34,6 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -47,9 +44,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalResources
@@ -81,16 +76,17 @@ import com.bookverse.contacts.ui.components.FastScroller
 import com.bookverse.contacts.ui.components.GroupRowGap
 import com.bookverse.contacts.ui.components.LoaderDialog
 import com.bookverse.contacts.ui.components.LocalMainContentBottomPadding
-import com.bookverse.contacts.ui.components.MainTopBar
+import com.bookverse.contacts.ui.components.MainTabHeader
+import com.bookverse.contacts.ui.components.MainTabPageScaffold
 import com.bookverse.contacts.ui.components.MessageDialog
 import com.bookverse.contacts.ui.components.PermissionBanner
-import com.bookverse.contacts.ui.components.SelectionTopBar
+import com.bookverse.contacts.ui.components.selectionTabHeader
 import com.bookverse.contacts.ui.components.SnackbarType
 import com.bookverse.contacts.ui.components.TagFilterBar
 import com.bookverse.contacts.ui.components.TopBarSearchField
 import com.bookverse.contacts.ui.components.connectedRowShape
 import com.bookverse.contacts.ui.components.emptyTabViewport
-import com.bookverse.contacts.ui.components.expressiveListColor
+import com.bookverse.contacts.ui.components.ScreenCardSurface
 import com.bookverse.contacts.ui.components.rememberAppSnackbarState
 import com.bookverse.contacts.ui.viewmodel.AppSettingsViewModel
 import com.bookverse.contacts.ui.viewmodel.ContactTagViewModel
@@ -101,7 +97,6 @@ import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.SearchX
 import com.composables.icons.lucide.Settings
 import com.bookverse.contacts.core.ui.R as CoreUiR
-import com.bookverse.contacts.ui.components.AppScreenScaffold as Scaffold
 
 @SuppressLint("StringFormatInvalid")
 @OptIn(ExperimentalMaterial3Api::class)
@@ -117,6 +112,7 @@ fun ContactListScreen(
     onNavigateToSettings: () -> Unit = {},
     onReviewPhoneStatus: () -> Unit = {},
     onChooseTools: () -> Unit = {},
+    isCurrentPage: Boolean = true,
 ) {
     val accentColor = MaterialTheme.colorScheme.primary
     val toolsOrder by appSettingsViewModel.toolsOrder.collectAsStateWithLifecycle()
@@ -161,16 +157,15 @@ fun ContactListScreen(
     var showAccountsDialog by remember { mutableStateOf(false) }
     var searchQuery by remember { mutableStateOf("") }
     var isSearchActive by remember { mutableStateOf(false) }
-    val focusRequester = remember { FocusRequester() }
     val focusManager = LocalFocusManager.current
 
-    BackHandler(enabled = isSearchActive) {
+    BackHandler(enabled = isCurrentPage && isSearchActive) {
         isSearchActive = false
         searchQuery = ""
         focusManager.clearFocus(force = true)
     }
 
-    BackHandler(enabled = selectedContacts.isNotEmpty()) {
+    BackHandler(enabled = isCurrentPage && selectedContacts.isNotEmpty()) {
         contactsViewModel.clearContactSelection()
     }
 
@@ -184,8 +179,6 @@ fun ContactListScreen(
             }
         }
     )
-
-    val scrollBehavior = com.bookverse.contacts.ui.components.rememberAppBarScrollBehavior { !isSearchActive && selectedContacts.isEmpty() }
 
     val filteredContacts = remember(contacts, searchQuery, filteredContactIds, sortOrder, sortLocale) {
         val matches = ContactSearchPolicy.filterAndSort(contacts, searchQuery, filteredContactIds)
@@ -250,10 +243,11 @@ fun ContactListScreen(
         }
     }
 
-    val alphabetSections = remember(groupedContacts) {
+    val showPermissionBanner = isLimitedMode && !isSearchActive
+    val alphabetSections = remember(groupedContacts, showPermissionBanner) {
         if (groupedContacts.isNotEmpty()) {
             val sections = mutableListOf<Pair<String, Int>>()
-            var position = 0
+            var position = if (showPermissionBanner) 1 else 0
             groupedContacts.forEach { group ->
                 sections.add(group.label to position)
                 position += group.contacts.size + 1
@@ -264,89 +258,71 @@ fun ContactListScreen(
         }
     }
 
-    LaunchedEffect(isSearchActive) {
-        if (isSearchActive) {
-            focusRequester.requestFocus()
-        }
-    }
-
-    Scaffold(
+    MainTabPageScaffold(
         backgroundPatternKey = "contacts",
-        modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
-        contentWindowInsets = WindowInsets(0, 0, 0, 0),
+        cachePatternForCards = true,
         snackbarHost = { AppSnackbarHost(snackbar.hostState) },
-        topBar = {
-            Column {
-                if (selectedContacts.isNotEmpty()) {
-                    SelectionTopBar(
-                        count = selectedContacts.size,
-                        allSelected = selectedContacts.size == filteredContacts.size && filteredContacts.isNotEmpty(),
-                        onCancel = contactsViewModel::clearContactSelection,
-                        onSelectAll = { contactsViewModel.selectAllContacts(filteredContacts) },
-                        onDelete = { showDeleteConfirm = true },
-                    )
-                } else {
-                    MainTopBar(
-                        title = stringResource(R.string.contacts_title),
-                        count = filteredContacts.size,
-                        scrollBehavior = scrollBehavior,
-                        searchAction = if (contacts.isNotEmpty()) com.bookverse.contacts.ui.components.AppBarSearchAction(
-                            stringResource(R.string.search_contacts), { isSearchActive = true },
-                        ) else null,
-                        titleContent = if (isSearchActive) {
-                            {
-                                TopBarSearchField(
-                                    value = searchQuery,
-                                    onValueChange = { searchQuery = it },
-                                    placeholder = stringResource(R.string.search_contacts),
-                                    focusRequester = focusRequester,
-                                    onClose = {
-                                        searchQuery = ""
-                                        focusManager.clearFocus(force = true)
-                                        isSearchActive = false
-                                    },
-                                    leadingContentDescription = stringResource(R.string.search_contacts),
-                                    clearContentDescription = stringResource(CoreUiR.string.clear),
-                                )
-                            }
-                        } else null,
-                        actions = {
-                            if (contacts.isNotEmpty()) {
-                                IconAction(
-                                    imageVector = Lucide.ArrowDownAZ,
-                                    contentDescription = stringResource(R.string.contact_sort_title),
-                                    onClick = { showSortSheet = true },
-                                )
-                            }
-                            if (toolsOrder.toolsMenuHidden) {
-                                IconAction(
-                                    imageVector = Lucide.Settings,
-                                    contentDescription = stringResource(CoreUiR.string.settings),
-                                    onClick = onNavigateToSettings
-                                )
-                            }
-                        },
-                        onCountClick = { showAccountsDialog = true },
-                    )
-                }
-
-                if (isLimitedMode && !isSearchActive) {
-                    PermissionBanner(
-                        onReviewPhoneStatus = onReviewPhoneStatus,
-                        onChooseTools = onChooseTools,
-                    )
-                }
-
-                if (allTags.isNotEmpty()) {
-                    TagFilterBar(
-                        tags = allTags,
-                        selectedTagIds = selectedFilterTags,
-                        onTagToggle = { contactTagViewModel.toggleFilterTag(it) },
-                        onClearFilter = { contactTagViewModel.clearFilterTags() }
-                    )
-                }
+        header = if (selectedContacts.isNotEmpty()) {
+            selectionTabHeader(
+                count = selectedContacts.size,
+                allSelected = selectedContacts.size == filteredContacts.size && filteredContacts.isNotEmpty(),
+                onCancel = contactsViewModel::clearContactSelection,
+                onSelectAll = { contactsViewModel.selectAllContacts(filteredContacts) },
+                onDelete = { showDeleteConfirm = true },
+            )
+        } else {
+            MainTabHeader(
+                title = stringResource(R.string.contacts_title),
+                count = filteredContacts.size,
+                searchAction = if (contacts.isNotEmpty()) com.bookverse.contacts.ui.components.AppBarSearchAction(
+                    stringResource(R.string.search_contacts), { isSearchActive = true },
+                ) else null,
+                searchField = if (isSearchActive) {
+                    {
+                        TopBarSearchField(
+                            value = searchQuery,
+                            onValueChange = { searchQuery = it },
+                            placeholder = stringResource(R.string.search_contacts),
+                            requestFocusOnShow = true,
+                            onClose = {
+                                searchQuery = ""
+                                focusManager.clearFocus(force = true)
+                                isSearchActive = false
+                            },
+                            leadingContentDescription = stringResource(R.string.search_contacts),
+                            clearContentDescription = stringResource(CoreUiR.string.clear),
+                        )
+                    }
+                } else null,
+                actions = {
+                    if (contacts.isNotEmpty()) {
+                        IconAction(
+                            imageVector = Lucide.ArrowDownAZ,
+                            contentDescription = stringResource(R.string.contact_sort_title),
+                            onClick = { showSortSheet = true },
+                        )
+                    }
+                    if (toolsOrder.toolsMenuHidden) {
+                        IconAction(
+                            imageVector = Lucide.Settings,
+                            contentDescription = stringResource(CoreUiR.string.settings),
+                            onClick = onNavigateToSettings
+                        )
+                    }
+                },
+                onCountClick = { showAccountsDialog = true },
+            )
+        },
+        pageControls = {
+            if (allTags.isNotEmpty()) {
+                TagFilterBar(
+                    tags = allTags,
+                    selectedTagIds = selectedFilterTags,
+                    onTagToggle = { contactTagViewModel.toggleFilterTag(it) },
+                    onClearFilter = { contactTagViewModel.clearFilterTags() }
+                )
             }
-        }
+        },
     ) { paddingValues ->
 
         Box(
@@ -389,12 +365,14 @@ fun ContactListScreen(
                         ),
                         verticalArrangement = Arrangement.spacedBy(GroupRowGap),
                     ) {
+                        if (showPermissionBanner) item(key = "permissions") {
+                            PermissionBanner(onReviewPhoneStatus, onChooseTools)
+                        }
                         fun rows(contactsInSection: List<Contact>) {
                             itemsIndexed(contactsInSection, key = { _, c -> c.id }, contentType = { _, _ -> "contact" }) { i, contact ->
                                 val selected = contact.id in selectedContacts
-                                Surface(
-                                    shape = connectedRowShape(i, contactsInSection.lastIndex),
-                                    color = if (selected) colorScheme.primaryContainer else expressiveListColor(),
+                                ScreenCardSurface(
+                                    shape = connectedRowShape(i, contactsInSection.lastIndex), selected = selected,
                                 ) {
                                     ContactItem(
                                         contact = contact, onContactClick = {

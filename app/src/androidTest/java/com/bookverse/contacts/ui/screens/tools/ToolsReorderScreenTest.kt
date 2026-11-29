@@ -47,30 +47,27 @@ class ToolsReorderScreenTest {
     private lateinit var registry: AppBarStateRegistry
     private var style by mutableStateOf(AccentBarStyle.MODERN)
     private val list get() = compose.onNode(hasScrollToIndexAction())
-    private val bar get() = registry.stateFor("${style.name}/tools-order")
-    private val shortWindow get() = context.resources.configuration.screenHeightDp < 480
 
     @Test
-    fun headerFollowsRealListAndRestoresDestinationOffsets() {
+    fun listRestoresItsPositionWithoutMovingTheHeader() {
         val restoration = showScreen()
         val initialY = titleY()
-        compose.runOnIdle { assertEquals(if (shortWindow) 0f else 1f, bar.collapsedFraction, 0.01f) }
         pullAtStart()
-        if (!shortWindow) assertTrue(titleY() > initialY + 50f)
+        assertEquals(initialY, titleY(), 1f)
         list.performTouchInput { swipeUp() }
         assertEquals(initialY, titleY(), 1f)
         list.performScrollToIndex(7)
-        val (index, offset, height) = compose.runOnIdle {
+        val (index, offset) = compose.runOnIdle {
             val state = registry.listFor("tools-order/content")
-            Triple(state.firstVisibleItemIndex, state.firstVisibleItemScrollOffset, bar.heightOffset)
+            state.firstVisibleItemIndex to state.firstVisibleItemScrollOffset
         }
         assertTrue(index > 0)
         restoration.emulateSavedInstanceStateRestore()
         compose.runOnIdle {
             assertEquals(index, registry.listFor("tools-order/content").firstVisibleItemIndex)
             assertEquals(offset, registry.listFor("tools-order/content").firstVisibleItemScrollOffset)
-            assertEquals(height, bar.heightOffset, 0f)
         }
+        assertEquals(initialY, titleY(), 1f)
     }
 
     @Test

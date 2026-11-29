@@ -13,14 +13,13 @@ val LocalGlassEffects = staticCompositionLocalOf { GlassEffects.AUTO }
 
 @Immutable
 data class ChromePolicy(
-    val expandableTitles: Boolean,
     val backdrop: Boolean,
     val neutralControls: Boolean,
 )
 
-private val modernPolicy = ChromePolicy(true, true, true)
-private val minimalPolicy = ChromePolicy(false, false, true)
-private val retroPolicy = ChromePolicy(false, false, false)
+private val modernPolicy = ChromePolicy(true, true)
+private val minimalPolicy = ChromePolicy(false, true)
+private val retroPolicy = ChromePolicy(false, false)
 
 val AccentBarStyle.chromePolicy: ChromePolicy
     get() = when (this) {

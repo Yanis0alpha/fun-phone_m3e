@@ -59,7 +59,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalResources
@@ -530,7 +529,6 @@ fun NoteListScreen(
             }
         }
     }
-    val scrollBehavior = com.bookverse.contacts.ui.components.rememberAppBarScrollBehavior { !searchActive }
     val shouldShowFab = !searchActive
     val hideOnScroll by remember(listState) {
         derivedStateOf {
@@ -580,10 +578,8 @@ fun NoteListScreen(
     }
 
     Scaffold(
-        modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
             SecondaryTopBar(
-                expandable = true,
                 title = stringResource(CoreUiR.string.notes_title),
                 count = folderNoteCount,
                 onBackClick = onBackClick,
@@ -599,7 +595,6 @@ fun NoteListScreen(
                     )
                 },
                 onCountClick = { showNotesDialog = true },
-                scrollBehavior = scrollBehavior,
                 titleContent = if (searchActive) {
                     {
                         TopBarSearchField(

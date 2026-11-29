@@ -44,14 +44,29 @@ internal fun ScreenPaper(
 }
 
 @Composable
-fun SettingsCardSurface(shape: Shape, content: @Composable () -> Unit) {
+fun ScreenCardSurface(
+    shape: Shape,
+    modifier: Modifier = Modifier,
+    selected: Boolean = false,
+    content: @Composable () -> Unit,
+) {
     val scheme = MaterialTheme.colorScheme
     val modern = LocalAppChromeStyle.current.chromePolicy.backdrop
-    val tint = if (modern) lerp(scheme.primaryContainer, scheme.surfaceContainerLow, 0.18f) else scheme.surfaceContainer
-    val live = hasLiveBackdrop()
+    val tint = when {
+        selected -> scheme.primaryContainer
+        modern -> lerp(scheme.primaryContainer, scheme.surfaceContainerLow, 0.18f)
+        else -> scheme.surfaceContainer
+    }
+    val live = !selected && hasLiveBackdrop()
     val alpha = if (live) LocalGlassAppearance.current.cardAlpha else 1f
     val paper = LocalCardPaper.current.takeIf { live }
-    Surface(shape = shape, color = if (paper != null) Color.Transparent else tint.copy(alpha = alpha), contentColor = scheme.onSurface) {
-        Box(if (paper != null) Modifier.appBackdropSurface(tint, alpha, blurRadius = 0.dp, state = paper) else Modifier) { content() }
+    Surface(
+        modifier = modifier, shape = shape, color = if (paper != null) Color.Transparent else tint.copy(alpha = alpha),
+        contentColor = if (selected) scheme.onPrimaryContainer else scheme.onSurface,
+    ) {
+        Box(propagateMinConstraints = true) {
+            if (paper != null) Box(Modifier.matchParentSize().appBackdropSurface(tint, alpha, blurRadius = 0.dp, state = paper))
+            content()
+        }
     }
 }

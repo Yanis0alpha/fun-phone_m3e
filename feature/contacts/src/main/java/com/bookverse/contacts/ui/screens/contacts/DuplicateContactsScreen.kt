@@ -45,7 +45,6 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.layout.ContentScale
@@ -154,13 +153,9 @@ fun DuplicateContactsScreen(
         onBack()
     }
 
-    val scrollBehavior = com.bookverse.contacts.ui.components.rememberAppBarScrollBehavior()
     Scaffold(
-        modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
             SecondaryTopBar(
-                expandable = true,
-                scrollBehavior = scrollBehavior,
                 title = stringResource(CoreUiR.string.duplicate_contacts_title),
                 onBackClick = onBack,
                 actions = {

@@ -16,7 +16,6 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
@@ -33,11 +32,9 @@ fun PermissionBanner(
     onChooseTools: () -> Unit,
 ) {
     val colors = MaterialTheme.colorScheme
-    Surface(
+    ScreenCardSurface(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
         shape = RoundedCornerShape(24.dp),
-        color = expressiveListColor(),
-        contentColor = colors.onSurface,
     ) {
         Column(
             modifier = Modifier.heightIn(max = 280.dp).verticalScroll(rememberScrollState()).padding(20.dp),

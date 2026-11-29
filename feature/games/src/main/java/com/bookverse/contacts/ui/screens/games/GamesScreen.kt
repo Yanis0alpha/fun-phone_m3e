@@ -68,7 +68,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
@@ -100,7 +99,6 @@ import com.bookverse.contacts.ui.components.SecondaryTopBar
 import com.bookverse.contacts.ui.components.arcadeLabelStyle
 import com.bookverse.contacts.ui.components.arcadeScoreStyle
 import com.bookverse.contacts.ui.components.crtScanlines
-import com.bookverse.contacts.ui.components.rememberAppBarScrollBehavior
 import com.bookverse.contacts.ui.components.withoutTop
 import com.bookverse.contacts.ui.theme.AccentBarStyle
 import com.bookverse.contacts.ui.theme.AppChrome
@@ -163,7 +161,6 @@ fun GamesScreen(
     onSudokuClick: () -> Unit,
     gameStatsRepository: GameStatsRepository,
 ) {
-    val scrollBehavior = rememberAppBarScrollBehavior()
     var visibleSheet by remember { mutableStateOf<GamesSheet?>(null) }
     val resources = LocalResources.current
     val locale = LocalConfiguration.current.locales[0]
@@ -213,10 +210,8 @@ fun GamesScreen(
     }
 
     Scaffold(
-        modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
             SecondaryTopBar(
-                expandable = true,
                 title = stringResource(CoreUiR.string.games_title),
                 actions = {
                     IconAction(
@@ -228,7 +223,6 @@ fun GamesScreen(
                 count = games.size,
                 onBackClick = onBackClick,
                 onCountClick = { visibleSheet = GamesSheet.FunFacts },
-                scrollBehavior = scrollBehavior
             )
         }
     ) { paddingValues ->

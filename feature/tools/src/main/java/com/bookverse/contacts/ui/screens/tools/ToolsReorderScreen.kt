@@ -36,7 +36,6 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -48,10 +47,7 @@ import com.bookverse.contacts.data.model.ToolItem
 import com.bookverse.contacts.ui.components.GroupItem
 import com.bookverse.contacts.ui.components.SecondaryTopBar
 import com.bookverse.contacts.ui.components.SettingSwitch
-import com.bookverse.contacts.ui.components.rememberAppBarScrollBehavior
 import com.bookverse.contacts.ui.components.rememberDestinationListState
-import com.bookverse.contacts.ui.theme.LocalAppChromeStyle
-import com.bookverse.contacts.ui.theme.AccentBarStyle
 import com.bookverse.contacts.ui.viewmodel.AppSettingsViewModel
 import com.bookverse.contacts.utils.ToolsRegistry
 
@@ -96,18 +92,12 @@ fun ToolsReorderScreen(
     var draggingItemId by remember { mutableStateOf<String?>(null) }
     var dragOffset by remember { mutableStateOf(Offset.Zero) }
     val density = LocalDensity.current
-    val modern = LocalAppChromeStyle.current == AccentBarStyle.MODERN
-    // Browsing may expand the header; reordering must keep the drop targets stationary.
-    val scrollBehavior = rememberAppBarScrollBehavior { modern && draggingItemId == null }
 
     Scaffold(
-        modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
             SecondaryTopBar(
                 title = stringResource(R.string.tools_order_title),
                 onBackClick = onBackClick,
-                expandable = true,
-                scrollBehavior = scrollBehavior,
             )
         }
     ) { paddingValues ->

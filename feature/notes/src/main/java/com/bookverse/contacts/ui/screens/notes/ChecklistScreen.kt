@@ -67,7 +67,6 @@ import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -274,10 +273,7 @@ fun ChecklistScreen(
         handleBack()
     }
 
-    val scrollBehavior = com.bookverse.contacts.ui.components.rememberAppBarScrollBehavior(expandable = false)
-
     Scaffold(
-        modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
             SecondaryTopBar(
                 title = if (note == null) stringResource(R.string.create_checklist) else stringResource(
@@ -302,7 +298,6 @@ fun ChecklistScreen(
                         feedback = true
                     )
                 },
-                scrollBehavior = scrollBehavior,
                 titleContent = if (searchActive) {
                     {
                         TopBarSearchField(

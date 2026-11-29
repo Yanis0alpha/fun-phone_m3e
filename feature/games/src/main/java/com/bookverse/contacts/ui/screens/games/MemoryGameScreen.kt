@@ -65,7 +65,6 @@ import androidx.compose.ui.draw.scale
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -127,7 +126,6 @@ fun MemoryGameScreen(
     )
     val context = LocalContext.current
     val gameSession = rememberGameSessionRecorder(GameId.MEMORY, gameStatsRepository)
-    val scrollBehavior = com.bookverse.contacts.ui.components.rememberAppBarScrollBehavior(expandable = false)
 
     var bestMoves by remember { mutableIntStateOf(0) }
     var showWinDialog by remember { mutableStateOf(false) }
@@ -241,12 +239,10 @@ fun MemoryGameScreen(
     BackHandler { exitGame() }
 
     Scaffold(
-        modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
             SecondaryTopBar(
                 title = stringResource(R.string.memory_game_title),
                 onBackClick = ::exitGame,
-                scrollBehavior = scrollBehavior,
                 actions = {
                     if (!anyDialogVisible && !showWinDialog) {
                         IconAction(

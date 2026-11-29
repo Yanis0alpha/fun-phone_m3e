@@ -4,27 +4,31 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.TopAppBarColors
 import androidx.compose.material3.TopAppBarDefaults
-import androidx.compose.material3.TopAppBarScrollBehavior
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.vector.ImageVector
 import com.bookverse.contacts.ui.theme.AccentBarStyle
 import com.bookverse.contacts.ui.theme.accentPalette
 
-@OptIn(ExperimentalMaterial3Api::class)
+data class MainTabHeader(
+    val title: String,
+    val count: Int? = null,
+    val onCountClick: (() -> Unit)? = null,
+    val searchAction: AppBarSearchAction? = null,
+    val searchField: (@Composable () -> Unit)? = null,
+    val actions: (@Composable ActionPillScope.() -> Unit)? = null,
+    val leadingAction: HeaderAction? = null,
+)
+
+data class HeaderAction(val icon: ImageVector, val label: String, val onClick: () -> Unit)
+
 @Composable
-fun MainTopBar(
-    title: String = "",
-    count: Int? = null,
-    scrollBehavior: TopAppBarScrollBehavior = rememberAppBarScrollBehavior(),
-    titleContent: (@Composable () -> Unit)? = null,
-    actions: @Composable (ActionPillScope.() -> Unit)? = null,
-    onCountClick: (() -> Unit)? = null,
-    searchAction: AppBarSearchAction? = null,
-) {
+fun MainTopBar(header: MainTabHeader, modifier: Modifier = Modifier, controlsKey: String = "") {
     FloatingTopBar(
-        title = title, count = count, onCountClick = onCountClick,
-        scrollBehavior = scrollBehavior, expandable = true,
-        topLevel = true, searchContent = titleContent, searchAction = searchAction, actions = actions,
+        title = header.title, count = header.count, onCountClick = header.onCountClick, modifier = modifier,
+        topLevel = true, controlsKey = controlsKey, leadingAction = header.leadingAction,
+        searchContent = header.searchField, searchAction = header.searchAction, actions = header.actions,
     )
 }
 

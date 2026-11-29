@@ -75,7 +75,6 @@ import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.graphics.Color
@@ -229,7 +228,6 @@ fun PasswordListScreen(
             if (folderId != selectedFolderId) selectedFolderId = folderId
         }
     }
-    val scrollBehavior = com.bookverse.contacts.ui.components.rememberAppBarScrollBehavior { !searchActive }
     val blurRadius = floatingOptionsBlur(floatingOptionsState)
     val hideOnScroll by remember(listState) {
         derivedStateOf {
@@ -261,10 +259,8 @@ fun PasswordListScreen(
     }
 
     Scaffold(
-        modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
             SecondaryTopBar(
-                expandable = true,
                 title = stringResource(CoreUiR.string.passwords_title),
                 count = currentCount,
                 onBackClick = onBackClick,
@@ -280,7 +276,6 @@ fun PasswordListScreen(
                         feedback = true,
                     )
                 },
-                scrollBehavior = scrollBehavior,
                 titleContent = if (searchActive) {
                     {
                         TopBarSearchField(

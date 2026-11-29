@@ -307,6 +307,12 @@ Local evidence is under `app/build/reports/modern-redesign/` (ignored build outp
 `final-instrumented.txt`, `matrix-*.txt`, Gradle logs, and `final-shared-*-framestats.txt` with parsed
 metrics. The walkthrough records the final benchmark candidate using synthetic data only.
 
+**Current header contract:** The pull-to-expand behavior measured in the November 8 iterations below
+is historical. `ModernPagerTest` checks one stationary header through a pull, a dock tap and a partial
+swipe; `ModernChromeTest` checks pinned controls. `ExpressiveGlassSurfacesTest` compares blurred and
+sharp card backgrounds, foreground edges, gaps and the solid fallback. These cases belong to the
+adaptive matrix; earlier device measurements are not evidence for the new rendering path.
+
 ## Compact headers and glass dock iteration — 2026-11-08
 
 All exploration and device validation in this iteration used direct ADB. The selected physical

@@ -36,7 +36,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
@@ -95,13 +94,9 @@ fun RecycleBinScreen(
 
     BackHandler { onBackClick() }
 
-    val scrollBehavior = com.bookverse.contacts.ui.components.rememberAppBarScrollBehavior()
-
     Scaffold(
-        modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
             SecondaryTopBar(
-                expandable = true,
                 title = stringResource(CoreUiR.string.recycle_bin_title),
                 count = deletedNotes.size,
                 onBackClick = onBackClick,
@@ -115,7 +110,6 @@ fun RecycleBinScreen(
                         )
                     }
                 },
-                scrollBehavior = scrollBehavior
             )
         },
         snackbarHost = { AppSnackbarHost(snackbar.hostState) }

@@ -37,7 +37,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -56,7 +55,6 @@ import com.bookverse.contacts.ui.components.ConfirmDialog
 import com.bookverse.contacts.ui.components.ContactAvatarText
 import com.bookverse.contacts.ui.components.SecondaryTopBar
 import com.bookverse.contacts.ui.components.SnackbarType
-import com.bookverse.contacts.ui.components.rememberAppBarScrollBehavior
 import com.bookverse.contacts.ui.components.rememberAppSnackbarState
 import com.bookverse.contacts.ui.components.rememberDestinationListState
 import com.bookverse.contacts.ui.viewmodel.ContactRecycleBinEvent
@@ -79,7 +77,6 @@ fun ContactRecycleBinScreen(
     var contactToDelete by remember { mutableStateOf<DeletedContact?>(null) }
     var showEmptyConfirmation by remember { mutableStateOf(false) }
     val openedAt = remember { System.currentTimeMillis() }
-    val scrollBehavior = rememberAppBarScrollBehavior()
 
     LaunchedEffect(Unit) {
         recycleBinViewModel.purgeExpired()
@@ -125,10 +122,8 @@ fun ContactRecycleBinScreen(
 
     BackHandler { onBackClick() }
     Scaffold(
-        modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
             SecondaryTopBar(
-                expandable = true,
                 title = stringResource(CoreUiR.string.contact_recycle_bin_title),
                 count = deletedContacts.size,
                 onBackClick = onBackClick,
@@ -142,7 +137,6 @@ fun ContactRecycleBinScreen(
                         )
                     }
                 },
-                scrollBehavior = scrollBehavior,
             )
         },
         snackbarHost = { AppSnackbarHost(snackbar.hostState) },

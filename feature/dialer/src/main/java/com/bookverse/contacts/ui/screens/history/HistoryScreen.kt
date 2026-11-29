@@ -13,7 +13,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -47,8 +46,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalResources
@@ -65,9 +62,10 @@ import com.bookverse.contacts.ui.components.AppSnackbarHost
 import com.bookverse.contacts.ui.components.ConfirmDialog
 import com.bookverse.contacts.ui.components.ExpressiveEmptyState
 import com.bookverse.contacts.ui.components.HeaderButtonGroup
-import com.bookverse.contacts.ui.components.MainTopBar
+import com.bookverse.contacts.ui.components.MainTabHeader
+import com.bookverse.contacts.ui.components.MainTabPageScaffold
 import com.bookverse.contacts.ui.components.PermissionBanner
-import com.bookverse.contacts.ui.components.SelectionTopBar
+import com.bookverse.contacts.ui.components.selectionTabHeader
 import com.bookverse.contacts.ui.components.SnackbarType
 import com.bookverse.contacts.ui.components.TopBarSearchField
 import com.bookverse.contacts.ui.components.emptyTabViewport
@@ -79,7 +77,6 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import kotlinx.coroutines.flow.distinctUntilChanged
 import com.bookverse.contacts.core.ui.R as CoreUiR
-import com.bookverse.contacts.ui.components.AppScreenScaffold as Scaffold
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -90,7 +87,8 @@ fun HistoryScreen(
     onDialerPhoneNumberChange: (String) -> Unit,
     onContactClick: ((Contact) -> Unit)? = null,
     isLimitedMode: Boolean = false,
-    gridState: LazyGridState
+    gridState: LazyGridState,
+    isCurrentPage: Boolean = true,
 ) {
     val context = LocalContext.current
     val resources = LocalResources.current
@@ -195,16 +193,8 @@ fun HistoryScreen(
     var showFilters by remember { mutableStateOf(false) }
     var searchQuery by remember { mutableStateOf("") }
     var isSearchActive by remember { mutableStateOf(false) }
-    val scrollBehavior = com.bookverse.contacts.ui.components.rememberAppBarScrollBehavior { !isSearchActive && selectedOperations.isEmpty() }
 
     val focusManager = LocalFocusManager.current
-    val focusRequester = remember { FocusRequester() }
-
-    LaunchedEffect(isSearchActive) {
-        if (isSearchActive) {
-            focusRequester.requestFocus()
-        }
-    }
 
     val historyProjection = remember(localOperations, callLogs, selectedFilter, searchQuery, dateFormat) {
         buildHistoryProjection(
@@ -301,99 +291,96 @@ fun HistoryScreen(
         }
     }
 
-    BackHandler(enabled = isSearchActive) {
+    BackHandler(enabled = isCurrentPage && isSearchActive) {
         isSearchActive = false
         searchQuery = ""
         focusManager.clearFocus(force = true)
     }
 
-    BackHandler(enabled = selectedOperations.isNotEmpty()) {
+    BackHandler(enabled = isCurrentPage && selectedOperations.isNotEmpty()) {
         callHistory.clearRecentOperationSelection()
     }
 
     var showTypeCountsSheet by remember { mutableStateOf(false) }
 
-    Scaffold(
+    val permissionBanner: (@Composable () -> Unit)? = if (isLimitedMode && !isSearchActive) ({
+        PermissionBanner(
+            onReviewPhoneStatus = { onOpenSecondary(SecondaryScreen.PHONE_STATUS) },
+            onChooseTools = { onOpenSecondary(SecondaryScreen.TOOLS_ORDER) },
+        )
+    }) else null
+
+    MainTabPageScaffold(
         backgroundPatternKey = "history",
-        modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
-        contentWindowInsets = WindowInsets(0, 0, 0, 0),
-        topBar = {
-            Column {
-                if (selectedOperations.isNotEmpty()) {
-                    SelectionTopBar(
-                        count = selectedOperations.size,
-                        allSelected = selectedOperations.size == allRecents.size && allRecents.isNotEmpty(),
-                        onCancel = callHistory::clearRecentOperationSelection,
-                        onSelectAll = { callHistory.selectAllRecentOperations(allRecents) },
-                        onDelete = { showDeleteConfirm = true },
-                    )
+        cachePatternForCards = true,
+        snackbarHost = { AppSnackbarHost(snackbar.hostState) },
+        header = if (selectedOperations.isNotEmpty()) {
+            selectionTabHeader(
+                count = selectedOperations.size,
+                allSelected = selectedOperations.size == allRecents.size && allRecents.isNotEmpty(),
+                onCancel = callHistory::clearRecentOperationSelection,
+                onSelectAll = { callHistory.selectAllRecentOperations(allRecents) },
+                onDelete = { showDeleteConfirm = true },
+            )
+        } else {
+            MainTabHeader(
+                title = stringResource(R.string.recents_title),
+                count = if (selectedFilter != null || searchQuery.isNotBlank()) filteredRecents.size else allRecents.size,
+                searchAction = if (allRecents.isNotEmpty()) com.bookverse.contacts.ui.components.AppBarSearchAction(
+                    stringResource(R.string.search_history), { isSearchActive = true },
+                ) else null,
+                searchField = if (isSearchActive) {
+                    {
+                        TopBarSearchField(
+                            value = searchQuery,
+                            onValueChange = { searchQuery = it },
+                            placeholder = stringResource(R.string.search_history),
+                            requestFocusOnShow = true,
+                            onClose = {
+                                searchQuery = ""
+                                focusManager.clearFocus(force = true)
+                                isSearchActive = false
+                            },
+                            leadingContentDescription = stringResource(R.string.search_history),
+                            clearContentDescription = stringResource(CoreUiR.string.clear),
+                        )
+                    }
                 } else {
-                    MainTopBar(
-                        title = stringResource(R.string.recents_title),
-                        count = if (selectedFilter != null || searchQuery.isNotBlank()) filteredRecents.size else allRecents.size,
-                        scrollBehavior = scrollBehavior,
-                        searchAction = if (allRecents.isNotEmpty()) com.bookverse.contacts.ui.components.AppBarSearchAction(
-                            stringResource(R.string.search_history), { isSearchActive = true },
-                        ) else null,
-                        titleContent = if (isSearchActive) {
-                            {
-                                TopBarSearchField(
-                                    value = searchQuery,
-                                    onValueChange = { searchQuery = it },
-                                    placeholder = stringResource(R.string.search_history),
-                                    focusRequester = focusRequester,
-                                    onClose = {
-                                        searchQuery = ""
-                                        focusManager.clearFocus(force = true)
-                                        isSearchActive = false
-                                    },
-                                    leadingContentDescription = stringResource(R.string.search_history),
-                                    clearContentDescription = stringResource(CoreUiR.string.clear),
-                                )
+                    null
+                },
+                actions = {
+                    if (allRecents.isNotEmpty()) {
+                        IconAction(
+                            imageVector = if (showFilters) Icons.Default.Cancel else Icons.Default.FilterList,
+                            contentDescription = stringResource(R.string.filter_history),
+                            onClick = {
+                                showFilters = !showFilters
+                                if (!showFilters) {
+                                    selectedFilter = null
+                                }
                             }
-                        } else {
-                            null
-                        },
-                        actions = {
-                            if (allRecents.isNotEmpty()) {
-                                IconAction(
-                                    imageVector = if (showFilters) Icons.Default.Cancel else Icons.Default.FilterList,
-                                    contentDescription = stringResource(R.string.filter_history),
-                                    onClick = {
-                                        showFilters = !showFilters
-                                        if (!showFilters) {
-                                            selectedFilter = null
-                                        }
-                                    }
-                                )
-                            }
-                        },
-                        onCountClick = { showTypeCountsSheet = true },
-                    )
-                }
-                if (isLimitedMode && !isSearchActive) {
-                    PermissionBanner(
-                        onReviewPhoneStatus = { onOpenSecondary(SecondaryScreen.PHONE_STATUS) },
-                        onChooseTools = { onOpenSecondary(SecondaryScreen.TOOLS_ORDER) },
-                    )
-                }
-                AnimatedVisibility(
-                    visible = allRecents.isNotEmpty() && showFilters,
-                    enter = fadeIn(),
-                    exit = fadeOut()
-                ) {
-                    Box(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp), contentAlignment = Alignment.Center) {
-                        HeaderButtonGroup {
-                            filterOptions.forEach { (type, icon, label) ->
-                                val active = selectedFilter == type
-                                IconAction(icon, label, { selectedFilter = if (active) null else type }, isSelected = active)
-                            }
+                        )
+                    }
+                },
+                onCountClick = { showTypeCountsSheet = true },
+            )
+        },
+        pageControls = {
+            AnimatedVisibility(
+                visible = allRecents.isNotEmpty() && showFilters,
+                enter = fadeIn(),
+                exit = fadeOut()
+            ) {
+                Box(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp), contentAlignment = Alignment.Center) {
+                    HeaderButtonGroup {
+                        filterOptions.forEach { (type, icon, label) ->
+                            val active = selectedFilter == type
+                            IconAction(icon, label, { selectedFilter = if (active) null else type }, isSelected = active)
                         }
                     }
                 }
             }
         },
-        snackbarHost = { AppSnackbarHost(snackbar.hostState) }
     ) { paddingValues ->
         Box(
             modifier = Modifier
@@ -410,13 +397,14 @@ fun HistoryScreen(
                 filteredRecents.isEmpty() &&
                 (selectedFilter != null || searchQuery.isNotBlank())
             ) {
-                HistoryNoResults(
-                    isSearch = searchQuery.isNotBlank(),
-                    modifier = Modifier.emptyTabViewport(paddingValues.calculateTopPadding()),
-                )
+                Column(Modifier.emptyTabViewport(paddingValues.calculateTopPadding()), verticalArrangement = Arrangement.Center) {
+                    permissionBanner?.invoke()
+                    HistoryNoResults(isSearch = searchQuery.isNotBlank())
+                }
             } else {
                 HistoryDayGrid(
                     groups = groupedOperations, state = gridState, contentPadding = paddingValues,
+                    selectedKeys = selectedOperations, banner = permissionBanner,
                     footer = if (isLoadingMoreCallLogs || hasMoreCallLogs && !isLimitedMode) ({
                         Row(
                             Modifier.fillMaxWidth().padding(vertical = 16.dp),
@@ -432,11 +420,11 @@ fun HistoryScreen(
                             )
                         }
                     }) else null,
-                ) { op ->
+                ) { op, selected ->
                     RecentOperationItem(
                         operation = op, callHistory = callHistory, phoneActions = phoneActions,
                         textColor = MaterialTheme.colorScheme.onSurface, secondaryTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                        accentColor = accentColor, isSelected = op.historyKey in selectedOperations, selectionActive = selectedOperations.isNotEmpty(),
+                        accentColor = accentColor, isSelected = selected, selectionActive = selectedOperations.isNotEmpty(),
                         onOperationClick = {
                             if (selectedOperations.isNotEmpty()) {
                                 callHistory.toggleRecentOperationSelection(op)

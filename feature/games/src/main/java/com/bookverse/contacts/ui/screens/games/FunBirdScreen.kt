@@ -57,7 +57,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
@@ -141,7 +140,6 @@ fun FunBirdScreen(
     onBackClick: () -> Unit,
     gameStatsRepository: GameStatsRepository,
 ) {
-    val scrollBehavior = com.bookverse.contacts.ui.components.rememberAppBarScrollBehavior(expandable = false)
     val density = LocalDensity.current
     val haptic = LocalHapticFeedback.current
     val gameSession = rememberGameSessionRecorder(GameId.FUN_BIRD, gameStatsRepository)
@@ -580,14 +578,11 @@ fun FunBirdScreen(
     }
     val resetEnabled = phase != FunBirdPhase.Ready || score > 0
 
-
     Scaffold(
-        modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
             SecondaryTopBar(
                 title = stringResource(R.string.fun_bird_title),
                 onBackClick = onBackClick,
-                scrollBehavior = scrollBehavior
             )
         }
     ) { paddingValues ->

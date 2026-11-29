@@ -43,8 +43,8 @@ class HistoryDayGridTest {
                     val density = Density(minOf(LocalDensity.current.density, constraints.maxWidth / 760f), font.floatValue)
                     CompositionLocalProvider(LocalDensity provides density) {
                         Box(Modifier.width(if (wide.value) 760.dp else 340.dp)) {
-                            HistoryDayGrid(groups, rememberLazyGridState(), PaddingValues(0.dp)) {
-                                Text(it.contact.name, Modifier.fillMaxWidth().heightIn(min = 48.dp))
+                            HistoryDayGrid(groups, rememberLazyGridState(), PaddingValues(0.dp)) { entry, _ ->
+                                Text(entry.contact.name, Modifier.fillMaxWidth().heightIn(min = 48.dp))
                             }
                         }
                     }

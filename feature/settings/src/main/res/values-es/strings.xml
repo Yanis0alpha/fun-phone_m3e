@@ -198,8 +198,8 @@
     <string name="glass_effects">Efectos de cristal</string>
     <string name="glass_effects_description">Desenfoque y tinte de las superficies modernas. El modo automático se adapta al dispositivo.</string>
     <string name="glass_surface_opacity">Opacidad de las superficies</string>
-    <string name="glass_card_opacity">Opacidad de las tarjetas de ajustes</string>
-    <string name="glass_card_blur">Desenfocar el fondo de las tarjetas de ajustes</string>
+    <string name="glass_card_opacity">Opacidad de las tarjetas</string>
+    <string name="glass_card_blur">Desenfocar el fondo de las tarjetas</string>
     <string name="glass_effects_auto">Automático</string>
     <string name="glass_effects_on">Activados</string>
     <string name="glass_effects_off">Desactivados</string>

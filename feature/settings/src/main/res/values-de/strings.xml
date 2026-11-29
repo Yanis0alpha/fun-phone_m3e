@@ -207,8 +207,8 @@
     <string name="glass_effects">Glaseffekte</string>
     <string name="glass_effects_description">Unschärfe und Tönung moderner Oberflächen. Die Automatik passt sich deinem Gerät an.</string>
     <string name="glass_surface_opacity">Deckkraft der Oberflächen</string>
-    <string name="glass_card_opacity">Deckkraft der Einstellungskarten</string>
-    <string name="glass_card_blur">Hintergrund der Einstellungskarten weichzeichnen</string>
+    <string name="glass_card_opacity">Deckkraft der Karten</string>
+    <string name="glass_card_blur">Hintergrund der Karten weichzeichnen</string>
     <string name="glass_effects_auto">Automatisch</string>
     <string name="glass_effects_on">An</string>
     <string name="glass_effects_off">Aus</string>

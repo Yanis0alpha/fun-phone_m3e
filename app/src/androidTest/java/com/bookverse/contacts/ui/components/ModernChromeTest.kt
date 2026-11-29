@@ -13,11 +13,9 @@ import androidx.compose.material.icons.filled.FilterList
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBarState
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.key
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -31,14 +29,12 @@ import androidx.compose.ui.graphics.PixelMap
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasSetTextAction
-import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
@@ -50,7 +46,6 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
 import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.unit.dp
-import androidx.test.platform.app.InstrumentationRegistry
 import com.bookverse.contacts.ui.theme.AccentBarStyle
 import com.bookverse.contacts.ui.theme.ContactsAppTheme
 import com.bookverse.contacts.ui.theme.ThemeMode
@@ -64,53 +59,39 @@ class ModernChromeTest {
     @get:Rule val compose = createComposeRule(effectContext = object : MotionDurationScale { override val scaleFactor = 1f })
 
     @Test
-    fun destinationHeaderOffsetsSurviveRecreation() {
-        val restoration = StateRestorationTester(compose)
-        lateinit var state: TopAppBarState
-        restoration.setContent {
-            state = rememberAppBarStateRegistry().stateFor("contacts")
-            Text("Restorable header")
-        }
-        compose.runOnIdle {
-            state.heightOffsetLimit = -100f
-            state.heightOffset = -80f
-            state.contentOffset = -240f
-        }
-        restoration.emulateSavedInstanceStateRestore()
-        compose.runOnIdle {
-            assertEquals(-80f, state.heightOffset, 0f)
-            assertEquals(-240f, state.contentOffset, 0f)
-        }
-    }
-
-    @Test
-    fun titleStartsCompactAndExpandsOnlyWhenPullingAtTheStart() {
-        lateinit var bar: TopAppBarState
-        showList(expandable = true, onState = { bar = it })
-        val shortWindow = InstrumentationRegistry.getInstrumentation().targetContext.resources.configuration.screenHeightDp < 480
-        compose.runOnIdle { assertEquals(if (shortWindow) 0f else 1f, bar.collapsedFraction, 0.01f) }
-        compose.onNodeWithTag("synthetic-list").performTouchInput {
-            swipe(center, Offset(center.x, height * 0.9f), durationMillis = 600)
-        }
-        compose.runOnIdle { assertEquals(0f, bar.collapsedFraction, 0.01f) }
-        compose.onNodeWithTag("synthetic-list").performTouchInput { swipeUp(durationMillis = 80) }
-        compose.runOnIdle {
-            if (shortWindow) {
-                assertEquals(0f, bar.heightOffset, 0f)
-            } else {
-                assertTrue(bar.collapsedFraction > 0.95f)
+    fun pullingAtTheStartAndScrollingEitherWayLeaveTheHeaderAndItsControlsStill() {
+        compose.setContent {
+            ContactsAppTheme(themeMode = ThemeMode.LIGHT, accentBarStyle = AccentBarStyle.MODERN) {
+                AppScreenScaffold(topBar = {
+                    Box(Modifier.testTag("frame")) {
+                        SecondaryTopBar(
+                            "Contacts", onBackClick = {}, searchAction = AppBarSearchAction("Search contacts", {}),
+                            actions = { IconAction(Icons.Default.FilterList, "Filter", {}) },
+                        )
+                    }
+                }) { padding ->
+                    LazyColumn(Modifier.fillMaxSize().testTag("list"), contentPadding = padding) {
+                        items(100) { Text("Row $it", Modifier.heightIn(min = 64.dp)) }
+                    }
+                }
             }
         }
-        compose.onNodeWithTag("synthetic-list").performScrollToIndex(40)
-        compose.onNodeWithTag("synthetic-list").performTouchInput {
-            swipe(center, center + Offset(0f, height * 0.1f), durationMillis = 500)
+        fun bounds() = listOf(compose.onNodeWithTag("frame"), compose.onNodeWithText("Contacts"),
+            compose.onNodeWithText("Search contacts"), compose.onNodeWithContentDescription("Filter")).map { it.fetchSemanticsNode().boundsInRoot }
+        val initial = bounds()
+        val list = compose.onNodeWithTag("list")
+        val bottom = initial.first().bottom - list.fetchSemanticsNode().boundsInRoot.top
+        fun pull() = list.performTouchInput {
+            swipe(Offset(center.x, bottom + (height - bottom) * 0.1f), Offset(center.x, height * 0.94f), durationMillis = 500)
         }
-        compose.runOnIdle { assertEquals(if (shortWindow) 0f else 1f, bar.collapsedFraction, 0.01f) }
-        compose.onNodeWithTag("synthetic-list").performScrollToIndex(0)
-        compose.onNodeWithTag("synthetic-list").performTouchInput {
-            swipe(center, Offset(center.x, height * 0.9f), durationMillis = 600)
-        }
-        compose.runOnIdle { assertEquals(0f, bar.collapsedFraction, 0.01f) }
+        pull()
+        assertEquals(initial, bounds())
+        list.performScrollToIndex(40)
+        compose.onNodeWithText("Row 40").assertExists()
+        pull()
+        assertEquals(initial, bounds())
+        list.performTouchInput { swipeUp() }
+        assertEquals(initial, bounds())
     }
 
     @Test
@@ -120,10 +101,8 @@ class ModernChromeTest {
             ContactsAppTheme(themeMode = ThemeMode.LIGHT, accentBarStyle = AccentBarStyle.MODERN) {
                 val state = rememberLazyListState()
                 firstVisible = { state.firstVisibleItemIndex }
-                val bar = rememberAppBarScrollBehavior(expandable = false)
                 AppScreenScaffold(
-                    modifier = Modifier.nestedScroll(bar.nestedScrollConnection),
-                    topBar = { SecondaryTopBar("Editor", onBackClick = {}, scrollBehavior = bar) },
+                    topBar = { SecondaryTopBar("Editor", onBackClick = {}) },
                 ) { padding ->
                     LazyColumn(Modifier.testTag("form").fillMaxSize(), state = state, contentPadding = padding) {
                         items(100) { Text("Field $it", Modifier.heightIn(min = 64.dp).padding(16.dp)) }
@@ -136,58 +115,22 @@ class ModernChromeTest {
     }
 
     @Test
-    fun searchBarStaysPinnedDuringScroll() {
-        lateinit var bar: TopAppBarState
-        showList(expandable = true, search = true, onState = { bar = it })
-        var initialOffset = 0f
-        compose.runOnIdle { initialOffset = bar.heightOffset }
-        compose.onNodeWithTag("synthetic-list").performTouchInput { swipeUp() }
-        compose.runOnIdle { assertEquals(initialOffset, bar.heightOffset, 0f) }
-    }
-
-    @Test
-    fun titleActionsAndSearchMoveTogetherWhenExpanded() {
-        showList(expandable = true, searchEntry = true, onState = {})
-        fun titleY() = compose.onNodeWithText("Contacts").fetchSemanticsNode().boundsInRoot.center.y
-        fun actionY() = compose.onNodeWithContentDescription("Filter").fetchSemanticsNode().boundsInRoot.center.y
-        fun searchY() = compose.onNodeWithText("Search contacts").fetchSemanticsNode().boundsInRoot.center.y
-        val titleStart = titleY()
-        val actionStart = actionY()
-        val searchStart = searchY()
-        compose.onNodeWithTag("synthetic-list").performTouchInput {
-            swipe(center, Offset(center.x, height * 0.9f), durationMillis = 600)
-        }
-        val titleTravel = titleY() - titleStart
-        val actionTravel = actionY() - actionStart
-        assertEquals("Actions must follow the title", titleTravel, actionTravel, 2f)
-        assertTrue("The search bar must descend with the title", searchY() - searchStart >= titleTravel - 2f)
-        val shortWindow = InstrumentationRegistry.getInstrumentation().targetContext.resources.configuration.screenHeightDp < 480
-        if (!shortWindow) assertTrue("Expanded controls must be easier to reach", actionTravel > 80f)
-    }
-
-    @Test
-    fun searchFocusAndClosePreserveTheExpandedHeader() {
+    fun searchFocusTypingAndClosePreserveTheHeaderBounds() {
         var active by mutableStateOf(false)
         var query by mutableStateOf("")
         compose.setContent {
             ContactsAppTheme(themeMode = ThemeMode.LIGHT, accentBarStyle = AccentBarStyle.MODERN) {
-                val bar = rememberAppBarScrollBehavior { !active }
-                val focus = remember { FocusRequester() }
-                LaunchedEffect(active) { if (active) focus.requestFocus() }
-                AppScreenScaffold(
-                    modifier = Modifier.nestedScroll(bar.nestedScrollConnection),
-                    topBar = {
-                        MainTopBar(
-                            title = "Contacts", scrollBehavior = bar,
-                            searchAction = AppBarSearchAction("Search contacts", { active = true }),
-                            titleContent = if (active) ({
-                                TopBarSearchField(
-                                    value = query, onValueChange = { query = it }, placeholder = "Search contacts",
-                                    focusRequester = focus, onClose = { active = false }, clearContentDescription = "Clear search",
-                                )
-                            }) else null,
-                        )
-                    },
+                MainTabPageScaffold(
+                    backgroundPatternKey = "contacts",
+                    header = MainTabHeader(
+                        title = "Contacts", searchAction = AppBarSearchAction("Search contacts", { active = true }),
+                        searchField = if (active) ({
+                            TopBarSearchField(
+                                value = query, onValueChange = { query = it }, placeholder = "Search contacts",
+                                requestFocusOnShow = true, onClose = { active = false }, clearContentDescription = "Clear search",
+                            )
+                        }) else null,
+                    ),
                 ) { padding ->
                     LazyColumn(Modifier.testTag("search-results").fillMaxSize(), contentPadding = padding) {
                         items(100) { Text("Result $it", Modifier.heightIn(min = 64.dp).padding(16.dp)) }
@@ -198,10 +141,11 @@ class ModernChromeTest {
         compose.onNodeWithTag("search-results").performTouchInput {
             swipe(center, Offset(center.x, height * 0.9f), durationMillis = 600)
         }
-        val expandedY = compose.onNodeWithText("Contacts").fetchSemanticsNode().boundsInRoot.center.y
+        val titleBounds = compose.onNodeWithText("Contacts").fetchSemanticsNode().boundsInRoot
         val idleFieldHeight = compose.onNodeWithText("Search contacts").fetchSemanticsNode().boundsInRoot.height
         compose.onNodeWithText("Search contacts").performClick()
         compose.onNode(hasSetTextAction()).assertIsFocused().performTextInput("9")
+        assertEquals(titleBounds, compose.onNodeWithText("Contacts").fetchSemanticsNode().boundsInRoot)
         val activeField = compose.onNode(hasSetTextAction()).fetchSemanticsNode().boundsInRoot
         assertEquals("Opening search must preserve the field height", idleFieldHeight, activeField.height, 2f)
         compose.onNodeWithTag("search-results").performTouchInput {
@@ -212,7 +156,7 @@ class ModernChromeTest {
         compose.runOnIdle { assertTrue(active); assertEquals("", query) }
         compose.onNodeWithContentDescription("Clear search").performClick()
         compose.runOnIdle { assertTrue(!active) }
-        assertEquals(expandedY, compose.onNodeWithText("Contacts").fetchSemanticsNode().boundsInRoot.center.y, 1f)
+        assertEquals(titleBounds, compose.onNodeWithText("Contacts").fetchSemanticsNode().boundsInRoot)
     }
 
     @Test
@@ -228,10 +172,7 @@ class ModernChromeTest {
         compose.setContent {
             ContactsAppTheme(themeMode = ThemeMode.LIGHT, accentBarStyle = style) {
                 CompositionLocalProvider(LocalHapticFeedback provides haptics) {
-                    MainTopBar(
-                        title = "Contacts",
-                        searchAction = AppBarSearchAction("Search contacts", { openCount++ }),
-                    )
+                    MainTopBar(MainTabHeader("Contacts", searchAction = AppBarSearchAction("Search contacts", { openCount++ })))
                 }
             }
         }
@@ -322,7 +263,7 @@ class ModernChromeTest {
                     LocalBackdropAllowed provides false,
                 ) {
                     Box(Modifier.width(360.dp).background(Color.Blue).testTag("modern-dock")) {
-                        MainTopBar("Settings", searchAction = AppBarSearchAction("Find settings", {}))
+                        MainTopBar(MainTabHeader("Settings", count = 12, searchAction = AppBarSearchAction("Find settings", {})))
                     }
                 }
             }
@@ -350,13 +291,13 @@ class ModernChromeTest {
         compose.setContent {
             MaterialTheme(colorScheme = lightColorScheme(surfaceContainer = Color.Yellow, surfaceContainerHigh = Color.DarkGray)) {
                 Box(Modifier.width(340.dp).background(Color.Blue).testTag("header-capture")) {
-                    MainTopBar(
+                    MainTopBar(MainTabHeader(
                         title = "Directory",
                         searchAction = AppBarSearchAction("Find a contact", { editing = true }),
-                        titleContent = if (editing) ({
+                        searchField = if (editing) ({
                             TopBarSearchField("", {}, "Find a contact", remember { FocusRequester() }, { editing = false }, "Close")
                         }) else null,
-                    )
+                    ))
                 }
             }
         }
@@ -373,31 +314,5 @@ class ModernChromeTest {
         assertGutterIsFrame(idle.fetchSemanticsNode().boundsInRoot)
         idle.performClick()
         assertGutterIsFrame(compose.onNode(hasSetTextAction()).fetchSemanticsNode().boundsInRoot)
-    }
-
-    private fun showList(expandable: Boolean, search: Boolean = false, searchEntry: Boolean = false, onState: (TopAppBarState) -> Unit) {
-        compose.setContent {
-            ContactsAppTheme(themeMode = ThemeMode.LIGHT, accentBarStyle = AccentBarStyle.MODERN) {
-                CompositionLocalProvider(LocalBackdropAllowed provides false) {
-                    val bar = rememberAppBarScrollBehavior(expandable) { !search }
-                    onState(bar.state)
-                    AppScreenScaffold(
-                        modifier = Modifier.nestedScroll(bar.nestedScrollConnection),
-                        topBar = {
-                            SecondaryTopBar(
-                                title = "Contacts", onBackClick = {}, scrollBehavior = bar, expandable = expandable,
-                                titleContent = if (search) ({ Text("Search field") }) else null,
-                                searchAction = if (searchEntry) AppBarSearchAction("Search contacts", {}) else null,
-                                actions = if (searchEntry) ({ IconAction(Icons.Default.FilterList, "Filter", {}) }) else null,
-                            )
-                        },
-                    ) { padding ->
-                        LazyColumn(Modifier.testTag("synthetic-list").fillMaxSize(), contentPadding = padding) {
-                            items(2_000, key = { it }) { Text("Sample contact $it", Modifier.heightIn(min = 64.dp).padding(16.dp)) }
-                        }
-                    }
-                }
-            }
-        }
     }
 }

@@ -5,7 +5,6 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -16,19 +15,18 @@ import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Tune
 import androidx.compose.material3.ExperimentalMaterial3Api
 import com.bookverse.contacts.core.ui.R as CoreUiR
-import com.bookverse.contacts.ui.components.AppScreenScaffold as Scaffold
 import androidx.compose.runtime.Composable
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.bookverse.contacts.data.model.ToolAction
 import com.bookverse.contacts.ui.auth.PasswordAuthDialogs
 import com.bookverse.contacts.ui.auth.rememberPasswordAuthState
-import com.bookverse.contacts.ui.components.MainTopBar
+import com.bookverse.contacts.ui.components.MainTabHeader
+import com.bookverse.contacts.ui.components.MainTabPageScaffold
 import com.bookverse.contacts.ui.components.OutlinedListCard
 import com.bookverse.contacts.ui.components.OutlinedListRow
 import com.bookverse.contacts.ui.viewmodel.AppSettingsViewModel
@@ -52,9 +50,9 @@ fun ToolsScreen(
     onNavigateToToolsReorder: () -> Unit,
     onNavigateToPomodoro: () -> Unit,
     appSettingsViewModel: AppSettingsViewModel,
-    listState: LazyListState
+    listState: LazyListState,
+    isCurrentPage: Boolean = true,
 ) {
-    val scrollBehavior = com.bookverse.contacts.ui.components.rememberAppBarScrollBehavior()
     val passwordAuthState = rememberPasswordAuthState(appSettingsViewModel)
     val passwordManagerEnabled by appSettingsViewModel.passwordManagerEnabled.collectAsStateWithLifecycle()
     val authMethod by appSettingsViewModel.passwordAuthMethod.collectAsStateWithLifecycle()
@@ -106,30 +104,25 @@ fun ToolsScreen(
         }
     }
 
-    BackHandler { onBackClick() }
+    BackHandler(enabled = isCurrentPage, onBack = onBackClick)
 
-    Scaffold(
+    MainTabPageScaffold(
         backgroundPatternKey = "tools",
-        modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
-        contentWindowInsets = WindowInsets(0, 0, 0, 0),
-        topBar = {
-            MainTopBar(
-                title = stringResource(CoreUiR.string.tab_extras),
-                scrollBehavior = scrollBehavior,
-                actions = {
-                    IconAction(
-                        imageVector = Icons.Default.Tune,
-                        contentDescription = stringResource(CoreUiR.string.tools_customize_title),
-                        onClick = onNavigateToToolsReorder
-                    )
-                    IconAction(
-                        imageVector = Icons.Default.Settings,
-                        contentDescription = stringResource(CoreUiR.string.settings),
-                        onClick = onNavigateToSettings
-                    )
-                }
-            )
-        }
+        header = MainTabHeader(
+            title = stringResource(CoreUiR.string.tab_extras),
+            actions = {
+                IconAction(
+                    imageVector = Icons.Default.Tune,
+                    contentDescription = stringResource(CoreUiR.string.tools_customize_title),
+                    onClick = onNavigateToToolsReorder
+                )
+                IconAction(
+                    imageVector = Icons.Default.Settings,
+                    contentDescription = stringResource(CoreUiR.string.settings),
+                    onClick = onNavigateToSettings
+                )
+            }
+        ),
     ) { paddingValues ->
         Box(
             modifier = Modifier

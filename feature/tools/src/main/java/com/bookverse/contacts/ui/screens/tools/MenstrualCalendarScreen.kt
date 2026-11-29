@@ -52,7 +52,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.pluralStringResource
@@ -99,7 +98,6 @@ fun MenstrualCalendarScreen(
     viewModel: MenstrualCalendarViewModel = viewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    val scrollBehavior = com.bookverse.contacts.ui.components.rememberAppBarScrollBehavior()
     val focusManager = LocalFocusManager.current
     val locale = LocaleController.effectiveLocale(LocalContext.current)
     val today = LocalDate.now()
@@ -192,13 +190,10 @@ fun MenstrualCalendarScreen(
     }
 
     Scaffold(
-        modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
             SecondaryTopBar(
-                expandable = true,
                 title = stringResource(R.string.menstrual_calendar_title),
                 onBackClick = onBackClick,
-                scrollBehavior = scrollBehavior,
                 actions = {
                     if (isConfigured) {
                         IconAction(

@@ -59,7 +59,6 @@ import androidx.compose.ui.draw.scale
 import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -92,7 +91,6 @@ fun MinesweeperScreen(
     onBackClick: () -> Unit,
     gameStatsRepository: GameStatsRepository,
 ) {
-    val scrollBehavior = com.bookverse.contacts.ui.components.rememberAppBarScrollBehavior(expandable = false)
     val accentColor = MaterialTheme.colorScheme.primary
     val haptic = LocalHapticFeedback.current
     val gameSession = rememberGameSessionRecorder(GameId.MINESWEEPER, gameStatsRepository)
@@ -132,12 +130,10 @@ fun MinesweeperScreen(
     }
 
     Scaffold(
-        modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
             SecondaryTopBar(
                 title = stringResource(R.string.minesweeper_title),
                 onBackClick = onBackClick,
-                scrollBehavior = scrollBehavior
             )
         }
     ) { paddingValues ->

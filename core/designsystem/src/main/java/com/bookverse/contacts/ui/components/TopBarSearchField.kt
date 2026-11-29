@@ -8,6 +8,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -32,13 +33,14 @@ fun TopBarSearchField(
     value: String,
     onValueChange: (String) -> Unit,
     placeholder: String,
-    focusRequester: FocusRequester,
+    focusRequester: FocusRequester = remember { FocusRequester() },
     onClose: () -> Unit,
     clearContentDescription: String,
     modifier: Modifier = Modifier,
     leadingIcon: ImageVector = Lucide.Search,
     leadingContentDescription: String? = null,
     keyboardOptions: KeyboardOptions = KeyboardOptions(capitalization = KeyboardCapitalization.Sentences, imeAction = ImeAction.Search),
+    requestFocusOnShow: Boolean = false,
 ) {
     val keyboard = LocalSoftwareKeyboardController.current
     val scheme = MaterialTheme.colorScheme
@@ -72,4 +74,5 @@ fun TopBarSearchField(
             },
         )
     }
+    if (requestFocusOnShow) LaunchedEffect(focusRequester) { focusRequester.requestFocus() }
 }

@@ -67,7 +67,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.pluralStringResource
@@ -294,13 +293,9 @@ fun ContactDetailsScreen(
         }
     }
 
-    val scrollBehavior = com.bookverse.contacts.ui.components.rememberAppBarScrollBehavior()
-
     Scaffold(
-        modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
             SecondaryTopBar(
-                expandable = true,
                 title = stringResource(R.string.contact_details_title),
                 onBackClick = {
                     if (showFullImage) showFullImage = false else onBackClick()
@@ -312,7 +307,6 @@ fun ContactDetailsScreen(
                         onClick = { onEditContact(contact) }
                     )
                 },
-                scrollBehavior = scrollBehavior
             )
         },
         snackbarHost = { AppSnackbarHost(snackbar.hostState) }

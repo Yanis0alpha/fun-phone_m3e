@@ -2,36 +2,51 @@ package com.bookverse.contacts.ui.navigation
 
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.FilterList
 import androidx.compose.material3.Text
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.FloatState
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.MotionDurationScale
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
-import androidx.compose.ui.test.swipeLeft
+import androidx.compose.ui.test.performImeAction
+import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.swipe
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.SavedStateHandle
 import androidx.test.platform.app.InstrumentationRegistry
 import com.bookverse.contacts.core.ui.R
 import com.bookverse.contacts.settings.AnimationSpeed
 import com.bookverse.contacts.settings.AnimationSpeed.Companion.LocalAnimationSpeed
+import com.bookverse.contacts.ui.components.AppBarSearchAction
+import com.bookverse.contacts.ui.components.LocalBackdropAllowed
+import com.bookverse.contacts.ui.components.MainTabHeader
+import com.bookverse.contacts.ui.components.MainTabPageScaffold
+import com.bookverse.contacts.ui.components.TopBarSearchField
 import com.bookverse.contacts.ui.theme.AccentBarStyle
 import com.bookverse.contacts.ui.theme.ContactsAppTheme
 import com.bookverse.contacts.ui.theme.DarkModeStyle
@@ -112,7 +127,9 @@ class ModernPagerTest {
         compose.onNodeWithText(text(R.string.settings)).assertIsSelected()
         compose.runOnIdle { assertEquals(NavigationItem.Settings.route, navigation.uiState.value.mainTabRoute) }
         compose.onNodeWithText(text(R.string.tab_contacts)).performClick()
-        compose.onNodeWithTag("pages").performTouchInput { swipeLeft() }
+        compose.onNodeWithTag("pages").performTouchInput {
+            swipe(Offset(width * 0.85f, height * 0.85f), Offset(width * 0.12f, height * 0.85f), durationMillis = 300)
+        }
         compose.onNodeWithText(text(R.string.tab_history)).assertIsSelected()
         compose.runOnIdle { assertEquals(NavigationItem.Recents.route, navigation.uiState.value.currentScreen) }
     }
@@ -175,6 +192,71 @@ class ModernPagerTest {
     }
 
     @Test
+    fun oneHeaderKeepsItsIdentityAndBoundsDuringAPullTapAndPartialSwipe() {
+        showPager(NavigationViewModel(SavedStateHandle()))
+        val header = compose.onNodeWithTag("main-tab-header")
+        val first = header.fetchSemanticsNode()
+        val frame = first.boundsInRoot
+        fun assertPinned() {
+            val node = header.fetchSemanticsNode()
+            assertEquals(first.id, node.id)
+            assertEquals(frame, node.boundsInRoot)
+        }
+        val pages = compose.onNodeWithTag("pages")
+        val pageBounds = pages.fetchSemanticsNode().boundsInRoot
+        val safeTop = frame.bottom - pageBounds.top
+        pages.performTouchInput {
+            swipe(Offset(center.x, safeTop + (height - safeTop) * 0.1f), Offset(center.x, height * 0.93f), 450)
+        }
+        assertPinned()
+        compose.onNodeWithText(text(R.string.tab_favorites)).performClick().assertIsSelected()
+        compose.onNodeWithText("Heading favorites").assertExists()
+        assertPinned()
+        compose.mainClock.autoAdvance = false
+        compose.onNodeWithText(text(R.string.settings)).performClick()
+        compose.mainClock.advanceTimeBy(112)
+        compose.runOnIdle { assertTrue(pageScale.floatValue < 1f) }
+        assertPinned()
+        compose.mainClock.advanceTimeBy(176)
+        compose.onNodeWithText("Heading settings").assertExists()
+        assertPinned()
+        compose.mainClock.advanceTimeBy(480)
+        pages.performTouchInput {
+            down(Offset(width * 0.1f, height * 0.85f))
+            moveTo(Offset(width * 0.24f, height * 0.85f), delayMillis = 64)
+            moveTo(Offset(width * 0.45f, height * 0.85f), delayMillis = 120)
+        }
+        compose.mainClock.advanceTimeByFrame()
+        compose.runOnIdle { assertTrue(kotlin.math.abs(pagerState.currentPageOffsetFraction) > 0.05f) }
+        assertPinned()
+        pages.performTouchInput { up() }
+        compose.mainClock.autoAdvance = true
+        compose.waitForIdle()
+        assertPinned()
+    }
+
+    @Test
+    fun headerEditsAndActionsBelongOnlyToTheVisiblePage() {
+        showPager(NavigationViewModel(SavedStateHandle()))
+        val header = compose.onNodeWithTag("main-tab-header")
+        val bounds = header.fetchSemanticsNode().boundsInRoot
+        compose.onNodeWithText("Find contacts").performClick()
+        compose.onNode(hasSetTextAction()).assertIsFocused().performTextInput("Ada")
+        compose.onNode(hasSetTextAction()).performImeAction()
+        compose.onNodeWithText("contacts: Ada").assertExists()
+        compose.onNodeWithText(text(R.string.settings)).performClick().assertIsSelected()
+        compose.onNode(hasSetTextAction()).assertDoesNotExist()
+        compose.onNodeWithContentDescription("Action contacts").assertDoesNotExist()
+        compose.onNodeWithContentDescription("Action settings").performClick()
+        compose.onNodeWithText("settings: action").assertExists()
+        compose.onNodeWithText("Find settings").performClick()
+        compose.onNode(hasSetTextAction()).assertIsFocused().performTextInput("glass")
+        compose.onNode(hasSetTextAction()).performImeAction()
+        compose.onNodeWithText("settings: glass").assertExists()
+        assertEquals(bounds, header.fetchSemanticsNode().boundsInRoot)
+    }
+
+    @Test
     fun motionOffSelectsWithoutShrinkingOrSettlingThroughOtherPages() {
         val navigation = NavigationViewModel(SavedStateHandle())
         showPager(navigation, speed = AnimationSpeed.OFF)
@@ -187,7 +269,7 @@ class ModernPagerTest {
 
     private fun showPager(navigation: NavigationViewModel, speed: AnimationSpeed = AnimationSpeed.NORMAL, toolsHidden: () -> Boolean = { false }) {
         compose.setContent {
-            CompositionLocalProvider(LocalAnimationSpeed provides speed) {
+            CompositionLocalProvider(LocalAnimationSpeed provides speed, LocalBackdropAllowed provides false) {
                 ContactsAppTheme(themeMode = ThemeMode.LIGHT, accentBarStyle = AccentBarStyle.MODERN) {
                     val tabs = mainNavigationTabs(toolsHidden())
                     val route by navigation.uiState.collectAsState()
@@ -195,7 +277,29 @@ class ModernPagerTest {
                     pagerState = pager
                     pageScale = MainTabPagerSync(route.currentScreen, pager, tabs.map { it.route }, navigation)
                     Column(Modifier.fillMaxSize()) {
-                        HorizontalPager(pager, Modifier.weight(1f).testTag("pages"), key = { tabs[it].route }) { Text("Page $it") }
+                        MainTabPages(pager, tabs, pageScale, Modifier.weight(1f).testTag("pages")) { index ->
+                            val name = tabs[index].route
+                            var editing by remember { mutableStateOf(false) }
+                            var query by remember { mutableStateOf("") }
+                            var acted by remember { mutableStateOf(false) }
+                            MainTabPageScaffold(
+                                backgroundPatternKey = name,
+                                header = MainTabHeader(
+                                    title = "Heading $name",
+                                    searchAction = if (tabs[index] == NavigationItem.Favorites) null else AppBarSearchAction("Find $name", { editing = true }),
+                                    searchField = if (editing) ({
+                                        TopBarSearchField(query, { query = it }, "Find $name", onClose = { editing = false },
+                                            clearContentDescription = "Clear $name", requestFocusOnShow = true)
+                                    }) else null,
+                                    actions = { IconAction(Icons.Default.FilterList, "Action $name", { acted = true }) },
+                                ),
+                            ) { padding ->
+                                LazyColumn(contentPadding = padding, modifier = Modifier.fillMaxSize()) {
+                                    item { Text("$name: ${if (acted && query.isEmpty()) "action" else query}", Modifier.heightIn(min = 48.dp)) }
+                                    items(40) { Text("$name row $it", Modifier.heightIn(min = 48.dp)) }
+                                }
+                            }
+                        }
                         MainTabNavigationBar(tabs, pager.currentPage, { navigation.navigateTo(it.route) })
                     }
                 }

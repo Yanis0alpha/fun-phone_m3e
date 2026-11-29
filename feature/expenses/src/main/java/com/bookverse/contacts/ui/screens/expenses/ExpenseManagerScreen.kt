@@ -56,7 +56,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
@@ -135,9 +134,6 @@ fun ExpenseManagerScreen(
     var isFixedMode by rememberSaveable { mutableStateOf(false) }
     var showManageDialog by remember { mutableStateOf(false) }
     var showCurrencyDialog by remember { mutableStateOf(false) }
-    val scrollBehavior = com.bookverse.contacts.ui.components.rememberAppBarScrollBehavior {
-        currentSection != ExpenseSection.SEARCH
-    }
 
     val handleBack = {
         if (currentSection == ExpenseSection.HOME) {
@@ -360,10 +356,8 @@ fun ExpenseManagerScreen(
     }
 
     Scaffold(
-        modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
             SecondaryTopBar(
-                expandable = true,
                 title = stringResource(R.string.expense_manager_title),
                 onBackClick = handleBack,
                 searchAction = AppBarSearchAction(
@@ -378,7 +372,6 @@ fun ExpenseManagerScreen(
                         feedback = true
                     )
                 },
-                scrollBehavior = scrollBehavior,
                 titleContent = if (currentSection == ExpenseSection.SEARCH) {
                     {
                         TopBarSearchField(

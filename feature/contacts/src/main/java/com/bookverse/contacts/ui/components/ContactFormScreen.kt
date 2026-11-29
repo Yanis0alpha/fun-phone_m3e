@@ -76,7 +76,6 @@ import androidx.compose.ui.graphics.painter.ColorPainter
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
@@ -362,17 +361,12 @@ fun ContactFormScreen(
 
     BackHandler(onBack = ::cancelForm)
 
-    val scrollBehavior = rememberAppBarScrollBehavior(expandable = false)
-
     Scaffold(
-        modifier = Modifier
-            .fillMaxSize()
-            .nestedScroll(scrollBehavior.nestedScrollConnection),
+        modifier = Modifier.fillMaxSize(),
         topBar = {
             SecondaryTopBar(
                 title = title,
                 onBackClick = ::cancelForm,
-                scrollBehavior = scrollBehavior
             )
         },
         snackbarHost = { AppSnackbarHost(snackbar.hostState) }

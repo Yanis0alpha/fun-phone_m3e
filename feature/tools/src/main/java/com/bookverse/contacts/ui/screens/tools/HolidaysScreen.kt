@@ -60,7 +60,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
@@ -122,7 +121,6 @@ fun HolidaysScreen(
     val context = LocalContext.current
     val selectCountryDescription = stringResource(R.string.holidays_select_country)
     val activity = context as? Activity
-    val scrollBehavior = com.bookverse.contacts.ui.components.rememberAppBarScrollBehavior()
     var showCountrySelector by rememberSaveable { mutableStateOf(false) }
     var showCalendarSelector by rememberSaveable { mutableStateOf(false) }
     var showCalendarRationale by rememberSaveable { mutableStateOf(false) }
@@ -203,13 +201,10 @@ fun HolidaysScreen(
     BackHandler(onBack = onBackClick)
 
     Scaffold(
-        modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
             SecondaryTopBar(
-                expandable = true,
                 title = stringResource(R.string.holidays_title),
                 onBackClick = onBackClick,
-                scrollBehavior = scrollBehavior,
                 actions = {
                     IconAction(onClick = { showCountrySelector = true }) {
                         Text(

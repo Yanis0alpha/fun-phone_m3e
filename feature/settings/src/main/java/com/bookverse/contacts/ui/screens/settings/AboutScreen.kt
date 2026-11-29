@@ -54,7 +54,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.FilterQuality
 import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.imageResource
@@ -77,7 +76,6 @@ import com.bookverse.contacts.ui.components.FeatureItem
 import com.bookverse.contacts.ui.components.FeaturesGroup
 import com.bookverse.contacts.ui.components.SecondaryTopBar
 import com.bookverse.contacts.ui.components.SnackbarType
-import com.bookverse.contacts.ui.components.rememberAppBarScrollBehavior
 import com.bookverse.contacts.ui.components.rememberAppSnackbarState
 import com.bookverse.contacts.utils.ContactUtils
 import com.composables.icons.lucide.Accessibility
@@ -184,7 +182,6 @@ fun AboutScreen(
         FeatureItem(stringResource(R.string.about_feature_widgets), Lucide.LayoutGrid),
         FeatureItem(stringResource(R.string.about_feature_optional_tools), Lucide.Wrench),
     )
-    val scrollBehavior = rememberAppBarScrollBehavior()
     val snackbar = rememberAppSnackbarState()
 
     BackHandler { onBack() }
@@ -307,14 +304,11 @@ fun AboutScreen(
     )
 
     Scaffold(
-        modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         containerColor = colorScheme.background,
         topBar = {
             SecondaryTopBar(
-                expandable = true,
                 title = stringResource(R.string.about_app_title),
                 onBackClick = onBack,
-                scrollBehavior = scrollBehavior,
             )
         },
         snackbarHost = { AppSnackbarHost(snackbar.hostState) },

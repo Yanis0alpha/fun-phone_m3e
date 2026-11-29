@@ -24,7 +24,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -38,7 +37,6 @@ import com.bookverse.contacts.ui.components.GroupRowGap
 import com.bookverse.contacts.ui.components.SecondaryTopBar
 import com.bookverse.contacts.ui.components.connectedRowShape
 import com.bookverse.contacts.ui.components.expressiveListColor
-import com.bookverse.contacts.ui.components.rememberAppBarScrollBehavior
 import com.composables.icons.lucide.Check
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Minus
@@ -64,11 +62,10 @@ internal fun PhoneStatusContent(
 ) {
     val status = state.phoneStatus
     val next = status.nextRequirement
-    val scroll = rememberAppBarScrollBehavior()
     AppScreenScaffold(
-        modifier = Modifier.fillMaxSize().nestedScroll(scroll.nestedScrollConnection),
+        modifier = Modifier.fillMaxSize(),
         topBar = {
-            SecondaryTopBar(title = stringResource(R.string.phone_status_title), onBackClick = onBack, expandable = true, scrollBehavior = scroll)
+            SecondaryTopBar(title = stringResource(R.string.phone_status_title), onBackClick = onBack)
         },
         backgroundPatternKey = "phone-status",
     ) { inner ->

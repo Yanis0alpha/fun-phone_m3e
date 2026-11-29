@@ -73,7 +73,6 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
@@ -144,7 +143,6 @@ fun HangmanScreen(
     val selectedLocale = LocaleController.effectiveLocale(context)
     val customCategory = resources.getString(R.string.hangman_category_custom)
     val gameSession = rememberGameSessionRecorder(GameId.HANGMAN, gameStatsRepository)
-    val scrollBehavior = com.bookverse.contacts.ui.components.rememberAppBarScrollBehavior(expandable = false)
 
     var showCategoryDialog by remember { mutableStateOf(false) }
     var selectedCategory by remember { mutableStateOf("") }
@@ -265,12 +263,10 @@ fun HangmanScreen(
     }
 
     Scaffold(
-        modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
             SecondaryTopBar(
                 title = stringResource(R.string.hangman_title),
                 onBackClick = ::exitGame,
-                scrollBehavior = scrollBehavior,
                 actions = {
                     if (targetWord.isNotEmpty() && !anyDialogVisible && !showResultDialog) {
                         IconAction(

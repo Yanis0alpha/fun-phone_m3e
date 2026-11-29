@@ -221,7 +221,7 @@ sea realmente común.
 
 ### Barras y acciones
 
-- Usar `MainTopBar` en las pestañas y `SecondaryTopBar` en destinos con regreso.
+- Usar `MainTabPageScaffold` en las pestañas y `SecondaryTopBar` en destinos con regreso.
 - Un solo marco contiene el título, las acciones y, cuando procede, la búsqueda. Moderno toma como
   referencia [Messages-m3 Expressive](https://github.com/Yanis0alpha/Messages-m3/tree/d857e9046f6cb130b6ae0556fd8cf93d64c26628):
   un dock de cristal a ras de los bordes superiores, con dos esquinas inferiores de 32 dp, contorno
@@ -231,28 +231,19 @@ sea realmente común.
   de 48 dp por botón; si falta ancho, el grupo permite desplazarse sin borrar el título ni ocultar Atrás.
   Seleccionar contactos o llamadas usa el mismo encabezado compacto con Cancelar, Seleccionar todo y Borrar.
 - Retro conserva la semilla como contenedor; Minimal usa un título pequeño y superficie neutra.
-  Moderno centra el título entre las acciones y conserva el desenfoque donde se permite. Las superficies de consulta usan la variante
-  expandible; formularios, marcador, juegos y superficies interactivas usan una barra compacta fija.
-  La búsqueda y la selección permanecen fijas. La flecha resuelve primero el teclado y después la búsqueda.
+  Moderno sitúa la búsqueda o las acciones sobre el título centrado. Las pestañas comparten la misma
+  barra incluso durante una selección. La flecha secundaria resuelve primero el teclado y después la búsqueda.
 - Limitar las acciones visibles a las más frecuentes. El resto va a overflow o a una superficie
   contextual.
 - El título no debe desaparecer para acomodar acciones; con texto grande se permite reflujo,
   reducción de densidad o traslado de acciones.
 
-La expansión responde a la tarea de cada destino, no a la mera presencia de scroll:
-
-| Tipo de tarea y destinos | Encabezado Moderno | Motivo |
-| --- | --- | --- |
-| Explorar: Contactos, Favoritos, Historial, Herramientas, catálogo de Juegos | Compacto inicial, expandible al tirar desde el inicio | Acercar título y acciones sin quitar espacio al recorrer contenido. |
-| Consultar: detalle de contacto, perfil, Ajustes, Estado del teléfono, Acerca de, gastos y calendarios | Compacto inicial, expandible | Mantener continuidad con las listas y facilitar el acceso a las acciones de consulta. |
-| Administrar listas: notas, contraseñas, carpetas, papeleras, etiquetas y duplicados | Compacto inicial, expandible; fijo durante búsqueda/selección cuando aplique | Recorrer colecciones conservando las acciones contextuales estables. |
-| Ordenar herramientas | Compacto inicial, expandible durante scroll; inmóvil durante el arrastre de una herramienta | Es también un catálogo largo de presets y visibilidad. El arrastre no debe desplazar los destinos de colocación. |
-| Crear/editar contacto o perfil, Nota, Checklist, contraseña, recordatorio y grabación | Compacto fijo | Priorizar campos, teclado, selección de texto y acciones de edición sin moverlos al cambiar de dirección. |
-| Ordenar favoritos | Compacto fijo | La tarea principal es colocar tarjetas en una cuadrícula; mantener referencias espaciales estables. |
-| Marcador, QR, voz, Pomodoro, Paint, collage y partidas | Compacto fijo | Reservar espacio y estabilidad para entrada, cámara, lienzo o controles interactivos. |
-
-Una pantalla expandible conecta su scroll real y su barra al mismo comportamiento y conserva
-offsets por destino. Las ventanas bajas mantienen la barra compacta. El detalle de contacto usa
+`MainTabHeaderHost` mantiene un único marco fuera del pager. Cada pestaña aporta su título,
+contador y controles mientras está compuesta; solo se muestran y reciben foco los de la pestaña activa.
+El alto de las dos filas depende de los insets y la escala de texto, no del contenido de la pestaña.
+Cada lista o cuadrícula reserva el alto medido. Los filtros y los avisos de permisos son de la página;
+los avisos se desplazan con la lista para no taparla en ventanas bajas. Ni las barras principales ni
+las secundarias crecen al tirar de una lista o al cambiar de dirección. El detalle de contacto usa
 un título genérico localizado; el nombre pertenece al contenido de identidad, no al encabezado.
 Su sección de origen solo aparece cuando hay cuentas visibles. Una lista nula, vacía o compuesta
 solo por cuentas excluidas no muestra un selector vacío; el contador y la hoja comparten la misma
@@ -428,9 +419,11 @@ En Android 12+ los docks y las hojas usan 25 dp de desenfoque. El título y los 
 filtran. La cabecera principal lleva un 30 % de `surfaceContainerHigh`; la navegación, las cabeceras
 secundarias y las hojas usan por defecto un 60 %. El ajuste de opacidad va del 30 al 95 % de cinco
 en cinco. Las hojas modales modernas tienen esquinas superiores de 32 dp y scrim del 18 %.
-Las tarjetas de Ajustes tienen un control de opacidad independiente y permiten desactivar solo
-su desenfoque: todas leen el mismo fondo precalculado de motivos, nunca otras filas. Los huecos
-entre tarjetas muestran el dibujo nítido. Sin una fuente permitida se usa el material sólido.
+Las tarjetas de Contactos, Favoritos (incluido el perfil), Historial y Ajustes comparten el control de
+opacidad de tarjetas y el interruptor de desenfoque. `ScreenCardSurface` lee el fondo de motivos
+desenfocado una sola vez por página activa (25 dp), nunca las otras filas. Los huecos muestran los
+motivos nítidos; avatares, iconos y texto se dibujan por separado. Sin una fuente permitida se usa
+el material sólido. El color de selección no depende de la transparencia.
 Ajustes › Efectos de cristal decide cuánto se usa. Automático (por
 defecto) da blur y refracción a equipos que declaran clase de rendimiento multimedia 12 o superior;
 en gama media (≥ 6 GB de RAM, unos 5 GB reportados) deja solo el blur, porque la refracción añade
@@ -443,27 +436,20 @@ su composición, y el backdrop se descarta cuando la ventana deja de estar visib
 autenticado y `FLAG_SECURE` siguen perteneciendo a `ProtectedScreenHost`, no a la política visual.
 Las llamadas conservan sus superficies y contratos Telecom.
 
-`rememberAppBarScrollBehavior` inicia Moderno compacto en cada destino nuevo y conecta directamente
-el scroll con el título. Solo se amplía al arrastrar hacia abajo desde el principio del contenido;
-arrastrar la propia barra no cambia su altura. Cada estilo conserva sus offsets independientemente.
-El título, contador, Atrás y acciones comparten una fila que baja al expandirse; no quedan iconos
-aislados junto a la barra de estado. La tipografía interpola sus roles sin duplicar el título.
 Las pantallas con búsqueda declaran `AppBarSearchAction`: los tres estilos muestran una barra
 Material 3 (`DockedSearchBar`) dentro del mismo marco. En Moderno se lee primero la búsqueda y
 luego el título centrado; en Minimal y Retro se conserva el orden anterior. Tanto la entrada como el campo
 editable muestran una lupa en una galleta tonal de seis lóbulos; no es un segundo botón. El área mínima
 es de 56 dp y crece con la fuente. El destino conserva la consulta, el foco y los resultados en su
-contenido, sin abrir otro panel. Moderno compacta el encabezado al buscar y recupera su expansión
-al cerrar. En Moderno la búsqueda no recaptura el fondo: sobre el vidrio de la cabecera aplica un tinte del 68 %, o del 78 % al recibir foco. Sin vidrio se mantiene opaca. Los selectores en diálogo conservan
+contenido, sin abrir otro panel ni cambiar la altura del encabezado. En Moderno la búsqueda no recaptura el fondo: sobre el vidrio de la cabecera aplica un tinte del 68 %, o del 78 % al recibir foco. Sin vidrio se mantiene opaca. Los selectores en diálogo conservan
 `SearchFieldSurface` y no capturan otras ventanas.
-En ventanas de menos de 480 dp de alto usa la barra compacta para reservar espacio al contenido. La variante compacta
-no consume desplazamientos del formulario. `AppBarStateRegistry` conserva solo offsets de barras
-y listas por ruta/carpeta; nunca guarda contenido de formularios. Las pestañas conservan
+La barra no consume el desplazamiento del contenido. `AppBarStateRegistry` conserva solo offsets
+de listas por ruta/carpeta; nunca guarda búsquedas ni campos de formularios. Las pestañas conservan
 sus estados al volver desde un detalle. `MainTabPagerSync` coordina el toque y el swipe con el
 indicador de la barra de navegación. Las transiciones conservan sus tipos, invierten la dirección al volver y
 respetan la velocidad elegida y la escala de animaciones del sistema.
 En Moderno, al tocar otro destino el contenido baja a 0,88× en 180 ms, el pager salta a la página
-elegida y crece en 280 ms (a velocidad normal). El dock no se escala y el swipe sigue siendo nativo.
+elegida y crece en 280 ms (a velocidad normal). Ni la cabecera ni el dock inferior se escalan o deslizan; el swipe del contenido sigue siendo nativo.
 El título y la sugerencia de búsqueda se escriben por caracteres completos (22 ms por carácter,
 14 ms al borrar). La pestaña activa retoma el texto visible de la anterior, incluso si se cambia de
 destino antes de terminar. TalkBack siempre recibe la etiqueta entera. Los grupos conectados emplean un muelle sin
@@ -562,7 +548,7 @@ editor state is encrypted and is exposed only after authenticating again.
 ## Contrato Arcade de Juegos — 2026-11-18
 
 El catálogo de Juegos usa una metáfora de máquina arcade retro sin salir del sistema: conserva
-`AppScreenScaffold`, `SecondaryTopBar` expandible, el acento derivado, la fuente y su escala. En
+`AppScreenScaffold`, `SecondaryTopBar` fija, el acento derivado, la fuente y su escala. En
 Moderno la cuadrícula se desplaza por detrás del encabezado de cristal.
 
 - Cada juego es una máquina: marquesina en `primaryContainer`/`onPrimaryContainer` con el título en

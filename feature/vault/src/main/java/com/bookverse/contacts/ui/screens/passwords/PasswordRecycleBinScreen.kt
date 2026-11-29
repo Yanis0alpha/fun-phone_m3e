@@ -40,7 +40,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -71,14 +70,11 @@ fun PasswordRecycleBinScreen(
     var credentialToDelete by remember { mutableStateOf<PasswordCredential?>(null) }
     var showEmptyConfirmation by remember { mutableStateOf(false) }
     var showStrengthSheet by remember { mutableStateOf(false) }
-    val scrollBehavior = com.bookverse.contacts.ui.components.rememberAppBarScrollBehavior()
 
     BackHandler { onBackClick() }
     Scaffold(
-        modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
             SecondaryTopBar(
-                expandable = true,
                 title = stringResource(CoreUiR.string.recycle_bin_title),
                 count = deletedCredentials.size,
                 onBackClick = onBackClick,
@@ -92,7 +88,6 @@ fun PasswordRecycleBinScreen(
                         )
                     }
                 },
-                scrollBehavior = scrollBehavior,
             )
         },
         snackbarHost = { AppSnackbarHost(snackbar.hostState) },

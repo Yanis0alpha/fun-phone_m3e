@@ -12,7 +12,6 @@ import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.WindowInsets
@@ -37,11 +36,9 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import com.bookverse.contacts.core.ui.R as CoreUiR
-import com.bookverse.contacts.ui.components.AppScreenScaffold as Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -49,7 +46,6 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Canvas
@@ -62,7 +58,6 @@ import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
@@ -88,7 +83,8 @@ import com.bookverse.contacts.ui.auth.rememberPasswordAuthState
 import com.bookverse.contacts.ui.components.AppSnackbarHost
 import com.bookverse.contacts.ui.components.LoaderDialog
 import com.bookverse.contacts.ui.components.MessageDialog
-import com.bookverse.contacts.ui.components.MainTopBar
+import com.bookverse.contacts.ui.components.MainTabHeader
+import com.bookverse.contacts.ui.components.MainTabPageScaffold
 import com.bookverse.contacts.ui.components.SnackbarType
 import com.bookverse.contacts.ui.components.TopBarSearchField
 import com.bookverse.contacts.ui.components.rememberAppSnackbarState
@@ -433,12 +429,9 @@ fun SettingsScreen(
     val hasContactsPermission = PermissionUtils.hasContactsPermission(context)
 
     var searchActive by remember { mutableStateOf(false) }
-    val scrollBehavior = com.bookverse.contacts.ui.components.rememberAppBarScrollBehavior { !searchActive }
     var search by remember { mutableStateOf("") }
-    val focusRequester = remember { FocusRequester() }
     val focusManager = LocalFocusManager.current
 
-    LaunchedEffect(searchActive, isCurrentPage) { if (searchActive && isCurrentPage) focusRequester.requestFocus() }
 
     fun closeSearch() {
         searchActive = false
@@ -654,34 +647,30 @@ fun SettingsScreen(
 
     BackHandler(enabled = isCurrentPage && searchActive, onBack = ::closeSearch)
 
-    Scaffold(
+    MainTabPageScaffold(
         backgroundPatternKey = "settings",
         cachePatternForCards = true,
+        snackbarHost = { AppSnackbarHost(snackbar.hostState) },
         contentWindowInsets = WindowInsets.navigationBars,
-        modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
-        topBar = {
-            MainTopBar(
-                title = stringResource(CoreUiR.string.settings),
-                searchAction = com.bookverse.contacts.ui.components.AppBarSearchAction(
-                    stringResource(R.string.search_setting), { searchActive = true },
-                ),
-                scrollBehavior = scrollBehavior,
-                titleContent = if (searchActive) {
-                    {
-                        TopBarSearchField(
-                            value = search,
-                            onValueChange = { search = it },
-                            placeholder = stringResource(R.string.search_setting),
-                            focusRequester = focusRequester,
-                            onClose = ::closeSearch,
-                            leadingContentDescription = stringResource(R.string.search_setting),
-                            clearContentDescription = stringResource(CoreUiR.string.clear),
-                        )
-                    }
-                } else null
-            )
-        },
-        snackbarHost = { AppSnackbarHost(snackbar.hostState) }
+        header = MainTabHeader(
+            title = stringResource(CoreUiR.string.settings),
+            searchAction = com.bookverse.contacts.ui.components.AppBarSearchAction(
+                stringResource(R.string.search_setting), { searchActive = true },
+            ),
+            searchField = if (searchActive) {
+                {
+                    TopBarSearchField(
+                        value = search,
+                        onValueChange = { search = it },
+                        placeholder = stringResource(R.string.search_setting),
+                        requestFocusOnShow = true,
+                        onClose = ::closeSearch,
+                        leadingContentDescription = stringResource(R.string.search_setting),
+                        clearContentDescription = stringResource(CoreUiR.string.clear),
+                    )
+                }
+            } else null
+        ),
     ) { paddingValues ->
         SettingsCategoryGrid(
             sections = settingsSections,

@@ -65,7 +65,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
@@ -109,7 +108,6 @@ fun VoiceScreen(
     val coroutineScope = rememberCoroutineScope()
     val accentColor = MaterialTheme.colorScheme.primary
     val snackbarState = rememberAppSnackbarState()
-    val scrollBehavior = com.bookverse.contacts.ui.components.rememberAppBarScrollBehavior(expandable = false)
 
     var isListening by remember { mutableStateOf(false) }
     var transcriptionText by remember { mutableStateOf("") }
@@ -225,12 +223,10 @@ fun VoiceScreen(
     BackHandler { onBackClick() }
 
     Scaffold(
-        modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
             SecondaryTopBar(
                 title = stringResource(R.string.voice_utilities_title),
                 onBackClick = onBackClick,
-                scrollBehavior = scrollBehavior,
             )
         },
         snackbarHost = { AppSnackbarHost(snackbarState.hostState) },

@@ -2,7 +2,6 @@ package com.bookverse.contacts.ui.screens.history
 
 import android.telephony.PhoneNumberUtils
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -90,12 +89,10 @@ fun RecentOperationItem(
     val rowText = if (isSelected) scheme.onPrimaryContainer else textColor
     val supporting = if (isSelected) scheme.onPrimaryContainer else secondaryTextColor
     val errorColor = scheme.error
-    val selectionColor = if (isSelected) scheme.primaryContainer else Color.Transparent
 
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .background(selectionColor)
             .combinedClickable(
                 onClick = onOperationClick,
                 onLongClick = onLongPress,
