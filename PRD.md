@@ -279,7 +279,7 @@ repository/data boundaries across feature and core Gradle modules.
 - Adaptive layouts with responsive typography scales.
 
 ### 6.2 Key Screens & States
-- **Main Tabs**: Bottom nav + pager for Favorites, Contacts, Recents, optional Extras, and Settings. All tabs have subtle static background shapes; the shared floating header frames title and search together.
+- **Main Tabs**: Bottom nav + pager for Favorites, Contacts, Recents, optional Extras, and Settings. All tabs have stable, tonal background shapes. In Modern, one edge-attached glass header frames search above the centered title, and content scrolls behind a floating navigation dock. Glass falls back to a solid surface without changing the layout.
 - **Favorites Grid**: Configurable columns, reorder drag handles, widget sync indicator.
 - **Contact List & Detail**: A tap in Contacts or Favorites opens a Material identity sheet with grouped call, SMS, WhatsApp and full-card actions. A long press in Contacts still selects. Portraits and initials share a stable shape per contact.
 - **History**: Responsive, date-grouped call tiles. Tapping an entry shows the name or unsaved number and its actions in one pill, with that day’s activity beneath it. Editing a number and confirmed deletion keep their existing scope.

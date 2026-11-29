@@ -4,8 +4,8 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -33,16 +33,16 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.unit.dp
-import com.bookverse.contacts.ui.theme.ContactsAppTheme
 import com.bookverse.contacts.ui.theme.AccentBarStyle
+import com.bookverse.contacts.ui.theme.ContactsAppTheme
 import com.bookverse.contacts.ui.theme.ThemeMode
 import dev.chrisbanes.haze.HazeState
+import kotlin.math.abs
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
-import kotlin.math.abs
 
 class ModernSearchSurfaceTest {
     @get:Rule val compose = createComposeRule()
@@ -61,6 +61,8 @@ class ModernSearchSurfaceTest {
         assertEquals(containerColor.toArgb(), red.toArgb())
         fun PixelMap.badgeFill() = this[with(compose.density) { 28.dp.roundToPx() }, height / 2 + with(compose.density) { 13.dp.roundToPx() }]
         assertEquals(badgeColor.toArgb(), image.badgeFill().toArgb())
+        val cutaway = with(compose.density) { image[13.dp.roundToPx(), image.height / 2 - 15.dp.roundToPx()] }
+        assertEquals("The cookie plate has a cutaway, not square corners", red.toArgb(), cutaway.toArgb())
         assertNotEquals(red, image[0, 0])
         compose.runOnIdle { backdropColor = Color.Blue }
         val blue = pixels().surfaceColor()

@@ -32,6 +32,7 @@ import com.bookverse.contacts.ui.components.GroupColumnGap
 import com.bookverse.contacts.ui.components.GroupRowGap
 import com.bookverse.contacts.ui.components.LocalMainContentBottomPadding
 import com.bookverse.contacts.ui.components.connectedRowShape
+import com.bookverse.contacts.ui.components.expressiveListColor
 import com.bookverse.contacts.ui.components.groupColumnCount
 import com.bookverse.contacts.utils.ContactDisplay
 import com.bookverse.contacts.utils.ContactDisplay.toRelativeDate
@@ -68,7 +69,7 @@ internal fun HistoryDayGrid(
                     )
                 }
                 itemsIndexed(operations, key = { _, op -> op.historyKey }) { i, op ->
-                    Surface(shape = connectedRowShape(i, operations.lastIndex, columns), color = MaterialTheme.colorScheme.surfaceContainer) {
+                    Surface(shape = connectedRowShape(i, operations.lastIndex, columns), color = expressiveListColor()) {
                         row(op)
                     }
                 }
@@ -86,7 +87,9 @@ internal fun HistoryDayGrid(
                 }
             }
             FastScroller(
-                gridState = state, sections = sections, modifier = Modifier.align(Alignment.CenterEnd).padding(end = 8.dp),
+                gridState = state, sections = sections,
+                modifier = Modifier.align(Alignment.CenterEnd)
+                    .padding(top = contentPadding.calculateTopPadding(), end = 8.dp, bottom = LocalMainContentBottomPadding.current),
                 accentColor = MaterialTheme.colorScheme.primary, isDate = true,
             )
         }

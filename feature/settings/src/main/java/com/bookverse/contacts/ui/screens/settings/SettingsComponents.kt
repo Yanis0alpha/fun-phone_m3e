@@ -1,7 +1,5 @@
 package com.bookverse.contacts.ui.screens.settings
 
-import com.bookverse.contacts.ui.components.GroupRowGap
-import com.bookverse.contacts.ui.components.connectedRowShape
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.expandVertically
@@ -54,6 +52,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.bookverse.contacts.feature.settings.R
+import com.bookverse.contacts.ui.components.CookiePlate
+import com.bookverse.contacts.ui.components.GroupRowGap
+import com.bookverse.contacts.ui.components.connectedRowShape
+import com.bookverse.contacts.ui.components.expressiveListColor
 
 @Immutable
 internal data class SettingsToggleModel(
@@ -112,7 +114,7 @@ internal fun SettingsSectionCard(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Column(Modifier.weight(1f)) {
-                Text(section.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                Text(section.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.primary)
                 if (!searching) Text(
                     section.description,
                     style = MaterialTheme.typography.bodySmall,
@@ -155,7 +157,7 @@ internal fun SettingsPreferenceRow(
             afterAction?.invoke()
         }
     }
-    Surface(shape = shape, color = MaterialTheme.colorScheme.surfaceContainer, contentColor = MaterialTheme.colorScheme.onSurface) {
+    Surface(shape = shape, color = expressiveListColor(), contentColor = MaterialTheme.colorScheme.onSurface) {
         SettingsItemContent(item = item, modifier = action.heightIn(min = 48.dp), toggle = toggle)
     }
 }
@@ -180,24 +182,21 @@ private fun SettingsItemContent(
             horizontalArrangement = Arrangement.spacedBy(14.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            SettingsIconContainer(
-                icon = item.icon,
-                compact = true,
-            )
+            SettingsIconContainer(item.icon, active = toggle?.checked == true || item.currentValue != null)
             Column(
                 modifier = Modifier.weight(1f),
                 verticalArrangement = Arrangement.spacedBy(3.dp),
             ) {
                 Text(
                     text = item.title,
-                    style = MaterialTheme.typography.titleSmall,
-                    fontWeight = FontWeight.SemiBold,
+                    style = MaterialTheme.typography.bodyLarge,
+                    fontWeight = FontWeight.Medium,
                     color = MaterialTheme.colorScheme.onSurface,
                 )
                 Text(
                     text = item.description,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurface,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = if (valueBelowText) 3 else 2,
                     overflow = TextOverflow.Ellipsis,
                 )
@@ -228,25 +227,14 @@ private fun SettingsItemContent(
 }
 
 @Composable
-private fun SettingsIconContainer(
-    icon: ImageVector,
-    compact: Boolean = false,
-) {
-    val containerColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f)
-    val contentColor = MaterialTheme.colorScheme.onSurface
+private fun SettingsIconContainer(icon: ImageVector, active: Boolean) {
+    val scheme = MaterialTheme.colorScheme
     Surface(
-        shape = RoundedCornerShape(12.dp),
-        color = containerColor,
-        contentColor = contentColor,
-        modifier = Modifier.size(if (compact) 40.dp else 44.dp),
+        shape = CookiePlate, modifier = Modifier.size(44.dp),
+        color = if (active) scheme.primaryContainer else scheme.surfaceContainerHighest,
+        contentColor = if (active) scheme.onPrimaryContainer else scheme.onSurfaceVariant,
     ) {
-        Box(contentAlignment = Alignment.Center) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                modifier = Modifier.size(if (compact) 21.dp else 23.dp),
-            )
-        }
+        Box(contentAlignment = Alignment.Center) { Icon(icon, null, Modifier.size(22.dp)) }
     }
 }
 

@@ -2,19 +2,19 @@ package com.bookverse.contacts.ui.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.lightColorScheme
-import androidx.compose.material3.Text
-import androidx.compose.material3.TopAppBarState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.FilterList
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBarState
+import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -23,33 +23,33 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toPixelMap
-import androidx.compose.ui.test.captureToImage
-import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.test.junit4.v2.createComposeRule
-import androidx.compose.ui.test.junit4.StateRestorationTester
-import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsFocused
+import androidx.compose.ui.test.assertIsNotEnabled
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.junit4.StateRestorationTester
+import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollToIndex
-import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.performTextInput
+import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
 import androidx.compose.ui.test.swipeUp
 import androidx.compose.ui.unit.dp
 import androidx.test.platform.app.InstrumentationRegistry
-import com.bookverse.contacts.ui.theme.ContactsAppTheme
 import com.bookverse.contacts.ui.theme.AccentBarStyle
+import com.bookverse.contacts.ui.theme.ContactsAppTheme
 import com.bookverse.contacts.ui.theme.ThemeMode
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -271,12 +271,43 @@ class ModernChromeTest {
         val frame = compose.onNodeWithTag("frame").fetchSemanticsNode().boundsInRoot
         val field = compose.onNodeWithText("Find items").fetchSemanticsNode().boundsInRoot
         assertTrue(field.left > frame.left && field.right < frame.right && field.bottom < frame.bottom)
-        assertTrue(a.top > frame.top && a.bottom < field.top)
+        assertTrue(field.bottom < a.top && a.bottom < frame.bottom)
         val target = with(compose.density) { 48.dp.toPx() }
         assertTrue(a.width >= target - 1f && a.height >= target - 1f && b.width >= target - 1f)
         assertEquals(with(compose.density) { 2.dp.toPx() }, b.left - a.right, 1f)
         first.performClick()
         compose.runOnIdle { assertEquals(1, clicks) }
+    }
+
+    @Test
+    fun modernDockFramesSearchAboveACenteredHeadingAllTheWayToTheEdge() {
+        compose.setContent {
+            MaterialTheme(colorScheme = lightColorScheme(surfaceContainer = Color.Yellow)) {
+                CompositionLocalProvider(
+                    com.bookverse.contacts.ui.theme.LocalAppChromeStyle provides AccentBarStyle.MODERN,
+                    LocalBackdropAllowed provides false,
+                ) {
+                    Box(Modifier.width(360.dp).background(Color.Blue).testTag("modern-dock")) {
+                        MainTopBar("Settings", searchAction = AppBarSearchAction("Find settings", {}))
+                    }
+                }
+            }
+        }
+        val dock = compose.onNodeWithTag("modern-dock")
+        val frame = dock.fetchSemanticsNode().boundsInRoot
+        val search = compose.onNodeWithText("Find settings").fetchSemanticsNode().boundsInRoot
+        val heading = compose.onNodeWithText("Settings").fetchSemanticsNode().boundsInRoot
+        assertTrue(search.bottom < heading.top)
+        assertEquals(frame.center.x, heading.center.x, 2f)
+        val pixels = dock.captureToImage().toPixelMap()
+        val inset = with(compose.density) { 4.dp.roundToPx() }
+        val y = (search.center.y - frame.top).toInt()
+        for (x in listOf(inset, pixels.width - 1 - inset)) {
+            val glass = pixels[x, y]
+            assertTrue(glass.red > 0.9f && glass.green > 0.9f && glass.blue < 0.1f)
+        }
+        val cutaway = pixels[inset, pixels.height - inset - 1]
+        assertTrue("The lower corners expose the page", cutaway.blue > cutaway.red)
     }
 
     @Test

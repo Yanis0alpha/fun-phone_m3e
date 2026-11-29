@@ -17,18 +17,22 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.bookverse.contacts.settings.GlassLevel
 import com.bookverse.contacts.ui.theme.AppChrome
+import com.bookverse.contacts.ui.theme.LocalAppChromeStyle
 import com.bookverse.contacts.ui.theme.LocalGlassEffects
-import dev.chrisbanes.haze.HazeState
+import com.bookverse.contacts.ui.theme.chromePolicy
 import dev.chrisbanes.haze.ExperimentalHazeApi
 import dev.chrisbanes.haze.HazeInputScale
+import dev.chrisbanes.haze.HazeState
 import dev.chrisbanes.haze.HazeStyle
 import dev.chrisbanes.haze.HazeTint
 import dev.chrisbanes.haze.hazeEffect
@@ -79,6 +83,7 @@ fun rememberAppBackdrop(): HazeState? {
 
 @Composable
 fun Modifier.appBackdropSource(): Modifier {
+    if (!LocalBackdropAllowed.current) return this
     val state = LocalAppBackdrop.current ?: return this
     return hazeSource(state)
 }
@@ -90,6 +95,7 @@ fun Modifier.appBackdropSurface(
     tintAlpha: Float = 0.86f,
     blurRadius: Dp = AppChrome.blurRadius,
 ): Modifier {
+    if (!LocalBackdropAllowed.current) return background(color)
     val state = LocalAppBackdrop.current ?: return background(color)
     val style = remember(color, tintAlpha, blurRadius) {
         HazeStyle(
@@ -105,3 +111,9 @@ fun Modifier.appBackdropSurface(
         inputScale = HazeInputScale.Auto
     }
 }
+
+@Composable
+fun Modifier.expressiveDockGlass(color: Color): Modifier =
+    if (LocalAppChromeStyle.current.chromePolicy.backdrop) {
+        appBackdropSurface(color = color, tintAlpha = if (color.luminance() < 0.5f) 0.80f else 0.56f, blurRadius = 25.dp)
+    } else background(color)

@@ -3,10 +3,12 @@ package com.bookverse.contacts.ui.components
 import android.graphics.Bitmap
 import android.net.Uri
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.BoxWithConstraintsScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -34,6 +36,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -42,12 +45,16 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.bookverse.contacts.core.ui.R
@@ -55,6 +62,8 @@ import com.bookverse.contacts.data.model.Contact
 import com.bookverse.contacts.data.model.RecentOperation
 import com.bookverse.contacts.data.model.historyKey
 import com.bookverse.contacts.ui.theme.AppChrome
+import com.bookverse.contacts.ui.theme.LocalAppChromeStyle
+import com.bookverse.contacts.ui.theme.chromePolicy
 import com.bookverse.contacts.utils.contactPhoneOptions
 
 private enum class PhoneAction { CALL, SMS, WHATSAPP }
@@ -105,7 +114,7 @@ fun ContactActionSheet(
         shape = RoundedCornerShape(topStart = AppChrome.sheetCorner, topEnd = AppChrome.sheetCorner),
         containerColor = scheme.surfaceContainerLow,
     ) {
-        BoxWithConstraints(Modifier.fillMaxWidth().materialShapePattern(contact.appearanceKey)) {
+        IdentitySheetBody(contact.appearanceKey) {
             val columns = groupColumnCount(maxWidth - 32.dp, LocalDensity.current.fontScale)
             val pending = choosing
             val state = key(pending) { rememberLazyGridState() }
@@ -143,7 +152,7 @@ fun ContactActionSheet(
                     itemsIndexed(numbers, key = { i, _ -> "phone:$i" }) { i, option ->
                         Surface(
                             onClick = { dispatch(pending, option) }, shape = connectedRowShape(i, numbers.lastIndex, columns),
-                            color = scheme.surfaceContainer,
+                            color = expressiveListColor(),
                         ) {
                             Box(
                                 Modifier.heightIn(min = AppChrome.touchTarget).padding(horizontal = 16.dp, vertical = 8.dp),
@@ -158,7 +167,7 @@ fun ContactActionSheet(
                         SheetSectionTitle(stringResource(R.string.tab_history))
                     }
                     itemsIndexed(operations, key = { _, op -> op.historyKey }) { i, op ->
-                        Surface(shape = connectedRowShape(i, operations.lastIndex, columns), color = scheme.surfaceContainer) {
+                        Surface(shape = connectedRowShape(i, operations.lastIndex, columns), color = expressiveListColor()) {
                             Box(Modifier.padding(horizontal = 12.dp)) {
                                 HistoryItem(
                                     op, scheme.onSurface, scheme.onSurfaceVariant,
@@ -174,6 +183,20 @@ fun ContactActionSheet(
                     }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun IdentitySheetBody(key: String, content: @Composable BoxWithConstraintsScope.() -> Unit) {
+    val backdrop = if (LocalBackdropAllowed.current && LocalAppChromeStyle.current.chromePolicy.backdrop) rememberAppBackdrop() else null
+    CompositionLocalProvider(LocalAppBackdrop provides backdrop) {
+        BoxWithConstraints(Modifier.fillMaxWidth()) {
+            Box(
+                Modifier.matchParentSize().appBackdropSource().background(MaterialTheme.colorScheme.surfaceContainerLow)
+                    .materialShapePattern(key),
+            )
+            content()
         }
     }
 }
@@ -198,29 +221,45 @@ private fun IdentityPill(
     val detailsLabel = stringResource(R.string.open_contact_card)
     BoxWithConstraints(Modifier.fillMaxWidth()) {
         val wide = maxWidth >= 600.dp * LocalDensity.current.fontScale.coerceAtLeast(1f)
+        val centered = !wide && with(LocalDensity.current) { LocalWindowInfo.current.containerSize.height.toDp() >= 560.dp }
+        val link = if (onOpenDetails != null) {
+            Modifier.clickable(role = Role.Button, onClickLabel = detailsLabel, onClick = onOpenDetails)
+        } else Modifier
+        val labels: @Composable (Modifier) -> Unit = { modifier ->
+            Column(modifier, horizontalAlignment = if (centered) Alignment.CenterHorizontally else Alignment.Start) {
+                Text(
+                    title, Modifier.semantics { heading() }, style = MaterialTheme.typography.headlineSmall,
+                    fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis,
+                    textAlign = if (centered) TextAlign.Center else TextAlign.Start,
+                )
+                if (number != null) Text(
+                    number, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 2, overflow = TextOverflow.Ellipsis,
+                )
+            }
+        }
         val identity: @Composable (Modifier) -> Unit = { modifier ->
-            val link = if (onOpenDetails != null) {
-                Modifier.clickable(role = Role.Button, onClickLabel = detailsLabel, onClick = onOpenDetails)
-            } else Modifier
-            Row(
-                modifier.then(link).heightIn(min = AppChrome.touchTarget),
-                horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically,
-            ) {
-                ExpressiveContactAvatar(contact, loadPhoto, Modifier.size(48.dp))
-                Column(Modifier.weight(1f)) {
-                    Text(
-                        title, Modifier.semantics { heading() }, style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis,
-                    )
-                    if (number != null) Text(
-                        number, style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 2, overflow = TextOverflow.Ellipsis,
-                    )
+            if (centered) {
+                Column(
+                    modifier.then(link), horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    ExpressiveContactAvatar(contact, loadPhoto, Modifier.size(64.dp), MaterialTheme.typography.headlineSmall)
+                    labels(Modifier.fillMaxWidth())
+                }
+            } else {
+                Row(
+                    modifier.then(link).heightIn(min = AppChrome.touchTarget),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    ExpressiveContactAvatar(contact, loadPhoto, Modifier.size(56.dp))
+                    labels(Modifier.weight(1f))
                 }
             }
         }
         Surface(
-            shape = CircleShape, color = MaterialTheme.colorScheme.surfaceContainer,
+            modifier = Modifier.clip(CircleShape).expressiveDockGlass(MaterialTheme.colorScheme.surfaceContainer),
+            shape = CircleShape, color = Color.Transparent, contentColor = MaterialTheme.colorScheme.onSurface,
             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
         ) {
             if (wide) {
@@ -233,7 +272,7 @@ private fun IdentityPill(
                 }
             } else {
                 Column(
-                    Modifier.fillMaxWidth().padding(horizontal = 28.dp, vertical = 16.dp),
+                    Modifier.fillMaxWidth().padding(horizontal = if (centered) 36.dp else 28.dp, vertical = 18.dp),
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     identity(Modifier.fillMaxWidth())

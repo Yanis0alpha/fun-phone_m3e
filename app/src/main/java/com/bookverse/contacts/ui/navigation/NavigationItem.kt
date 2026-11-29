@@ -6,42 +6,53 @@ import androidx.compose.material.icons.filled.Contacts
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.outlined.Apps
+import androidx.compose.material.icons.outlined.Contacts
+import androidx.compose.material.icons.outlined.FavoriteBorder
+import androidx.compose.material.icons.outlined.History
+import androidx.compose.material.icons.outlined.Settings
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.bookverse.contacts.core.ui.R
 
 sealed class NavigationItem(
     val route: String,
     val titleResId: Int,
-    val icon: ImageVector
+    val icon: ImageVector,
+    val outlineIcon: ImageVector,
 ) {
     data object Favorites : NavigationItem(
         route = "favorites",
         titleResId = R.string.tab_favorites,
-        icon = Icons.Filled.Favorite
+        icon = Icons.Filled.Favorite,
+        outlineIcon = Icons.Outlined.FavoriteBorder,
     )
 
     data object Contacts : NavigationItem(
         route = "contacts",
         titleResId = R.string.tab_contacts,
-        icon = Icons.Filled.Contacts
+        icon = Icons.Filled.Contacts,
+        outlineIcon = Icons.Outlined.Contacts,
     )
 
     data object Recents : NavigationItem(
         route = "history",
         titleResId = R.string.tab_history,
-        icon = Icons.Filled.History
+        icon = Icons.Filled.History,
+        outlineIcon = Icons.Outlined.History,
     )
 
     data object Extras : NavigationItem(
         route = "extras",
         titleResId = R.string.tab_extras,
-        icon = Icons.Filled.Apps
+        icon = Icons.Filled.Apps,
+        outlineIcon = Icons.Outlined.Apps,
     )
 
     data object Settings : NavigationItem(
         route = "settings",
         titleResId = R.string.settings,
         icon = Icons.Filled.Settings,
+        outlineIcon = Icons.Outlined.Settings,
     )
 }
 

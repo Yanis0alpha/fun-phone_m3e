@@ -1,33 +1,29 @@
 package com.bookverse.contacts.ui.screens.contacts
 
-import com.bookverse.contacts.ui.components.ExpressiveContactAvatar
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Circle
 import androidx.compose.material.icons.filled.DisplaySettings
 import androidx.compose.material.icons.filled.Favorite
@@ -36,8 +32,7 @@ import androidx.compose.material.icons.filled.GroupAdd
 import androidx.compose.material.icons.filled.SortByAlpha
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.PersonOutline
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Button
 import androidx.compose.material3.DividerDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
@@ -47,15 +42,12 @@ import androidx.compose.material3.ListItemDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.RadioButtonDefaults
-import com.bookverse.contacts.feature.contacts.R
-import com.bookverse.contacts.ui.components.AppScreenScaffold as Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -73,12 +65,17 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.bookverse.contacts.data.model.Contact
+import com.bookverse.contacts.feature.contacts.R
 import com.bookverse.contacts.ui.components.AppSnackbarHost
 import com.bookverse.contacts.ui.components.ButtonSheetScaffold
+import com.bookverse.contacts.ui.components.ExpressiveContactAvatar
+import com.bookverse.contacts.ui.components.ExpressiveEmptyState
 import com.bookverse.contacts.ui.components.MainTopBar
 import com.bookverse.contacts.ui.components.PermissionBanner
+import com.bookverse.contacts.ui.components.emptyTabViewport
+import com.bookverse.contacts.ui.components.expressiveListColor
 import com.bookverse.contacts.ui.components.rememberAppSnackbarState
 import com.bookverse.contacts.ui.viewmodel.AppSettingsViewModel
 import com.bookverse.contacts.ui.viewmodel.ContactsViewModel
@@ -86,6 +83,7 @@ import com.bookverse.contacts.ui.viewmodel.FavoritesCardShape
 import com.bookverse.contacts.ui.viewmodel.FavoritesSortOrder
 import com.bookverse.contacts.utils.initialInfo
 import java.util.Locale
+import com.bookverse.contacts.ui.components.AppScreenScaffold as Scaffold
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -203,74 +201,13 @@ fun FavoritesScreen(
                 .padding(bottom = paddingValues.calculateBottomPadding())
         ) {
             if (favoriteContacts.isEmpty() && !showProfileInFavorites && !isLimitedMode) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(horizontal = 40.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center
+                ExpressiveEmptyState(
+                    icon = Icons.Default.Favorite, title = stringResource(R.string.no_favorites),
+                    description = stringResource(R.string.no_favorites_description),
+                    modifier = Modifier.emptyTabViewport(paddingValues.calculateTopPadding()),
                 ) {
-                    Icon(
-                        imageVector = Icons.Default.Favorite,
-                        contentDescription = null,
-                        modifier = Modifier.size(120.dp),
-                        tint = accentColor.copy(alpha = 0.6f)
-                    )
-
-                    Spacer(modifier = Modifier.height(24.dp))
-
-                    Text(
-                        text = stringResource(R.string.no_favorites),
-                        color = textColor.copy(alpha = 0.8f),
-                        fontSize = 24.sp,
-                        fontWeight = FontWeight.Medium,
-                        textAlign = TextAlign.Center
-                    )
-
-                    Spacer(modifier = Modifier.height(12.dp))
-
-                    Text(
-                        text = stringResource(R.string.no_favorites_description),
-                        color = textColor.copy(alpha = 0.6f),
-                        fontSize = 16.sp,
-                        textAlign = TextAlign.Center,
-                        lineHeight = 20.sp
-                    )
-
-                    Spacer(modifier = Modifier.height(40.dp))
-
-                    Card(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(80.dp),
-                        shape = RoundedCornerShape(16.dp),
-                        colors = CardDefaults.cardColors(
-                            containerColor = accentColor.copy(alpha = 0.2f)
-                        ),
-                        onClick = { showAddFavoritesDialog = true }
-                    ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .padding(16.dp),
-                            horizontalArrangement = Arrangement.Center,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Icon(
-                                imageVector = Icons.Default.Add,
-                                contentDescription = null,
-                                tint = accentColor,
-                                modifier = Modifier.size(32.dp)
-                            )
-                            Spacer(modifier = Modifier.width(16.dp))
-                            Text(
-                                text = stringResource(R.string.add_favorites_cta),
-                                color = textColor,
-                                fontSize = 18.sp,
-                                fontWeight = FontWeight.Medium,
-                                textAlign = TextAlign.Center
-                            )
-                        }
+                    Button(onClick = { showAddFavoritesDialog = true }, modifier = Modifier.heightIn(min = 48.dp)) {
+                        Text(stringResource(R.string.add_favorites_cta))
                     }
                 }
             } else {
@@ -637,7 +574,7 @@ private fun FavoriteTile(
     val round = cardShapeMode == FavoritesCardShape.ROUND
     Box(
         modifier.fillMaxWidth().aspectRatio(1f).clip(shape).clickable(onClick = onClick)
-            .background(MaterialTheme.colorScheme.surfaceContainer),
+            .background(expressiveListColor()),
         contentAlignment = Alignment.Center,
     ) {
         portrait(Modifier.align(Alignment.TopCenter).padding(top = 6.dp).fillMaxWidth(if (round) 0.68f else 0.74f).aspectRatio(1f))

@@ -1,6 +1,7 @@
 package com.bookverse.contacts.ui.components
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -24,6 +25,8 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.bookverse.contacts.ui.theme.AccentBarStyle
+import com.bookverse.contacts.ui.theme.LocalAppChromeStyle
 import com.composables.icons.lucide.ChevronRight
 import com.composables.icons.lucide.Lucide
 
@@ -33,6 +36,14 @@ fun OutlinedListCard(
     modifier: Modifier = Modifier,
 ) {
     if (items.isEmpty()) return
+    if (LocalAppChromeStyle.current == AccentBarStyle.MODERN) {
+        Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(GroupRowGap)) {
+            items.forEachIndexed { i, item ->
+                Surface(shape = connectedRowShape(i, items.lastIndex), color = expressiveListColor()) { item() }
+            }
+        }
+        return
+    }
     val outline = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)
     Surface(
         modifier = modifier.fillMaxWidth(),
@@ -64,6 +75,9 @@ fun OutlinedListRow(
     trailingIcon: ImageVector? = Lucide.ChevronRight,
 ) {
     val colorScheme = MaterialTheme.colorScheme
+    val iconPlate = if (LocalAppChromeStyle.current == AccentBarStyle.MODERN) {
+        Modifier.background(colorScheme.surfaceContainerHighest, CookiePlate)
+    } else Modifier
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -74,7 +88,7 @@ fun OutlinedListRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
-            modifier = Modifier.size(40.dp),
+            modifier = Modifier.size(44.dp).then(iconPlate),
             contentAlignment = Alignment.Center,
         ) {
             Icon(

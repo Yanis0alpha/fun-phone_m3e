@@ -8,7 +8,6 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -17,12 +16,10 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.grid.LazyGridState
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.CallMade
 import androidx.compose.material.icons.automirrored.filled.CallMissed
@@ -36,9 +33,6 @@ import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.Whatsapp
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -54,16 +48,12 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.bookverse.contacts.data.model.Contact
@@ -73,11 +63,14 @@ import com.bookverse.contacts.feature.dialer.R
 import com.bookverse.contacts.settings.LocaleController
 import com.bookverse.contacts.ui.components.AppSnackbarHost
 import com.bookverse.contacts.ui.components.ConfirmDialog
+import com.bookverse.contacts.ui.components.ExpressiveEmptyState
+import com.bookverse.contacts.ui.components.HeaderButtonGroup
 import com.bookverse.contacts.ui.components.MainTopBar
 import com.bookverse.contacts.ui.components.PermissionBanner
 import com.bookverse.contacts.ui.components.SelectionTopBar
 import com.bookverse.contacts.ui.components.SnackbarType
 import com.bookverse.contacts.ui.components.TopBarSearchField
+import com.bookverse.contacts.ui.components.emptyTabViewport
 import com.bookverse.contacts.ui.components.rememberAppSnackbarState
 import com.bookverse.contacts.ui.theme.SecondaryTextAlpha
 import com.bookverse.contacts.utils.PhoneActionLauncher
@@ -102,7 +95,6 @@ fun HistoryScreen(
     val context = LocalContext.current
     val resources = LocalResources.current
     val colorScheme = MaterialTheme.colorScheme
-    val backgroundColor = colorScheme.background
     val textColor = colorScheme.onBackground
     val secondaryTextColor = textColor.copy(alpha = SecondaryTextAlpha)
     val localOperations by callHistory.localOperations.collectAsStateWithLifecycle()
@@ -390,39 +382,13 @@ fun HistoryScreen(
                     enter = fadeIn(),
                     exit = fadeOut()
                 ) {
-                    Column(Modifier.background(backgroundColor)) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 4.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
+                    Box(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 6.dp), contentAlignment = Alignment.Center) {
+                        HeaderButtonGroup {
                             filterOptions.forEach { (type, icon, label) ->
-                                val isSelected = selectedFilter == type
-                                IconButton(
-                                    onClick = { selectedFilter = if (isSelected) null else type },
-                                    modifier = Modifier
-                                        .background(
-                                            if (isSelected) accentColor.copy(
-                                                alpha = 0.2f
-                                            ) else Color.Transparent,
-                                            shape = RoundedCornerShape(20.dp)
-                                        )
-                                        .size(48.dp)
-                                ) {
-                                    Icon(
-                                        imageVector = icon,
-                                        contentDescription = label,
-                                        tint = if (isSelected) accentColor else textColor,
-                                        modifier = Modifier.size(24.dp)
-                                    )
-                                }
+                                val active = selectedFilter == type
+                                IconAction(icon, label, { selectedFilter = if (active) null else type }, isSelected = active)
                             }
                         }
-                        HorizontalDivider(
-                            color = secondaryTextColor.copy(alpha = 0.2f),
-                            thickness = 1.dp
-                        )
                     }
                 }
             }
@@ -435,44 +401,18 @@ fun HistoryScreen(
                 .padding(bottom = paddingValues.calculateBottomPadding())
         ) {
             if (allRecents.isEmpty() && !isLimitedMode) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(horizontal = 40.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.History,
-                        contentDescription = null,
-                        modifier = Modifier.size(120.dp),
-                        tint = accentColor.copy(alpha = 0.6f)
-                    )
-                    Spacer(modifier = Modifier.height(24.dp))
-                    Text(
-                        text = stringResource(R.string.history_empty_title),
-                        color = textColor.copy(alpha = 0.8f),
-                        fontSize = 24.sp,
-                        fontWeight = FontWeight.Medium,
-                        textAlign = TextAlign.Center
-                    )
-                    Spacer(modifier = Modifier.height(12.dp))
-                    Text(
-                        text = stringResource(R.string.history_empty_description),
-                        color = textColor.copy(alpha = 0.6f),
-                        fontSize = 16.sp,
-                        textAlign = TextAlign.Center,
-                        lineHeight = 20.sp
-                    )
-                }
+                ExpressiveEmptyState(
+                    icon = Icons.Default.History, title = stringResource(R.string.history_empty_title),
+                    description = stringResource(R.string.history_empty_description),
+                    modifier = Modifier.emptyTabViewport(paddingValues.calculateTopPadding()),
+                )
             } else if (
                 filteredRecents.isEmpty() &&
                 (selectedFilter != null || searchQuery.isNotBlank())
             ) {
                 HistoryNoResults(
                     isSearch = searchQuery.isNotBlank(),
-                    accentColor = accentColor,
-                    textColor = textColor,
+                    modifier = Modifier.emptyTabViewport(paddingValues.calculateTopPadding()),
                 )
             } else {
                 HistoryDayGrid(

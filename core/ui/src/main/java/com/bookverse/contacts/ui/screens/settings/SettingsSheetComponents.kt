@@ -11,7 +11,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -24,6 +24,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontFamily
@@ -32,6 +33,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.bookverse.contacts.core.ui.R
 import com.bookverse.contacts.ui.components.ButtonSheetScaffold
+import com.bookverse.contacts.ui.components.GroupRowGap
+import com.bookverse.contacts.ui.components.connectedRowShape
+import com.bookverse.contacts.ui.components.expressiveListColor
 
 @Composable
 fun SettingsSheetScaffold(
@@ -75,14 +79,12 @@ fun <T> SettingsSelectionSheet(
             modifier = Modifier
                 .fillMaxWidth()
                 .weight(1f, fill = false),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
+            verticalArrangement = Arrangement.spacedBy(GroupRowGap),
         ) {
-            items(
-                items = options,
-                key = optionKey,
-            ) { option ->
+            itemsIndexed(options, key = { _, option -> optionKey(option) }) { i, option ->
                 SettingsChoiceRow(
                     label = optionLabel(option),
+                    shape = connectedRowShape(i, options.lastIndex),
                     supportingText = optionSupportingText(option),
                     selected = option == selectedOption,
                     onClick = {
@@ -108,6 +110,7 @@ fun SettingsChoiceRow(
     supportingText: String? = null,
     enabled: Boolean = true,
     fontFamily: FontFamily? = null,
+    shape: Shape = RoundedCornerShape(16.dp),
     leadingContent: @Composable (() -> Unit)? = null,
 ) {
     val selectedContainer = MaterialTheme.colorScheme.primaryContainer
@@ -124,8 +127,8 @@ fun SettingsChoiceRow(
                 role = Role.RadioButton,
                 onClick = onClick,
             ),
-        shape = RoundedCornerShape(16.dp),
-        color = if (selected) selectedContainer else MaterialTheme.colorScheme.surface,
+        shape = shape,
+        color = if (selected) selectedContainer else expressiveListColor(),
         contentColor = contentColor,
     ) {
         Row(

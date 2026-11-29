@@ -1,7 +1,5 @@
 package com.bookverse.contacts.ui.screens.contacts
 
-import com.bookverse.contacts.ui.components.ExpressiveContactAvatar
-import com.bookverse.contacts.utils.ContactDisplay
 import android.annotation.SuppressLint
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -10,15 +8,15 @@ import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
@@ -26,29 +24,22 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.ContactEmergency
 import androidx.compose.material.icons.filled.ContactMail
 import androidx.compose.material.icons.filled.PersonAdd
 import androidx.compose.material.icons.filled.PhoneAndroid
-import androidx.compose.material.icons.filled.Restore
 import androidx.compose.material.icons.filled.Whatsapp
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import com.bookverse.contacts.feature.contacts.R
-import com.bookverse.contacts.core.ui.R as CoreUiR
-import com.bookverse.contacts.ui.components.AppScreenScaffold as Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -64,41 +55,53 @@ import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import androidx.core.graphics.toColorInt
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.bookverse.contacts.data.model.Contact
+import com.bookverse.contacts.data.model.ContactAccount
+import com.bookverse.contacts.data.model.ContactTag
 import com.bookverse.contacts.domain.contacts.ContactRecycleBinPolicy
 import com.bookverse.contacts.domain.contacts.ContactSearchPolicy
 import com.bookverse.contacts.domain.contacts.ContactSortPolicy
-import com.bookverse.contacts.data.model.ContactAccount
-import com.bookverse.contacts.data.model.ContactTag
+import com.bookverse.contacts.feature.contacts.R
+import com.bookverse.contacts.settings.ListDensity
+import com.bookverse.contacts.settings.LocaleController
 import com.bookverse.contacts.ui.components.AppSnackbarHost
 import com.bookverse.contacts.ui.components.ConfirmDialog
 import com.bookverse.contacts.ui.components.CountBreakdownSheet
 import com.bookverse.contacts.ui.components.CountInfoRow
+import com.bookverse.contacts.ui.components.ExpressiveContactAvatar
+import com.bookverse.contacts.ui.components.ExpressiveEmptyState
 import com.bookverse.contacts.ui.components.FastScroller
+import com.bookverse.contacts.ui.components.GroupRowGap
 import com.bookverse.contacts.ui.components.LoaderDialog
-import com.bookverse.contacts.ui.components.SelectionTopBar
+import com.bookverse.contacts.ui.components.LocalMainContentBottomPadding
 import com.bookverse.contacts.ui.components.MainTopBar
 import com.bookverse.contacts.ui.components.MessageDialog
 import com.bookverse.contacts.ui.components.PermissionBanner
+import com.bookverse.contacts.ui.components.SelectionTopBar
 import com.bookverse.contacts.ui.components.SnackbarType
 import com.bookverse.contacts.ui.components.TagFilterBar
 import com.bookverse.contacts.ui.components.TopBarSearchField
+import com.bookverse.contacts.ui.components.connectedRowShape
+import com.bookverse.contacts.ui.components.emptyTabViewport
+import com.bookverse.contacts.ui.components.expressiveListColor
 import com.bookverse.contacts.ui.components.rememberAppSnackbarState
-import com.bookverse.contacts.settings.ListDensity
-import com.bookverse.contacts.settings.LocaleController
 import com.bookverse.contacts.ui.viewmodel.AppSettingsViewModel
 import com.bookverse.contacts.ui.viewmodel.ContactTagViewModel
 import com.bookverse.contacts.ui.viewmodel.ContactsViewModel
+import com.bookverse.contacts.utils.ContactDisplay
 import com.composables.icons.lucide.ArrowDownAZ
 import com.composables.icons.lucide.Lucide
+import com.composables.icons.lucide.SearchX
 import com.composables.icons.lucide.Settings
-import androidx.core.graphics.toColorInt
+import com.bookverse.contacts.core.ui.R as CoreUiR
+import com.bookverse.contacts.ui.components.AppScreenScaffold as Scaffold
 
 @SuppressLint("StringFormatInvalid")
 @OptIn(ExperimentalMaterial3Api::class)
@@ -119,7 +122,6 @@ fun ContactListScreen(
     val toolsOrder by appSettingsViewModel.toolsOrder.collectAsStateWithLifecycle()
     val colorScheme = MaterialTheme.colorScheme
     val backgroundColor = colorScheme.background
-    val textColor = colorScheme.onBackground
     val resources = LocalResources.current
     val snackbar = rememberAppSnackbarState()
 
@@ -353,252 +355,74 @@ fun ContactListScreen(
                 .padding(bottom = paddingValues.calculateBottomPadding())
         ) {
             if (contacts.isEmpty() && !isLimitedMode) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .padding(horizontal = 40.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center
+                ExpressiveEmptyState(
+                    icon = Icons.Default.PersonAdd, title = stringResource(CoreUiR.string.contacts_empty),
+                    description = stringResource(R.string.contacts_empty_description),
+                    modifier = Modifier.emptyTabViewport(paddingValues.calculateTopPadding()),
                 ) {
-                    Icon(
-                        imageVector = Icons.Default.PersonAdd,
-                        contentDescription = null,
-                        modifier = Modifier.size(120.dp),
-                        tint = accentColor.copy(alpha = 0.6f)
-                    )
-
-                    Spacer(modifier = Modifier.height(24.dp))
-
-                    Text(
-                        text = stringResource(CoreUiR.string.contacts_empty),
-                        color = textColor.copy(alpha = 0.8f),
-                        fontSize = 24.sp,
-                        fontWeight = FontWeight.Medium,
-                        textAlign = TextAlign.Center
-                    )
-
-                    Spacer(modifier = Modifier.height(12.dp))
-
-                    Text(
-                        text = stringResource(R.string.contacts_empty_description),
-                        color = textColor.copy(alpha = 0.6f),
-                        fontSize = 16.sp,
-                        textAlign = TextAlign.Center,
-                        lineHeight = 20.sp
-                    )
-
-                    Spacer(modifier = Modifier.height(40.dp))
-
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(16.dp),
-                        modifier = Modifier.fillMaxWidth()
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
                     ) {
-                        Card(
-                            modifier = Modifier
-                                .weight(1f)
-                                .height(100.dp),
-                            shape = RoundedCornerShape(16.dp),
-                            colors = CardDefaults.cardColors(
-                                containerColor = accentColor.copy(alpha = 0.2f)
-                            ),
-                            onClick = onCreateContact
-                        ) {
-                            Column(
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .padding(16.dp),
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.Center
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.Add,
-                                    contentDescription = null,
-                                    tint = accentColor,
-                                    modifier = Modifier.size(32.dp)
-                                )
-                                Spacer(modifier = Modifier.height(8.dp))
-                                Text(
-                                    text = stringResource(R.string.create_contact_cta),
-                                    color = textColor,
-                                    fontSize = 14.sp,
-                                    fontWeight = FontWeight.Medium,
-                                    textAlign = TextAlign.Center
-                                )
-                            }
+                        Button(onClick = onCreateContact, modifier = Modifier.heightIn(min = 48.dp)) {
+                            Text(stringResource(R.string.create_contact_cta))
                         }
-
-                        Card(
-                            modifier = Modifier
-                                .weight(1f)
-                                .height(100.dp),
-                            shape = RoundedCornerShape(16.dp),
-                            colors = CardDefaults.cardColors(
-                                containerColor = accentColor.copy(alpha = 0.2f)
-                            ),
-                            onClick = {
-                                restoreJsonLauncher.launch(arrayOf("application/json", *VCARD_OPEN_MIME_TYPES))
-                            }
-                        ) {
-                            Column(
-                                modifier = Modifier
-                                    .fillMaxSize()
-                                    .padding(16.dp),
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                                verticalArrangement = Arrangement.Center
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Default.Restore,
-                                    contentDescription = null,
-                                    tint = accentColor,
-                                    modifier = Modifier.size(32.dp)
-                                )
-                                Spacer(modifier = Modifier.height(8.dp))
-                                Text(
-                                    text = stringResource(CoreUiR.string.extras_restore_contacts),
-                                    color = textColor,
-                                    fontSize = 14.sp,
-                                    fontWeight = FontWeight.Medium,
-                                    textAlign = TextAlign.Center
-                                )
-                            }
-                        }
+                        FilledTonalButton(
+                            onClick = { restoreJsonLauncher.launch(arrayOf("application/json", *VCARD_OPEN_MIME_TYPES)) },
+                            modifier = Modifier.heightIn(min = 48.dp),
+                        ) { Text(stringResource(CoreUiR.string.extras_restore_contacts)) }
                     }
                 }
+            } else if (filteredContacts.isEmpty() && !isLimitedMode) {
+                ExpressiveEmptyState(
+                    icon = Lucide.SearchX, title = stringResource(CoreUiR.string.no_contacts_found),
+                    modifier = Modifier.emptyTabViewport(paddingValues.calculateTopPadding()),
+                )
             } else {
-                if (filteredContacts.isEmpty() && !isLimitedMode) {
-                    Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        Text(
-                            text = stringResource(CoreUiR.string.no_contacts_found),
-                            color = textColor.copy(alpha = 0.7f),
-                            fontSize = 20.sp,
-                            fontStyle = FontStyle.Italic
-                        )
-                    }
-                }
-
                 Box(modifier = Modifier.fillMaxSize()) {
                     LazyColumn(
                         modifier = Modifier.fillMaxSize(),
                         state = listState,
-                        contentPadding = PaddingValues(top = paddingValues.calculateTopPadding(), bottom = com.bookverse.contacts.ui.components.LocalMainContentBottomPadding.current),
+                        contentPadding = PaddingValues(
+                            start = 12.dp, end = 12.dp, top = paddingValues.calculateTopPadding() + 4.dp,
+                            bottom = LocalMainContentBottomPadding.current + 12.dp,
+                        ),
+                        verticalArrangement = Arrangement.spacedBy(GroupRowGap),
                     ) {
-                        if (groupedContacts.isNotEmpty()) {
-                            groupedContacts.forEach { group ->
-                                stickyHeader {
-                                    Box(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .background(backgroundColor)
-                                            .padding(horizontal = 16.dp, vertical = 6.dp)
-                                    ) {
-                                        Text(
-                                            text = group.label,
-                                            color = MaterialTheme.colorScheme.onSurface,
-                                            fontWeight = FontWeight.Medium
-                                        )
-                                    }
-                                }
-
-                                val hasMultiple = group.contacts.size > 1
-
-                                itemsIndexed(
-                                    group.contacts,
-                                    key = { _, c -> c.id }) { index, contact ->
-                                    val isSelected = selectedContacts.contains(contact.id)
-                                    val isFirst = index == 0
-                                    val isLast = index == group.contacts.lastIndex
-
-                                    val shape = RoundedCornerShape(
-                                        topStart = if (isFirst) 20.dp else 0.dp,
-                                        topEnd = if (isFirst) 20.dp else 0.dp,
-                                        bottomStart = if (isLast) 20.dp else 0.dp,
-                                        bottomEnd = if (isLast) 20.dp else 0.dp
-                                    )
-
-                                    Surface(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .padding(
-                                                start = 16.dp,
-                                                end = 16.dp,
-                                                top = 0.dp,
-                                                bottom = if (isLast || hasMultiple) 2.dp else 0.dp
-                                            ),
-                                        shape = shape,
-                                        color = MaterialTheme.colorScheme.surface
-                                    ) {
-                                        ContactItem(
-                                            contact = contact,
-                                            onContactClick = {
-                                                if (selectedContacts.isNotEmpty()) {
-                                                    contactsViewModel.toggleContactSelection(contact.id)
-                                                } else {
-                                                    onContactClick(contact)
-                                                }
-                                            },
-                                            onLongPress = {
-                                                contactsViewModel.toggleContactSelection(
-                                                    contact.id
-                                                )
-                                            },
-                                            isSelected = isSelected,
-                                            accentColor = accentColor,
-                                            textColor = textColor,
-                                            searchQuery = searchQuery,
-                                            contactsViewModel = contactsViewModel,
-                                            listDensity = listDensity,
-                                            tags = contactTagsMap[contact.id] ?: emptyList(),
-                                        )
-                                    }
-                                }
-                            }
-                        } else {
-                            itemsIndexed(filteredContacts, key = { _, contact -> contact.id }) { index, contact ->
-                                val isSelected = selectedContacts.contains(contact.id)
-                                val isFirst = index == 0
-                                val isLast = index == filteredContacts.lastIndex
-
-                                val shape = RoundedCornerShape(
-                                    topStart = if (isFirst) 20.dp else 0.dp,
-                                    topEnd = if (isFirst) 20.dp else 0.dp,
-                                    bottomStart = if (isLast) 20.dp else 0.dp,
-                                    bottomEnd = if (isLast) 20.dp else 0.dp
-                                )
-
+                        fun rows(contactsInSection: List<Contact>) {
+                            itemsIndexed(contactsInSection, key = { _, c -> c.id }, contentType = { _, _ -> "contact" }) { i, contact ->
+                                val selected = contact.id in selectedContacts
                                 Surface(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(
-                                            start = 16.dp,
-                                            end = 16.dp,
-                                            top = if (isFirst) 8.dp else 0.dp,
-                                            bottom = 4.dp
-                                        ),
-                                    shape = shape,
-                                    color = MaterialTheme.colorScheme.surface
+                                    shape = connectedRowShape(i, contactsInSection.lastIndex),
+                                    color = if (selected) colorScheme.primaryContainer else expressiveListColor(),
                                 ) {
                                     ContactItem(
-                                        contact = contact,
-                                        onContactClick = {
-                                            if (selectedContacts.isNotEmpty()) {
-                                                contactsViewModel.toggleContactSelection(contact.id)
-                                            } else {
-                                                onContactClick(contact)
-                                            }
+                                        contact = contact, onContactClick = {
+                                            if (selectedContacts.isEmpty()) onContactClick(contact)
+                                            else contactsViewModel.toggleContactSelection(contact.id)
                                         },
-                                        onLongPress = {
-                                            contactsViewModel.toggleContactSelection(contact.id)
-                                        },
-                                        isSelected = isSelected,
-                                        accentColor = accentColor,
-                                        textColor = textColor,
-                                        searchQuery = searchQuery,
-                                        contactsViewModel = contactsViewModel,
+                                        onLongPress = { contactsViewModel.toggleContactSelection(contact.id) },
+                                        isSelected = selected,
+                                        accentColor = if (selected) colorScheme.onPrimaryContainer else accentColor,
+                                        textColor = if (selected) colorScheme.onPrimaryContainer else colorScheme.onSurface,
+                                        searchQuery = searchQuery, contactsViewModel = contactsViewModel,
                                         listDensity = if (searchQuery.isEmpty()) listDensity else ListDensity.NORMAL,
-                                        tags = contactTagsMap[contact.id] ?: emptyList(),
+                                        tags = contactTagsMap[contact.id].orEmpty(),
                                     )
                                 }
                             }
+                        }
+                        if (groupedContacts.isEmpty()) rows(filteredContacts) else groupedContacts.forEach { group ->
+                            stickyHeader {
+                                Text(
+                                    group.label,
+                                    Modifier.fillMaxWidth().background(backgroundColor).padding(horizontal = 12.dp, vertical = 6.dp)
+                                        .semantics { heading() },
+                                    style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold,
+                                    color = colorScheme.primary,
+                                )
+                            }
+                            rows(group.contacts)
                         }
                     }
 
@@ -608,7 +432,7 @@ fun ContactListScreen(
                             sections = alphabetSections,
                             modifier = Modifier
                                 .align(Alignment.CenterEnd)
-                                .padding(end = 8.dp),
+                                .padding(top = paddingValues.calculateTopPadding(), end = 8.dp, bottom = LocalMainContentBottomPadding.current),
                             accentColor = accentColor,
                             isDate = false
                         )
@@ -724,7 +548,7 @@ fun ContactItem(
                 onClick = onContactClick,
                 onLongClick = onLongPress
             )
-            .padding(horizontal = 16.dp, vertical = listDensity.itemPadding),
+            .heightIn(min = 48.dp).padding(horizontal = 16.dp, vertical = listDensity.itemPadding),
         verticalAlignment = Alignment.CenterVertically
     ) {
         if (isSelected) {
@@ -743,6 +567,7 @@ fun ContactItem(
             if (searchQuery.isEmpty()) {
                 Text(
                     text = contact.name,
+                    style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Normal,
                     color = textColor,
                     maxLines = 1,

@@ -74,6 +74,7 @@ app_test_classes+=",com.bookverse.contacts.ui.navigation.MainTabNavigationBarTes
 app_test_classes+=",com.bookverse.contacts.ui.navigation.MainDialerSheetTest"
 app_test_classes+=",com.bookverse.contacts.ui.components.ModernChromeTest#floatingSecondaryHeaderGroupsActionsWithoutMergingTheirTargets"
 app_test_classes+=",com.bookverse.contacts.ui.components.ModernChromeTest#theRectangularFrameContinuesAlongsideTheIdleAndEditableSearchField"
+app_test_classes+=",com.bookverse.contacts.ui.components.ModernChromeTest#modernDockFramesSearchAboveACenteredHeadingAllTheWayToTheEdge"
 app_test_classes+=",com.bookverse.contacts.ui.screens.tools.ToolsPresetSelectorTest"
 app_test_classes+=",com.bookverse.contacts.ui.AccessibilityCoreContractTest"
 

@@ -1,18 +1,21 @@
 package com.bookverse.contacts.ui.components
 
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.GenericShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
@@ -42,13 +45,23 @@ private fun scallopedShape(lobes: Int, depth: Double): Shape {
     }
 }
 
-private val silhouettes: List<Shape> = listOf(
-    CircleShape,
-    RoundedCornerShape(28),
-    RoundedCornerShape(topStartPercent = 50, topEndPercent = 50, bottomEndPercent = 20, bottomStartPercent = 20),
-    RoundedCornerShape(topStartPercent = 50, topEndPercent = 24, bottomEndPercent = 50, bottomStartPercent = 24),
-    scallopedShape(4, 0.09),
-    scallopedShape(8, 0.045),
+val CookiePlate: Shape = scallopedShape(6, 0.082)
+private val gem = GenericShape { size, _ ->
+    val w = size.width
+    val h = size.height
+    moveTo(w * 0.50f, h)
+    cubicTo(w * 0.40f, h, w * 0.02f, h * 0.87f, 0f, h * 0.77f)
+    cubicTo(0f, h * 0.61f, w * 0.035f, h * 0.31f, w * 0.12f, h * 0.21f)
+    cubicTo(w * 0.19f, h * 0.12f, w * 0.37f, 0f, w * 0.50f, 0f)
+    cubicTo(w * 0.63f, 0f, w * 0.81f, h * 0.12f, w * 0.88f, h * 0.21f)
+    cubicTo(w * 0.965f, h * 0.31f, w, h * 0.61f, w, h * 0.77f)
+    cubicTo(w * 0.98f, h * 0.87f, w * 0.60f, h, w * 0.50f, h)
+    close()
+}
+
+private val silhouettes = listOf(
+    gem, CookiePlate, scallopedShape(7, 0.078), scallopedShape(9, 0.056),
+    scallopedShape(12, 0.046), scallopedShape(8, 0.12), scallopedShape(4, 0.145),
 )
 
 fun expressiveShape(key: String): Shape {
@@ -56,22 +69,32 @@ fun expressiveShape(key: String): Shape {
     return silhouettes[(mixedHash ushr 16) % silhouettes.size]
 }
 
+private data class Motif(val outline: Outline, val offset: Offset, val center: Offset, val angle: Float)
+
 @Composable
 fun Modifier.materialShapePattern(key: String): Modifier {
-    val tone = MaterialTheme.colorScheme.onSurfaceVariant
+    val scheme = MaterialTheme.colorScheme
+    val petal = lerp(scheme.surfaceContainerHigh, scheme.primary, 0.36f)
+    val stone = scheme.outlineVariant
     return drawWithCache {
         val random = Random(key.hashCode())
+        val shapes = silhouettes.shuffled(random)
         val motifs = List(4) { i ->
-            val side = size.minDimension * (0.36f + random.nextFloat() * 0.22f)
-            val x = if (i % 2 == 0) -side * 0.32f else size.width - side * 0.67f
-            val y = size.height * (i + random.nextFloat() * 0.6f) / 4 - side * 0.2f
-            val outline = silhouettes.random(random).createOutline(Size(side, side), layoutDirection, this)
-            Triple(outline, x, y)
+            val side = (size.minDimension * (0.38f + random.nextFloat() * 0.16f)).coerceAtMost(216.dp.toPx())
+            val right = (i % 2 == 0) == (layoutDirection == LayoutDirection.Ltr)
+            val x = if (right) size.width - side * 0.65f else -side * 0.34f
+            val y = (size.height - side * 0.60f) * i / 3f - side * (0.12f + 0.12f * random.nextFloat())
+            val outline = shapes[i].createOutline(Size(side, side), layoutDirection, this)
+            Motif(outline, Offset(x, y), Offset(side / 2, side / 2), random.nextFloat() * 48f - 24f)
         }
         onDrawBehind {
             clipRect {
-                motifs.forEachIndexed { i, (outline, x, y) ->
-                    translate(x, y) { drawOutline(outline, tone, alpha = if (i % 2 == 0) 0.075f else 0.055f) }
+                motifs.forEachIndexed { i, motif ->
+                    translate(motif.offset.x, motif.offset.y) {
+                        rotate(motif.angle, motif.center) {
+                            drawOutline(motif.outline, if (i % 3 == 1) stone else petal, alpha = if (i % 3 == 1) 0.34f else 0.56f)
+                        }
+                    }
                 }
             }
         }

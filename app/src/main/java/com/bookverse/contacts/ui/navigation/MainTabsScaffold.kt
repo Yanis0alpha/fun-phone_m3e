@@ -18,12 +18,17 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
+import androidx.compose.ui.unit.dp
 import com.bookverse.contacts.App
 import com.bookverse.contacts.BuildConfig
 import com.bookverse.contacts.data.backup.AppBackupManager
 import com.bookverse.contacts.data.model.Contact
 import com.bookverse.contacts.settings.Country
+import com.bookverse.contacts.ui.components.LocalAppBackdrop
 import com.bookverse.contacts.ui.components.LocalAppBarRoute
+import com.bookverse.contacts.ui.components.LocalBackdropAllowed
+import com.bookverse.contacts.ui.components.LocalMainContentBottomPadding
+import com.bookverse.contacts.ui.components.rememberAppBackdrop
 import com.bookverse.contacts.ui.screens.contacts.ContactListScreen
 import com.bookverse.contacts.ui.screens.contacts.FavoritesScreen
 import com.bookverse.contacts.ui.screens.contacts.SavedContactActionSheet
@@ -31,6 +36,8 @@ import com.bookverse.contacts.ui.screens.dialer.DialerScreen
 import com.bookverse.contacts.ui.screens.history.HistoryScreen
 import com.bookverse.contacts.ui.screens.settings.SettingsScreen
 import com.bookverse.contacts.ui.screens.tools.ToolsScreen
+import com.bookverse.contacts.ui.theme.LocalAppChromeStyle
+import com.bookverse.contacts.ui.theme.chromePolicy
 import com.bookverse.contacts.ui.viewmodel.AppSettingsViewModel
 import com.bookverse.contacts.ui.viewmodel.ContactTagViewModel
 import com.bookverse.contacts.ui.viewmodel.ContactsViewModel
@@ -72,13 +79,18 @@ fun MainTabsScaffold(
         quickContactId = it.id
     }
 
+    val overlayDock = LocalAppChromeStyle.current.chromePolicy.backdrop
+    val allowCapture = LocalBackdropAllowed.current
+    val dockBackdrop = if (overlayDock && allowCapture) rememberAppBackdrop() else null
     MainNavigationScaffold(
         bottomBar = {
-            MainTabNavigationBar(
-                tabs = mainTabs,
-                selectedPage = pagerState.currentPage,
-                onTabSelected = { navigationViewModel.navigateTo(it.route) },
-            )
+            CompositionLocalProvider(LocalAppBackdrop provides dockBackdrop) {
+                MainTabNavigationBar(
+                    tabs = mainTabs,
+                    selectedPage = pagerState.currentPage,
+                    onTabSelected = { navigationViewModel.navigateTo(it.route) },
+                )
+            }
         },
         dialerContent = {
             DialerScreen(
@@ -92,17 +104,23 @@ fun MainTabsScaffold(
             )
         },
     ) { innerPadding ->
+        val dockClearance = if (overlayDock) innerPadding.calculateBottomPadding() else 0.dp
         HorizontalPager(
             state = pagerState,
             key = { mainTabs[it].route },
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(innerPadding)
-                .consumeWindowInsets(innerPadding)
+            modifier = Modifier.fillMaxSize()
+                .then(if (overlayDock) Modifier else Modifier.padding(innerPadding))
+                .consumeWindowInsets(innerPadding),
         ) { page ->
             val tab = mainTabs[page]
             tabStateHolder.SaveableStateProvider(tab.route) {
-                CompositionLocalProvider(LocalAppBarRoute provides tab.route) {
+                val sampled = dockBackdrop != null && pagerState.currentPage == page
+                CompositionLocalProvider(
+                    LocalAppBarRoute provides tab.route,
+                    LocalAppBackdrop provides if (sampled) dockBackdrop else null,
+                    LocalBackdropAllowed provides (if (overlayDock) sampled else allowCapture),
+                    LocalMainContentBottomPadding provides dockClearance,
+                ) {
                     when (tab) {
                         NavigationItem.Favorites -> FavoritesScreen(
                             contactsViewModel = contactsViewModel,

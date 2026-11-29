@@ -1,23 +1,31 @@
 package com.bookverse.contacts.ui.screens.settings
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createComposeRule
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performScrollToIndex
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
+import com.bookverse.contacts.ui.components.LocalMainContentBottomPadding
 import java.util.concurrent.atomic.AtomicInteger
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
@@ -142,6 +150,32 @@ class SettingsComponentsTest {
         assertEquals(a.top, b.top, 1f)
         assertTrue(a.right < b.left || b.right < a.left)
         assertEquals(b.center.x, bounds(second.items.single().title).center.x, 1f)
+    }
+
+    @Test
+    fun lastPreferenceCanScrollCompletelyAboveTheMeasuredDock() {
+        val sample = testSection()
+        val sections = List(12) { i ->
+            sample.copy(key = "section-$i", items = listOf(sample.items.single().copy(title = "Option $i")))
+        }
+        val clearance = mutableStateOf(96.dp)
+        composeRule.setContent {
+            MaterialTheme {
+                CompositionLocalProvider(LocalMainContentBottomPadding provides clearance.value) {
+                    Box(Modifier.width(340.dp).height(460.dp)) {
+                        SettingsCategoryGrid(sections, null, PaddingValues(0.dp), {})
+                        Box(Modifier.align(Alignment.BottomCenter).width(300.dp).height(clearance.value).testTag("dock"))
+                    }
+                }
+            }
+        }
+        for (dockHeight in listOf(96.dp, 128.dp)) {
+            composeRule.runOnIdle { clearance.value = dockHeight }
+            composeRule.onNode(hasScrollToIndexAction()).performScrollToIndex(sections.lastIndex)
+            val row = composeRule.onNodeWithText("Option 11").assertIsDisplayed().fetchSemanticsNode().boundsInRoot
+            val dock = composeRule.onNodeWithTag("dock").fetchSemanticsNode().boundsInRoot
+            assertTrue(row.bottom <= dock.top + 1f)
+        }
     }
 
     private fun testSection() = SettingsSectionModel(

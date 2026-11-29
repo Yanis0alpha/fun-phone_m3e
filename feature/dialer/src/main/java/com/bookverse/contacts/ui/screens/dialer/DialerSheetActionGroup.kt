@@ -1,7 +1,9 @@
 package com.bookverse.contacts.ui.screens.dialer
 
+import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
@@ -24,6 +26,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Shape
@@ -34,11 +37,14 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.isTraversalGroup
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
-import com.bookverse.contacts.core.ui.R as CoreUiR
 import com.bookverse.contacts.feature.dialer.R
+import com.bookverse.contacts.ui.components.ConnectedPressState
+import com.bookverse.contacts.ui.components.connectedPress
+import com.bookverse.contacts.ui.components.rememberConnectedPressState
 import com.bookverse.contacts.ui.theme.AppChrome
 import com.bookverse.contacts.ui.theme.CallAcceptColor
 import com.bookverse.contacts.ui.theme.highestContrastContent
+import com.bookverse.contacts.core.ui.R as CoreUiR
 
 @Composable
 internal fun DialerSheetActionGroup(
@@ -49,6 +55,7 @@ internal fun DialerSheetActionGroup(
     onLongDelete: () -> Unit,
     onAddContact: () -> Unit,
 ) {
+    val pressState = rememberConnectedPressState()
     val inner = MaterialTheme.shapes.small
     val round = CornerSize(percent = 50)
     BoxWithConstraints(
@@ -65,6 +72,7 @@ internal fun DialerSheetActionGroup(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             ConnectedDialerAction(
+                pressState = pressState,
                 label = stringResource(CoreUiR.string.call),
                 icon = Icons.Outlined.Call,
                 shape = inner.copy(topStart = round, bottomStart = round),
@@ -76,6 +84,7 @@ internal fun DialerSheetActionGroup(
                 onClick = onCall,
             )
             ConnectedDialerAction(
+                pressState = pressState,
                 label = stringResource(CoreUiR.string.recent_type_whatsapp),
                 icon = Icons.Outlined.Whatsapp,
                 shape = inner,
@@ -83,6 +92,7 @@ internal fun DialerSheetActionGroup(
                 onClick = onWhatsApp,
             )
             ConnectedDialerAction(
+                pressState = pressState,
                 label = stringResource(CoreUiR.string.clear),
                 icon = Icons.AutoMirrored.Outlined.Backspace,
                 shape = inner,
@@ -93,6 +103,7 @@ internal fun DialerSheetActionGroup(
                 longClickLabel = stringResource(R.string.dialer_clear_entire_number),
             )
             ConnectedDialerAction(
+                pressState = pressState,
                 label = stringResource(R.string.add_contact),
                 icon = Icons.Outlined.PersonAddAlt1,
                 shape = inner.copy(topEnd = round, bottomEnd = round),
@@ -106,6 +117,7 @@ internal fun DialerSheetActionGroup(
 
 @Composable
 private fun ConnectedDialerAction(
+    pressState: ConnectedPressState?,
     label: String,
     icon: ImageVector,
     shape: Shape,
@@ -119,13 +131,16 @@ private fun ConnectedDialerAction(
     onLongClick: (() -> Unit)? = null,
     longClickLabel: String? = null,
 ) {
+    val interaction = remember { MutableInteractionSource() }
     Surface(
+        modifier = Modifier.connectedPress(pressState, interaction),
         shape = shape,
         color = if (enabled) colors.containerColor else colors.disabledContainerColor,
         contentColor = if (enabled) colors.contentColor else colors.disabledContentColor,
     ) {
         val touchTarget = Modifier
             .combinedClickable(
+                interactionSource = interaction, indication = LocalIndication.current,
                 enabled = enabled,
                 role = Role.Button,
                 onClick = onClick,

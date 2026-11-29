@@ -211,13 +211,16 @@ sea realmente común.
 ### Barras y acciones
 
 - Usar `MainTopBar` en las pestañas y `SecondaryTopBar` en destinos con regreso.
-- Un marco rectangular flotante con esquinas redondeadas, contorno y sombra contiene el título, las
-  acciones y, cuando procede, la búsqueda. Respeta el área segura y deja margen a ambos lados.
+- Un solo marco contiene el título, las acciones y, cuando procede, la búsqueda. Moderno toma como
+  referencia [Messages-m3 Expressive](https://github.com/Yanis0alpha/Messages-m3/tree/d857e9046f6cb130b6ae0556fd8cf93d64c26628):
+  un dock de cristal a ras de los bordes superiores, con dos esquinas inferiores de 32 dp, contorno
+  fino y sombra. Los controles interiores respetan los insets y no superan los 840 dp de ancho.
+  Minimal y Retro mantienen el marco flotante separado de los bordes.
   Las acciones relacionadas forman un grupo horizontal conectado (huecos de 2 dp) con un target
   de 48 dp por botón; si falta ancho, el grupo permite desplazarse sin borrar el título ni ocultar Atrás.
   Seleccionar contactos o llamadas usa el mismo encabezado compacto con Cancelar, Seleccionar todo y Borrar.
 - Retro conserva la semilla como contenedor; Minimal usa un título pequeño y superficie neutra.
-  Moderno conserva título al inicio y desenfoque donde se permite. Las superficies de consulta usan la variante
+  Moderno centra el título entre las acciones y conserva el desenfoque donde se permite. Las superficies de consulta usan la variante
   expandible; formularios, marcador, juegos y superficies interactivas usan una barra compacta fija.
   La búsqueda y la selección permanecen fijas. La flecha resuelve primero el teclado y después la búsqueda.
 - Limitar las acciones visibles a las más frecuentes. El resto va a overflow o a una superficie
@@ -260,7 +263,9 @@ lista filtrada y sin duplicados.
   primera y última fila aunque la última línea esté incompleta.
 - Las pestañas y las hojas de identidad tienen un fondo de siluetas tonales estáticas. La semilla
   del destino mantiene su posición al recomponer. Las fotos y sus iniciales comparten una máscara
-  por identidad (círculo, arco, guijarro, cuadrado suave, trébol o galleta), sin modificar la foto.
+  por identidad (gema, trébol o galletas con distintos lóbulos), sin modificar la foto. Son las
+  mismas siluetas que recortan las placas de iconos y asoman, más grandes y giradas, por el borde.
+  Los estados vacíos usan una de estas placas sobre el título y se pueden desplazar con letra grande.
   El fondo no se extiende a editores, destinos protegidos o llamadas.
 - Los grids deben responder al ancho disponible; el número configurable de columnas nunca puede
   producir targets ilegibles o inaccesibles.
@@ -271,6 +276,9 @@ lista filtrada y sin duplicados.
   la ficha completa. Los accesos directos a la ficha y al perfil siguen siendo directos. Historial
   abre la misma hoja para el contacto o número de ese día. La identidad y los botones conectados
   comparten una cápsula; en pantallas estrechas, los botones pasan debajo del nombre sin salir de ella.
+  En un teléfono alto se centran el retrato y la identidad; en paisaje se mantiene un encabezado corto.
+  El cristal de la cápsula solo toma muestras del fondo geométrico de esa misma hoja, nunca de
+  fotos, controles o contenido de la ventana que queda detrás.
   Con varios números se elige uno en la misma hoja; sin número no se habilitan llamadas o chats.
   Tocar una entrada del historial de la hoja permite editar el número antes de marcar.
 - Un diálogo se reserva para decisiones bloqueantes, autenticación o confirmación de riesgo.
@@ -391,14 +399,16 @@ migración como aplicada; la elección no se vuelve a sobrescribir. El backup co
 estilos, las semillas nuevas, el color personalizado y la variante oscura.
 
 `AppChrome` centraliza medidas y `LocalAppChromeStyle` coordina tema, encabezados y controles.
-`AppScreenScaffold` posee el backdrop de cada pantalla. La navegación inferior y la hoja del
-marcador son superficies Material 3 y no capturan el contenido de las pestañas.
+`AppScreenScaffold` registra el contenido como fuente. En Moderno solo la pestaña visible alimenta
+el cristal de su encabezado y la navegación inferior; ninguna de las dos barras se captura a sí
+misma. El contenido pasa por debajo de la navegación y reserva al final su altura medida, no una
+constante. El marcador conserva una capa independiente por delante de las pestañas.
 La fuente de captura contiene únicamente el contenido detrás de las barras. Los controles y
 títulos se dibujan fuera del efecto. El contenedor raíz de navegación no captura destinos secundarios.
 La fuente incluye el color base del `Scaffold`: el espacio vacío conserva el fondo real al
 desenfocarse, sin convertirse en el blanco del material de las barras.
 La implementación Haze y Activity se fijan en `gradle/libs.versions.toml`, sin cambiar Kotlin ni BOM.
-Android 12+ usa blur de 16 dp con reducción automática de resolución del fondo; el texto y los
+Android 12+ usa blur (25 dp en los dos docks) con reducción automática de resolución del fondo; el texto y los
 iconos mantienen su resolución. Ajustes › Efectos de cristal decide cuánto se usa. Automático (por
 defecto) da blur y refracción a equipos que declaran clase de rendimiento multimedia 12 o superior;
 en gama media (≥ 6 GB de RAM, unos 5 GB reportados) deja solo el blur, porque la refracción añade
@@ -417,8 +427,9 @@ arrastrar la propia barra no cambia su altura. Cada estilo conserva sus offsets 
 El título, contador, Atrás y acciones comparten una fila que baja al expandirse; no quedan iconos
 aislados junto a la barra de estado. La tipografía interpola sus roles sin duplicar el título.
 Las pantallas con búsqueda declaran `AppBarSearchAction`: los tres estilos muestran una barra
-Material 3 (`DockedSearchBar`) bajo el título, dentro del mismo marco flotante. Tanto la entrada como el campo
-editable muestran una lupa en una forma tonal redondeada; no es un segundo botón. El área mínima
+Material 3 (`DockedSearchBar`) dentro del mismo marco. En Moderno se lee primero la búsqueda y
+luego el título centrado; en Minimal y Retro se conserva el orden anterior. Tanto la entrada como el campo
+editable muestran una lupa en una galleta tonal de seis lóbulos; no es un segundo botón. El área mínima
 es de 56 dp y crece con la fuente. El destino conserva la consulta, el foco y los resultados en su
 contenido, sin abrir otro panel. Moderno compacta el encabezado al buscar y recupera su expansión
 al cerrar. La búsqueda del encabezado no captura el fondo. Los selectores en diálogo conservan
@@ -430,8 +441,11 @@ sus estados al volver desde un detalle. `MainTabPagerSync` coordina el toque y e
 indicador de la barra de navegación. Las transiciones conservan sus tipos, invierten la dirección al volver y
 respetan la velocidad elegida y la escala de animaciones del sistema.
 
-Las pestañas principales comparten una `NavigationBar` Material 3 flotante en forma de cápsula,
-con márgenes laterales e inferior, sombra y un indicador `primaryContainer`/`onPrimaryContainer`.
+Las pestañas principales comparten una `NavigationBar` Material 3 flotante. Moderno usa esquinas
+exteriores de 32 dp, sombra y un icono relleno para el destino activo; los demás usan contornos.
+El indicador conserva `primaryContainer`/`onPrimaryContainer`. Los grupos conectados ensanchan el
+botón pulsado y ceden espacio visual en los vecinos, sin desplazar sus targets. Con movimiento
+desactivado, se mantiene el feedback Material sin estiramiento.
 En reposo, el asa del marcador queda **debajo** de la barra, por encima de la navegación del
 sistema. Ocupa el 10 % de la altura disponible (mínimo táctil de 48 dp). Al tocarla o arrastrarla
 hacia arriba, la hoja (`BottomSheetScaffold`) sube **por delante** de las pestañas hasta el 70 %.
