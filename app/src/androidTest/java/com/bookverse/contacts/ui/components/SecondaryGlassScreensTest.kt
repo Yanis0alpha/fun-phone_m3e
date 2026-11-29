@@ -1,7 +1,6 @@
 package com.bookverse.contacts.ui.components
 
 import android.graphics.Bitmap
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
@@ -36,6 +35,7 @@ import com.bookverse.contacts.ui.viewmodel.NotesViewModel
 import com.bookverse.contacts.ui.viewmodel.PasswordsViewModel
 import com.bookverse.contacts.ui.theme.ThemeMode
 import com.bookverse.contacts.utils.SecondaryScreen
+import com.bookverse.contacts.settings.GlassEngine
 import com.bookverse.contacts.settings.GlassAppearance
 import kotlinx.coroutines.runBlocking
 import org.junit.After
@@ -64,11 +64,16 @@ class SecondaryGlassScreensTest {
         compose.runOnUiThread {
             models.put("initial", initial)
             models.put("restored", restored)
-            initial.setGlassAppearance(compose.activity, GlassAppearance(43, 93, false))
+            initial.setWallpaperColors(compose.activity, true)
+            initial.setGlassAppearance(compose.activity, GlassAppearance(43, 93, false, GlassEngine.LIQUID))
         }
-        compose.waitUntil(5_000) { store.data.value.asMap().isNotEmpty() }
+        compose.waitUntil(5_000) {
+            val keys = store.data.value.asMap().keys.map { it.name }
+            "glass_engine" in keys && "wallpaper_colors" in keys
+        }
         runBlocking { restored.preloadSettings(compose.activity) }
-        assertEquals(GlassAppearance(45, 95, false), restored.glassAppearance.value)
+        assertTrue(restored.wallpaperColors.value)
+        assertEquals(GlassAppearance(45, 95, false, GlassEngine.LIQUID), restored.glassAppearance.value)
     }
 
     private fun verify(screen: SecondaryScreen, title: Int) {
@@ -82,7 +87,7 @@ class SecondaryGlassScreensTest {
             ComposeTestContent.show {
                 ContactsAppTheme(themeMode = ThemeMode.SYSTEM, accentBarStyle = AccentBarStyle.MODERN) {
                     CompositionLocalProvider(LocalBackdropAllowed provides screen.allowsBackdrop()) {
-                        Box(Modifier.fillMaxSize().testTag("screen")) {
+                        SharedScreenPaper(Modifier.fillMaxSize().testTag("screen")) {
                             when (screen) {
                                 SecondaryScreen.NOTES -> NoteListScreen({}, { _, _, _ -> }, { _, _ -> }, { _, _ -> }, {}, {}, {}, notesViewModel = notes, appSettingsViewModel = settings)
                                 SecondaryScreen.PASSWORD_LIST -> PasswordListScreen({}, {}, {}, {}, {}, passwords, settings, PasswordBackupActions({}, {}))

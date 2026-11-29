@@ -208,6 +208,14 @@
     <string name="glass_effects_description">Unschärfe und Tönung moderner Oberflächen. Die Automatik passt sich deinem Gerät an.</string>
     <string name="glass_surface_opacity">Deckkraft der Oberflächen</string>
     <string name="glass_card_opacity">Deckkraft der Karten</string>
+    <string name="wallpaper_colors">Hintergrundfarben</string>
+    <string name="wallpaper_colors_hint">Die Material-You-Farben des Android-Hintergrundbildes verwenden.</string>
+    <string name="glass_engine">Weichzeichner</string>
+    <string name="glass_texture">Textur</string>
+    <string name="glass_platform">Android-Weichzeichner</string>
+    <string name="glass_haze">Adaptiver Haze-Filter</string>
+    <string name="glass_liquid">Liquid Glass · Lichtbrechung</string>
+    <string name="glass_engine_hint">Live-Unschärfe benötigt Android 12, Textur und Lichtbrechung Android 13. Bei Bedarf wird ein einfacherer Effekt verwendet.</string>
     <string name="glass_card_blur">Hintergrund der Karten weichzeichnen</string>
     <string name="glass_effects_auto">Automatisch</string>
     <string name="glass_effects_on">An</string>

@@ -83,8 +83,8 @@ inicia con una pulsación explícita; si se pospone, la misma capacidad se recup
 teléfono sin ocultar los contactos ni mostrar un diálogo automático al entrar en la pantalla
 principal.
 
-Como en Messages M3 Expressive, cuatro figuras **estáticas** (Cookie12, Clover8, Sunny y Cookie9)
-enmarcan la bienvenida. Abajo hay una pareja de acciones: empezar o posponer. Empezar abre la misma
+Como en Messages M3 Expressive, cuatro siluetas Material **estáticas** enmarcan la bienvenida;
+son las mismas que se ven al pasar de la configuración inicial al teléfono. Abajo hay una pareja de acciones: empezar o posponer. Empezar abre la misma
 hoja al 90 % de la altura útil; en una ventana baja o con letra grande usa toda la altura útil.
 En reposo ocupa el 10 % (normalmente al menos 80 dp); los botones pasan a una columna desplazable
 si no caben. La lista y el pie de acciones tienen scroll independiente. Solo tras empezar se puede
@@ -263,8 +263,8 @@ lista filtrada y sin duplicados.
 - Historial usa la misma geometría de grupos. Las fechas ocupan todo el ancho; las llamadas se
   distribuyen en columnas según el espacio y la escala de texto. Cada columna redondea su propia
   primera y última fila aunque la última línea esté incompleta.
-- Las pestañas y las hojas de identidad tienen un fondo de siluetas tonales estáticas. La semilla
-  del destino mantiene su posición al recomponer. Las fotos y sus iniciales comparten una máscara
+- En Moderno, una sola hoja de siluetas tonales pertenece a la ventana, no a cada pestaña,
+  ficha u hoja de identidad. Su geometría no depende del destino ni del desplazamiento. Las fotos y sus iniciales comparten una máscara
   por identidad (gema, trébol o galletas con distintos lóbulos), sin modificar la foto. Son las
   mismas siluetas que recortan las placas de iconos y asoman, más grandes y giradas, por el borde.
   Los contornos son datos vectoriales **oficiales** de [Material Components for Android 1.14.0](https://github.com/material-components/material-components-android/tree/66c334b7946dabf33adfe1a2b7cad6bcaa4ea3ad/lib/java/com/google/android/material/shape/res/drawable),
@@ -272,7 +272,8 @@ lista filtrada y sin duplicados.
   conserva los trazados originales (Apache-2.0); `MaterialSilhouette` quita el margen de exportación
   y escala una copia para cada máscara, sin deformar el contorno ni la foto.
   Los estados vacíos usan una de estas placas sobre el título y se pueden desplazar con letra grande.
-  El fondo no se extiende a editores, destinos protegidos o llamadas.
+  El papel puede verse en los márgenes de los editores; no sustituye al lienzo, la cámara,
+  las superficies de autenticación ni la interfaz de llamada.
 - Los grids deben responder al ancho disponible; el número configurable de columnas nunca puede
   producir targets ilegibles o inaccesibles.
 
@@ -402,39 +403,46 @@ covered by contrast checks. User-selected accents and fonts remain intact.
 en la misma transacción DataStore que su marca local, antes de mostrar la interfaz principal.
 La migración conserva las demás preferencias. Elegir un estilo o importar preferencias marca la
 migración como aplicada; la elección no se vuelve a sobrescribir. El backup conserva los tres
-estilos, las semillas nuevas, el color personalizado y la variante oscura.
+estilos, la semilla manual, la variante oscura y, desde la versión 4 de la copia, las preferencias
+de color del sistema y de cristal. Importar una copia anterior no requiere estos campos.
 
-`AppChrome` centraliza medidas y `LocalAppChromeStyle` coordina tema, encabezados y controles.
-`AppScreenScaffold` registra el contenido como fuente. En Moderno solo la pestaña visible alimenta
-el cristal de su encabezado y la navegación inferior; ninguna de las dos barras se captura a sí
-misma. El contenido pasa por debajo de la navegación y reserva al final su altura medida, no una
-constante. El marcador se dibuja por delante de las pestañas y comparte su fuente, sin formar parte de ella. El contenido llega por debajo tanto del dock como del asa.
-La fuente de captura contiene únicamente el contenido detrás de las barras. Los controles y
-títulos se dibujan fuera del efecto. El contenedor raíz de navegación no captura destinos secundarios.
-La fuente incluye el color base del `Scaffold`: el espacio vacío conserva el fondo real al
-desenfocarse, sin convertirse en el blanco del material de las barras.
-La implementación Haze y Activity se fijan en `gradle/libs.versions.toml`, sin cambiar Kotlin ni BOM.
-La referencia visual es la [rama Expressive de Messages](https://github.com/Yanis0alpha/Messages-m3/tree/d857e9046f6cb130b6ae0556fd8cf93d64c26628).
-En Android 12+ los docks y las hojas usan 25 dp de desenfoque. El título y los controles no se
-filtran. La cabecera principal lleva un 30 % de `surfaceContainerHigh`; la navegación, las cabeceras
-secundarias y las hojas usan por defecto un 60 %. El ajuste de opacidad va del 30 al 95 % de cinco
-en cinco. Las hojas modales modernas tienen esquinas superiores de 32 dp y scrim del 18 %.
-Las tarjetas de Contactos, Favoritos (incluido el perfil), Historial y Ajustes comparten el control de
-opacidad de tarjetas y el interruptor de desenfoque. `ScreenCardSurface` lee el fondo de motivos
-desenfocado una sola vez por página activa (25 dp), nunca las otras filas. Los huecos muestran los
-motivos nítidos; avatares, iconos y texto se dibujan por separado. Sin una fuente permitida se usa
-el material sólido. El color de selección no depende de la transparencia.
-Ajustes › Efectos de cristal decide cuánto se usa. Automático (por
-defecto) da blur y refracción a equipos que declaran clase de rendimiento multimedia 12 o superior;
-en gama media (≥ 6 GB de RAM, unos 5 GB reportados) deja solo el blur, porque la refracción añade
-otra capa por superficie que no cabe a 120 Hz; por debajo usa la superficie sólida. Activados fuerza
-el blur en Android 12+ y habilita la refracción en Android 13+; Desactivados los apaga. Android 10–11, ahorro de batería,
-dispositivos de poca memoria y editores protegidos/cámara/juegos usan siempre una superficie tonal
-sólida. La preferencia es local del dispositivo y no viaja en la copia de ajustes. Notas, la lista de Contraseñas
-y Gastos usan un backdrop por pantalla, igual que las pestañas. Los listeners y capas se liberan al abandonar
-su composición, y el backdrop se descarta cuando la ventana deja de estar visible. El acceso
-autenticado y `FLAG_SECURE` siguen perteneciendo a `ProtectedScreenHost`, no a la política visual.
-Las llamadas conservan sus superficies y contratos Telecom.
+En Android 12+ **Colores del fondo de pantalla** usa el esquema dinámico completo de Android
+(claro u oscuro), incluidos los roles secundarios, terciarios, de superficie y de contraste.
+Mientras está activo, se oculta el selector manual sin borrar su semilla. En Android 10–11 se
+sigue usando el color manual. El tema Moderno usa `MaterialExpressiveTheme` de Material 3;
+Minimal y Retro mantienen `MaterialTheme`. La app elige el tema en el límite de la Activity, no
+al componer un destino.
+
+`SharedScreenPaper` pinta el color base y los motivos **una vez por ventana**, detrás del
+onboarding, de la navegación y de sus transiciones. Cambiar de pestaña, carpeta o sección no
+cambia la semilla, posición, escala ni rotación del papel. `AppScreenScaffold` deja el fondo
+transparente sobre ese papel y registra solo el contenido permitido de la página visible. Los
+encabezados, la navegación, los menús flotantes y la hoja del marcador nunca son parte de su
+propia fuente. El contenido reserva al final la altura medida del dock y del asa. La referencia
+visual es la [rama Expressive de Messages](https://github.com/Yanis0alpha/Messages-m3/tree/d857e9046f6cb130b6ae0556fd8cf93d64c26628);
+las implementaciones de Haze y Material 3 de Phone están fijadas en `gradle/libs.versions.toml`.
+
+Hay dos materiales regulables por separado:
+- **Docks y hojas**: muestran la escena autorizada bajo el control, con un radio de referencia
+  de 25 dp. La cabecera principal tiene tinte del 30 %; la navegación y las hojas usan por
+  defecto el 60 %. Las hojas modales modernas tienen esquinas de 32 dp y scrim del 18 %.
+- **Tarjetas**: las placas de listas, rejillas y paneles pueden tomar una copia filtrada del
+  papel, **no de otras filas**. El filtro se prepara a tamaño de ventana y cada placa recorta
+  su región. Los huecos muestran el original nítido; los textos, fotos y controles se dibujan
+  después del filtro. Durante una transición de panel se usa solo el tinte sobre el fondo fijo.
+  Desactivar el desenfoque no desactiva la opacidad de las tarjetas permitidas. Ambos deslizadores
+  van del 30 al 95 % en pasos de cinco. La selección y los controles de seguridad siguen siendo sólidos.
+
+Ajustes › Efectos de cristal separa el **modo** (Automático, Activado, Desactivado) del **motor**
+(Textura, Android, Haze o Liquid Glass). Textura aplica un filtro separable AGSL; Android, el
+`BlurEffect` de plataforma; Haze, su desenfoque; Liquid Glass, un prefiltrado y refracción en
+los bordes. Haze es el valor predeterminado. En Android 12, Textura usa el filtro de plataforma
+y Liquid Glass usa Haze. Automático reserva refracción para clase de rendimiento multimedia
+12 o superior; en gama media permite blur y en gama baja no registra fuentes. Android 10–11,
+el ahorro de batería, los dispositivos de poca memoria y las ventanas no visibles no capturan.
+Editores protegidos, cámara, pintura, juegos activos y llamadas tampoco registran contenido.
+`ProtectedScreenHost` conserva autenticación y `FLAG_SECURE`: volver a bloquear elimina el
+contenido sensible de la composición y su capa; la geometría decorativa no contiene datos.
 
 Las pantallas con búsqueda declaran `AppBarSearchAction`: los tres estilos muestran una barra
 Material 3 (`DockedSearchBar`) dentro del mismo marco. En Moderno se lee primero la búsqueda y
@@ -445,11 +453,13 @@ contenido, sin abrir otro panel ni cambiar la altura del encabezado. En Moderno 
 `SearchFieldSurface` y no capturan otras ventanas.
 La barra no consume el desplazamiento del contenido. `AppBarStateRegistry` conserva solo offsets
 de listas por ruta/carpeta; nunca guarda búsquedas ni campos de formularios. Las pestañas conservan
-sus estados al volver desde un detalle. `MainTabPagerSync` coordina el toque y el swipe con el
-indicador de la barra de navegación. Las transiciones conservan sus tipos, invierten la dirección al volver y
+sus estados al volver desde un detalle. `MainTabPagerSync` coordina el toque en el dock con la ruta y el
+indicador. Un arrastre horizontal de la página no cambia de pestaña. Las transiciones conservan sus tipos, invierten la dirección al volver y
 respetan la velocidad elegida y la escala de animaciones del sistema.
 En Moderno, al tocar otro destino el contenido baja a 0,88× en 180 ms, el pager salta a la página
-elegida y crece en 280 ms (a velocidad normal). Ni la cabecera ni el dock inferior se escalan o deslizan; el swipe del contenido sigue siendo nativo.
+elegida y crece en 280 ms (a velocidad normal). El papel, la cabecera y el dock inferior no se escalan ni se deslizan. Las carpetas de Notas y
+Contraseñas y las secciones de Gastos cambian por sus controles, no por arrastre lateral. El
+scroll vertical, la edición, el reordenamiento, las fotos, los meses y los juegos conservan sus gestos.
 El título y la sugerencia de búsqueda se escriben por caracteres completos (22 ms por carácter,
 14 ms al borrar). La pestaña activa retoma el texto visible de la anterior, incluso si se cambia de
 destino antes de terminar. TalkBack siempre recibe la etiqueta entera. Los grupos conectados emplean un muelle sin
@@ -457,8 +467,7 @@ rebote, ajustado a la velocidad del usuario. Los iconos de estado vacío entran 
 rotación (−8°) y escala (0,72×) sobre un muelle suave; el cambio de altura de una fila de Ajustes
 usa el muelle sin rebote. La bienvenida conserva su curva enfatizada. La escala Android no se
 multiplica dos veces. OFF o escala cero omiten el
-movimiento sin quitar las acciones. Las llamadas, editores y pantallas protegidas no usan la
-nueva transición de directorio.
+movimiento sin quitar las acciones. Los destinos secundarios animan su contenido, no el papel.
 
 Las pestañas principales comparten una `NavigationBar` Material 3 flotante. Moderno usa esquinas
 exteriores de 32 dp, sombra y un icono relleno para el destino activo; los demás usan contornos.
@@ -474,7 +483,7 @@ Borrar y Añadir contacto. La etiqueta se desvanece y el teclado entra justo des
 El movimiento sigue el arrastre en ambos sentidos; con las animaciones desactivadas se alterna
 entre ambos aspectos sin interpolación. Una pulsación larga en Borrar vacía el número. Las acciones permanecen
 en el encabezado al desplazar el teclado; en pantallas estrechas el grupo permite desplazamiento
-horizontal sin ocultar las etiquetas. La hoja conserva el selector de país y el editor de número,
+horizontal sin ocultar las etiquetas. La hoja conserva el editor nativo sin selector ni prefijo de país,
 pero no muestra ni consulta sugerencias, coincidencias o contactos recientes. El marcador independiente
 sí conserva sus resultados. Deslizar hacia abajo o pulsar Atrás repliega la hoja sin cambiar de
 pestaña ni borrar el número. La hoja no se superpone a los editores, al onboarding ni a las llamadas.
@@ -497,7 +506,7 @@ la reflexión y el volumen siguen siendo visibles sobre fondos uniformes, inclus
 acabado se aplica también al fallback sólido y mantiene los controles fuera de la capa óptica.
 Las listas de Notas, Contraseñas y el inicio de Gastos desplazan contenido por detrás del encabezado.
 Los filtros, progreso de operaciones y secciones permanecen fijos en `topBarFooter`.
-En Android 13+ un shader AGSL refracta únicamente el fondo en los bordes; iconos y nombres quedan
+Al elegir Liquid Glass en un equipo compatible con Android 13+, un shader AGSL refracta únicamente el fondo en los bordes; iconos y nombres quedan
 fuera de esa capa. Android 12 conserva blur y reflejos. Las condiciones de fallback mantienen una
 superficie sólida y desactivan la refracción. El shader se compila una vez por superficie y sus
 uniforms solo cambian con el tamaño/densidad; no existe una animación ambiental permanente.
@@ -527,8 +536,10 @@ antes de que termine la carga inicial. Los intents nuevos sustituyen el número 
 ya está abierto. Recrear la Activity no vuelve a aplicar el enlace sobre una edición del usuario.
 El número vive solo en memoria del ViewModel; el estado guardado conserva únicamente rutas. Un intent DIAL
 sin datos abre el marcador vacío. Ningún enlace inicia una llamada por sí solo.
-El prefijo internacional `+` se conserva al pegar o editar; un número que ya lo incluye no recibe
-un segundo prefijo del selector de país. Actualizar el editor desde un enlace deja el cursor al final.
+El marcador usa los caracteres marcables escritos: no antepone un indicativo a un número local, a
+un `00…`, a un `+…` ni a un código de servicio. El selector del formulario de contactos no cambia.
+La entrada anima solo el tramo añadido o reemplazado, también al pegar, sin posponer la acción,
+recrear el campo ni desplazar la selección. Los enlaces dejan el cursor al final.
 
 Main lists, grids and Settings scroll behind the status bar when the Minimal app bar collapses.
 A translucent gradient protects the system icons in that state. While the app bar is visible,

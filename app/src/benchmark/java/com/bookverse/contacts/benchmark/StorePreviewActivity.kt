@@ -117,6 +117,7 @@ import com.bookverse.contacts.ui.screens.passwords.PasswordListScreen
 import com.bookverse.contacts.ui.screens.qr.QRGeneratorScreen
 import com.bookverse.contacts.ui.screens.settings.SettingsScreen
 import com.bookverse.contacts.ui.screens.tools.ToolsScreen
+import com.bookverse.contacts.ui.components.SharedScreenPaper
 import com.bookverse.contacts.ui.theme.ContactsAppTheme
 import com.bookverse.contacts.settings.Fonts
 import com.bookverse.contacts.ui.theme.accentPalette
@@ -205,14 +206,18 @@ class StorePreviewActivity : FragmentActivity() {
                     val darkModeStyle by settings.darkModeStyle.collectAsStateWithLifecycle()
                     val accentBarStyle by settings.accentBarStyle.collectAsStateWithLifecycle()
                     val fontType by settings.fontType.collectAsStateWithLifecycle()
+                    val wallpaperColors by settings.wallpaperColors.collectAsStateWithLifecycle()
                     ContactsAppTheme(
+                        dynamicColor = wallpaperColors,
                         accentSeed = accentColor,
                         fontFamily = Fonts.getFontFamily(fontType),
                         themeMode = themeMode,
                         darkModeStyle = darkModeStyle,
                         accentBarStyle = accentBarStyle,
                     ) {
-                        StoreScene(scene, language, number, fixtureNote, accentBarStyle)
+                        SharedScreenPaper(captureAllowed = !scene.startsWith("call") && scene != "note") {
+                            StoreScene(scene, language, number, fixtureNote, accentBarStyle)
+                        }
                     }
                 }
             }
@@ -244,7 +249,7 @@ class StorePreviewActivity : FragmentActivity() {
             }
         }
         Box(Modifier.fillMaxSize().semantics { contentDescription = "store-preview:$scene:$language" }) {
-        Column(Modifier.fillMaxSize().background(colors.background)) {
+        Column(Modifier.fillMaxSize()) {
             if (cutout < 24.dp) chrome(Modifier.background(statusBackground).height(28.dp))
             Box(Modifier.weight(1f)) {
                 if (tabIndex >= 0) {

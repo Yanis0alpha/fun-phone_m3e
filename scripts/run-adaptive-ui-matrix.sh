@@ -72,9 +72,9 @@ done
 app_test_classes="com.bookverse.contacts.ui.screens.settings.OnboardingRestorationTest"
 app_test_classes+=",com.bookverse.contacts.ui.navigation.MainTabNavigationBarTest"
 app_test_classes+=",com.bookverse.contacts.ui.navigation.MainDialerSheetTest"
-app_test_classes+=",com.bookverse.contacts.ui.components.ModernSearchSurfaceTest,com.bookverse.contacts.ui.components.ExpressiveGlassSurfacesTest"
-app_test_classes+=",com.bookverse.contacts.ui.navigation.ModernPagerTest#tapThenSwipeKeepsRouteAndIndicatorTogether"
-app_test_classes+=",com.bookverse.contacts.ui.navigation.ModernPagerTest#oneHeaderKeepsItsIdentityAndBoundsDuringAPullTapAndPartialSwipe"
+app_test_classes+=",com.bookverse.contacts.ui.components.BackdropLifecycleTest,com.bookverse.contacts.ui.components.WallpaperPaletteTest,com.bookverse.contacts.ui.components.ModernSearchSurfaceTest,com.bookverse.contacts.ui.components.ExpressiveGlassSurfacesTest"
+app_test_classes+=",com.bookverse.contacts.ui.navigation.ModernPagerTest#swipingTheBodyDoesNotChangeTheSelectedTab"
+app_test_classes+=",com.bookverse.contacts.ui.navigation.ModernPagerTest#headerAndPaperStayPinnedDuringAPullTapAndHorizontalDrag"
 app_test_classes+=",com.bookverse.contacts.ui.navigation.ModernPagerTest#headerEditsAndActionsBelongOnlyToTheVisiblePage"
 app_test_classes+=",com.bookverse.contacts.ui.components.ModernChromeTest#pullingAtTheStartAndScrollingEitherWayLeaveTheHeaderAndItsControlsStill"
 app_test_classes+=",com.bookverse.contacts.ui.navigation.ModernPagerTest#motionOffSelectsWithoutShrinkingOrSettlingThroughOtherPages"
@@ -89,7 +89,7 @@ app_test_classes+=",com.bookverse.contacts.ui.AccessibilityCoreContractTest"
 suites=(
   "$test_package|$app_package|$app_test_classes"
   "com.bookverse.contacts.core.ui.test|com.bookverse.contacts.core.ui.test|com.bookverse.contacts.ui.auth.PasswordAuthDialogsTest,com.bookverse.contacts.ui.components.ContactActionSheetTest"
-  "com.bookverse.contacts.feature.dialer.test|com.bookverse.contacts.feature.dialer.test|com.bookverse.contacts.ui.components.NumberKeypadMorphTest,com.bookverse.contacts.ui.screens.dialer.DialerNumberEditorTest,com.bookverse.contacts.ui.screens.dialer.DialerSheetRevealTest,com.bookverse.contacts.ui.screens.history.HistoryDayGridTest"
+  "com.bookverse.contacts.feature.dialer.test|com.bookverse.contacts.feature.dialer.test|com.bookverse.contacts.ui.components.NumberKeypadMorphTest,com.bookverse.contacts.ui.screens.dialer.DialerNumberEditorTest,com.bookverse.contacts.ui.screens.dialer.DialerModernLayoutTest#numberContextShowsOnlyTheMatchedContact,com.bookverse.contacts.ui.screens.dialer.DialerSheetRevealTest,com.bookverse.contacts.ui.screens.history.HistoryDayGridTest"
   "com.bookverse.contacts.feature.settings.test|com.bookverse.contacts.feature.settings.test|com.bookverse.contacts.ui.screens.settings.OnboardingFlowScreenTest,com.bookverse.contacts.ui.screens.settings.GlassPreferenceSheetTest,com.bookverse.contacts.ui.screens.settings.BlockedNumbersDialogsTest,com.bookverse.contacts.ui.screens.settings.SettingsComponentsTest"
 )
 

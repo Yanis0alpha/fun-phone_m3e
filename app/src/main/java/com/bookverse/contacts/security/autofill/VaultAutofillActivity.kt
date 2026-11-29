@@ -100,6 +100,7 @@ class VaultAutofillActivity : LocalizedAppCompatActivity() {
             }
             val themeMode by settings.themeMode.collectAsStateWithLifecycle()
             val darkModeStyle by settings.darkModeStyle.collectAsStateWithLifecycle()
+            val wallpaperColors by settings.wallpaperColors.collectAsStateWithLifecycle()
             val accentSeed by settings.accentColor.collectAsStateWithLifecycle()
             val accentBarStyle by settings.accentBarStyle.collectAsStateWithLifecycle()
             val fontType by settings.fontType.collectAsStateWithLifecycle()
@@ -107,6 +108,7 @@ class VaultAutofillActivity : LocalizedAppCompatActivity() {
             val fontScale by settings.fontScale.collectAsStateWithLifecycle()
             val glassEffects by settings.glassEffects.collectAsStateWithLifecycle()
             ContactsAppTheme(
+                dynamicColor = wallpaperColors,
                 accentSeed = accentSeed,
                 fontFamily = fontFamily,
                 fontScale = fontScale,

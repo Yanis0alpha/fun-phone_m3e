@@ -259,8 +259,6 @@ fun ContactListScreen(
     }
 
     MainTabPageScaffold(
-        backgroundPatternKey = "contacts",
-        cachePatternForCards = true,
         snackbarHost = { AppSnackbarHost(snackbar.hostState) },
         header = if (selectedContacts.isNotEmpty()) {
             selectionTabHeader(

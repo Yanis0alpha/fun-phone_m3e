@@ -1,6 +1,5 @@
 package com.bookverse.contacts.ui.navigation
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -9,7 +8,6 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.FloatState
@@ -32,13 +30,12 @@ import com.bookverse.contacts.BuildConfig
 import com.bookverse.contacts.data.backup.AppBackupManager
 import com.bookverse.contacts.data.model.Contact
 import com.bookverse.contacts.settings.Country
-import com.bookverse.contacts.ui.components.LocalAppBackdrop
 import com.bookverse.contacts.ui.components.LocalAppBarRoute
 import com.bookverse.contacts.ui.components.LocalBackdropAllowed
 import com.bookverse.contacts.ui.components.LocalMainContentBottomPadding
+import com.bookverse.contacts.ui.components.LocalPaperInMotion
 import com.bookverse.contacts.ui.components.MainTabHeaderHost
-import com.bookverse.contacts.ui.components.materialShapePattern
-import com.bookverse.contacts.ui.components.ScreenBackdropHost
+import com.bookverse.contacts.ui.components.SharedScreenPaper
 import com.bookverse.contacts.ui.screens.contacts.ContactListScreen
 import com.bookverse.contacts.ui.screens.contacts.FavoritesScreen
 import com.bookverse.contacts.ui.screens.contacts.SavedContactActionSheet
@@ -82,7 +79,7 @@ fun MainTabsScaffold(
 ) {
     val nav by navigationViewModel.uiState.collectAsStateWithLifecycle()
     val routes = remember(mainTabs) { mainTabs.map { it.route } }
-    val pageScale = MainTabPagerSync(nav.currentScreen, pagerState, routes, navigationViewModel)
+    val pageScale = MainTabPagerSync(nav.currentScreen, pagerState, routes)
     val tabStateHolder = rememberSaveableStateHolder()
     var quickContactId by rememberSaveable(mainTabs.getOrNull(pagerState.settledPage)?.route) { mutableStateOf<String?>(null) }
 
@@ -93,8 +90,7 @@ fun MainTabsScaffold(
     }
 
     val overlayDock = LocalAppChromeStyle.current.chromePolicy.backdrop
-    ScreenBackdropHost {
-        val dockBackdrop = LocalAppBackdrop.current
+    SharedScreenPaper {
         MainNavigationScaffold(
             bottomBar = {
                 MainTabNavigationBar(
@@ -125,10 +121,8 @@ fun MainTabsScaffold(
                 val tab = mainTabs[page]
                 tabStateHolder.SaveableStateProvider(tab.route) {
                     val selected = pagerState.currentPage == page
-                    val sampled = dockBackdrop != null && selected
                     CompositionLocalProvider(
-                        LocalAppBackdrop provides if (sampled) dockBackdrop else null,
-                        LocalBackdropAllowed provides sampled,
+                        LocalBackdropAllowed provides (LocalBackdropAllowed.current && selected && nav.secondaryScreen == null),
                         LocalMainContentBottomPadding provides dockClearance,
                     ) {
                         when (tab) {
@@ -269,14 +263,13 @@ internal fun MainTabPages(
 ) {
     val active = tabs[pagerState.currentPage.coerceIn(tabs.indices)]
     MainTabHeaderHost(active.route, stringResource(active.headerTitleResId), modifier) {
-        Box(Modifier.fillMaxSize()) {
-            val turning by remember(scale) { derivedStateOf { scale.floatValue < 1f } }
-            if (turning) Box(Modifier.matchParentSize().background(MaterialTheme.colorScheme.background).materialShapePattern("tab-switch"))
-            HorizontalPager(
-                state = pagerState, key = { tabs[it].route },
-                modifier = Modifier.fillMaxSize().graphicsLayer { scaleX = scale.floatValue; scaleY = scaleX },
-            ) { index ->
-                CompositionLocalProvider(LocalAppBarRoute provides tabs[index].route) { page(index) }
+        val moving by remember(scale, pagerState) { derivedStateOf { scale.floatValue != 1f || pagerState.isScrollInProgress } }
+        HorizontalPager(
+            state = pagerState, key = { tabs[it].route }, userScrollEnabled = false,
+            modifier = Modifier.fillMaxSize(),
+        ) { index ->
+            Box(Modifier.fillMaxSize().graphicsLayer { scaleX = scale.floatValue; scaleY = scaleX }) {
+                CompositionLocalProvider(LocalAppBarRoute provides tabs[index].route, LocalPaperInMotion provides (LocalPaperInMotion.current || moving)) { page(index) }
             }
         }
     }

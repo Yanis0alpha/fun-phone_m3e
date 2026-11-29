@@ -42,25 +42,21 @@ import com.bookverse.contacts.core.ui.R as CoreUiR
 
 @Immutable
 internal data class DialerNumberContext(
-    val callingCode: String? = null,
-    val countryFlag: String? = null,
-    val countryName: String? = null,
     val contactName: String? = null,
 ) {
     val isEmpty: Boolean
-        get() = callingCode.isNullOrBlank() && contactName.isNullOrBlank()
+        get() = contactName.isNullOrBlank()
 }
 
 @Composable
 internal fun DialerNumberContextRow(
     context: DialerNumberContext,
     modifier: Modifier = Modifier,
-    onCountryClick: (() -> Unit)? = null,
     onContactClick: (() -> Unit)? = null,
 ) {
     val durationMillis = LocalAnimationSpeed.current.durationMs.coerceAtMost(180)
     AnimatedVisibility(
-        visible = !context.isEmpty || onCountryClick != null,
+        visible = !context.isEmpty,
         modifier = modifier,
         enter = expandVertically(tween(durationMillis)) + fadeIn(tween(durationMillis)),
         exit = shrinkVertically(tween(durationMillis)) + fadeOut(tween(durationMillis)),
@@ -77,49 +73,6 @@ internal fun DialerNumberContextRow(
             horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            val callingCode = context.callingCode?.takeIf { it.isNotBlank() }
-            if (callingCode != null || onCountryClick != null) {
-                val countrySelectorLabel = stringResource(CoreUiR.string.country_selector)
-                val codeDescription = if (callingCode != null) {
-                    stringResource(
-                        R.string.dialer_calling_code_description,
-                        callingCode,
-                        context.countryName.orEmpty(),
-                    )
-                } else {
-                    countrySelectorLabel
-                }
-                Text(
-                    text = context.countryFlag ?: callingCode ?: countrySelectorLabel,
-                    modifier = Modifier
-                        .clip(CircleShape)
-                        .background(chipColor)
-                        .then(
-                            if (onCountryClick != null) {
-                                Modifier.clickable(onClick = onCountryClick)
-                            } else {
-                                Modifier
-                            },
-                        )
-                        .padding(horizontal = 10.dp, vertical = 3.dp)
-                        .testTag(DIALER_CALLING_CODE_TAG)
-                        .clearAndSetSemantics {
-                            contentDescription = codeDescription
-                            if (onCountryClick != null) {
-                                role = Role.Button
-                                onClick(label = countrySelectorLabel) {
-                                    onCountryClick()
-                                    true
-                                }
-                            }
-                        },
-                    style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.SemiBold,
-                    color = colorScheme.onSurface.copy(alpha = 0.82f),
-                    maxLines = 1,
-                    softWrap = false,
-                )
-            }
             val contactName = context.contactName?.takeIf { it.isNotBlank() }
             if (contactName != null) {
                 val contactDescription = stringResource(
@@ -176,5 +129,4 @@ internal fun DialerNumberContextRow(
 }
 
 internal const val DIALER_NUMBER_CONTEXT_TAG = "dialer_number_context"
-internal const val DIALER_CALLING_CODE_TAG = "dialer_calling_code"
 internal const val DIALER_MATCHED_CONTACT_TAG = "dialer_matched_contact"

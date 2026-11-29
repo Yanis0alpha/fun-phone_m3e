@@ -58,6 +58,7 @@ internal data class SettingsSectionsState(
     val themeValue: String,
     val accentStyleValue: String,
     val accentColorValue: String,
+    val wallpaperColors: Boolean,
     val fontValue: String,
     val fontScaleValue: String,
     val listDensityValue: String,
@@ -90,6 +91,7 @@ internal data class SettingsSectionsActions(
     val onTheme: () -> Unit,
     val onAccentStyle: () -> Unit,
     val onAccentColor: () -> Unit,
+    val onWallpaperColors: (Boolean) -> Unit,
     val onFont: () -> Unit,
     val onFontScale: () -> Unit,
     val onListDensity: () -> Unit,
@@ -162,10 +164,14 @@ internal fun buildSettingsSections(
         key = "appearance",
         title = stringResource(R.string.appearance),
         description = stringResource(R.string.appearance_description),
-        items = listOf(
+        items = listOfNotNull(
             SettingsItemModel("theme", Icons.Default.DarkMode, stringResource(R.string.theme), stringResource(R.string.theme_description), actions.onTheme, state.themeValue),
             SettingsItemModel("accent_style", Icons.Default.Tune, stringResource(R.string.accent_usage_title), stringResource(R.string.accent_usage_description), actions.onAccentStyle, state.accentStyleValue),
-            SettingsItemModel("accent_color", Icons.Default.ColorLens, stringResource(R.string.accent_color), stringResource(R.string.accent_color_description), actions.onAccentColor, state.accentColorValue),
+            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) SettingsItemModel(
+                "wallpaper_colors", Icons.Default.ColorLens, stringResource(R.string.wallpaper_colors), stringResource(R.string.wallpaper_colors_hint), {},
+                toggle = SettingsToggleModel(state.wallpaperColors, actions.onWallpaperColors),
+            ) else null,
+            if (state.wallpaperColors && android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) null else SettingsItemModel("accent_color", Icons.Default.ColorLens, stringResource(R.string.accent_color), stringResource(R.string.accent_color_description), actions.onAccentColor, state.accentColorValue),
             SettingsItemModel("font", Icons.Default.FontDownload, stringResource(R.string.font_type), stringResource(R.string.font_type_description), actions.onFont, state.fontValue),
             SettingsItemModel("font_scale", Lucide.AArrowUp, stringResource(R.string.font_scale), stringResource(R.string.font_scale_description), actions.onFontScale, state.fontScaleValue),
             SettingsItemModel("list_density", Lucide.AlignJustify, stringResource(R.string.list_density), stringResource(R.string.list_density_description), actions.onListDensity, state.listDensityValue),

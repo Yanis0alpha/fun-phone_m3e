@@ -1,6 +1,5 @@
 package com.bookverse.contacts.ui.navigation
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.PaddingValues
@@ -61,7 +60,6 @@ internal fun MainNavigationScaffold(
     BoxWithConstraints(
         modifier = modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.surfaceContainerLow)
             .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom)),
     ) {
         val peek = (maxHeight * 0.10f).coerceAtLeast(48.dp).coerceAtMost(maxHeight)
@@ -87,26 +85,30 @@ internal fun MainNavigationScaffold(
         BottomSheetScaffold(
             modifier = Modifier.fillMaxSize().clipToBounds(),
             scaffoldState = scaffold,
-            containerColor = MaterialTheme.colorScheme.background,
+            containerColor = Color.Transparent,
             sheetContainerColor = Color.Transparent,
             sheetContentColor = scheme.onSurface,
             sheetShape = if (modern) RoundedCornerShape(topStart = AppChrome.sheetCorner, topEnd = AppChrome.sheetCorner) else BottomSheetDefaults.ExpandedShape,
             sheetPeekHeight = peek,
             sheetDragHandle = null,
             sheetContent = {
-                DialerSheetPresentation(
-                    modifier = Modifier.height(expanded).expressiveDockGlass(sheetColor),
-                    peekHeight = peek,
-                    expansion = expansion,
-                    onExpand = { scope.launch { sheet.expand() } },
-                    onCollapse = { scope.launch { sheet.partialExpand() } },
-                    content = dialerContent,
-                )
+                Box(Modifier.height(expanded)) {
+                    Box(Modifier.matchParentSize().expressiveDockGlass(sheetColor))
+                    DialerSheetPresentation(
+                        modifier = Modifier.fillMaxSize(),
+                        peekHeight = peek,
+                        expansion = expansion,
+                        onExpand = { scope.launch { sheet.expand() } },
+                        onCollapse = { scope.launch { sheet.partialExpand() } },
+                        content = dialerContent,
+                    )
+                }
             },
         ) { sheetPadding ->
             val abovePeek = Modifier.padding(sheetPadding).consumeWindowInsets(sheetPadding)
             Scaffold(
                 modifier = Modifier.fillMaxSize().then(if (modern) Modifier else abovePeek),
+                containerColor = Color.Transparent,
                 bottomBar = {
                     Box(if (modern) abovePeek else Modifier) { DockBehindDialer(expansion, bottomBar) }
                 },

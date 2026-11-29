@@ -2,6 +2,7 @@ package com.bookverse.contacts.ui.theme
 
 import android.os.Build
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.material3.MaterialExpressiveTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Typography
 import androidx.compose.material3.darkColorScheme
@@ -10,11 +11,14 @@ import androidx.compose.material3.dynamicLightColorScheme
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.movableContentOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontFamily
@@ -124,10 +128,13 @@ fun ContactsAppTheme(
         ThemeMode.SYSTEM -> isSystemInDarkTheme()
     }
 
+    val useWallpaper = dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
     val baseColorScheme = when {
         dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
             val context = LocalContext.current
-            if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
+            remember(context, LocalConfiguration.current, darkTheme) {
+                if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
+            }
         }
 
         darkTheme -> when (darkModeStyle) {
@@ -137,7 +144,7 @@ fun ContactsAppTheme(
         }
         else -> LightColorScheme
     }
-    val accentPalette = createAccentPalette(
+    val manualPalette = createAccentPalette(
         seed = accentSeed,
         background = baseColorScheme.background,
         surface = baseColorScheme.surface,
@@ -145,11 +152,17 @@ fun ContactsAppTheme(
         isDark = darkTheme,
     )
     val colorScheme = rememberAnimatedColorScheme(
-        target = baseColorScheme.withAccentPalette(accentPalette),
-        key = listOf(dynamicColor, darkTheme, darkModeStyle, accentSeed),
+        target = if (useWallpaper) baseColorScheme else baseColorScheme.withAccentPalette(manualPalette),
+        key = listOf(baseColorScheme, accentSeed),
         durationMs = LocalAnimationSpeed.current.durationMs,
         snapKey = if (LocalThemeRevealState.current != null) listOf(dynamicColor, darkTheme, darkModeStyle) else null,
     )
+
+    val accentPalette = if (useWallpaper) AccentPalette(
+        seed = colorScheme.primary, onSeed = colorScheme.onPrimary,
+        primary = colorScheme.primary, onPrimary = colorScheme.onPrimary,
+        primaryContainer = colorScheme.primaryContainer, onPrimaryContainer = colorScheme.onPrimaryContainer,
+    ) else manualPalette
 
     val defaults = Typography()
     val typography = Typography(
@@ -176,6 +189,7 @@ fun ContactsAppTheme(
         fontScale = currentDensity.fontScale * fontScale
     )
 
+    val themedContent = remember { movableContentOf { body: @Composable () -> Unit -> body() } }
     CompositionLocalProvider(
         LocalFontFamily provides fontFamily,
         LocalAccentPalette provides accentPalette,
@@ -185,10 +199,10 @@ fun ContactsAppTheme(
         LocalGlassAppearance provides glassAppearance,
         LocalDensity provides scaledDensity
     ) {
-        MaterialTheme(
-            colorScheme = colorScheme,
-            typography = typography,
-            content = content
-        )
+        if (accentBarStyle == AccentBarStyle.MODERN) {
+            MaterialExpressiveTheme(colorScheme = colorScheme, typography = typography) { themedContent(content) }
+        } else {
+            MaterialTheme(colorScheme = colorScheme, typography = typography) { themedContent(content) }
+        }
     }
 }

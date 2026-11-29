@@ -209,6 +209,14 @@
     <string name="glass_effects_description">Flou et teinte des surfaces du style Moderne. Le mode automatique s’adapte à votre appareil.</string>
     <string name="glass_surface_opacity">Opacité des surfaces</string>
     <string name="glass_card_opacity">Opacité des cartes</string>
+    <string name="wallpaper_colors">Couleurs du fond d’écran</string>
+    <string name="wallpaper_colors_hint">Utiliser la palette Material You du fond d’écran Android.</string>
+    <string name="glass_engine">Moteur de flou</string>
+    <string name="glass_texture">Flou de texture</string>
+    <string name="glass_platform">Flou Android</string>
+    <string name="glass_haze">Flou adaptatif Haze</string>
+    <string name="glass_liquid">Liquid Glass · réfraction</string>
+    <string name="glass_engine_hint">Le flou en direct nécessite Android 12. La texture et la réfraction nécessitent Android 13. Un effet plus léger est utilisé si nécessaire.</string>
     <string name="glass_card_blur">Flouter le fond des cartes</string>
     <string name="glass_effects_auto">Automatique</string>
     <string name="glass_effects_on">Activés</string>

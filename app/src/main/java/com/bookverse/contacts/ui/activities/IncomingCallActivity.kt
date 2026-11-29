@@ -72,12 +72,14 @@ class IncomingCallActivity : LocalizedAppCompatActivity() {
             val themeMode by appSettingsViewModel.themeMode.collectAsStateWithLifecycle(initialValue = ThemeMode.SYSTEM)
             val darkModeStyle by appSettingsViewModel.darkModeStyle.collectAsStateWithLifecycle()
             val accentBarStyle by appSettingsViewModel.accentBarStyle.collectAsStateWithLifecycle()
+            val wallpaperColors by appSettingsViewModel.wallpaperColors.collectAsStateWithLifecycle()
             val accentSeed by appSettingsViewModel.accentColor.collectAsStateWithLifecycle()
             val fontType by appSettingsViewModel.fontType.collectAsStateWithLifecycle()
             val fontFamily = androidx.compose.runtime.remember(fontType) { Fonts.getFontFamily(fontType) }
             val fontScale by appSettingsViewModel.fontScale.collectAsStateWithLifecycle()
 
             ContactsAppTheme(
+                dynamicColor = wallpaperColors,
                 accentSeed = accentSeed,
                 fontFamily = fontFamily,
                 fontScale = fontScale,

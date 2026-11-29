@@ -158,8 +158,6 @@ fun FavoritesScreen(
     }
 
     MainTabPageScaffold(
-        backgroundPatternKey = "favorites",
-        cachePatternForCards = true,
         snackbarHost = { AppSnackbarHost(snackbar.hostState) },
         header = MainTabHeader(
             title = stringResource(R.string.favorites_title),

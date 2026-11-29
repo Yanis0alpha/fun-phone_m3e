@@ -1,5 +1,6 @@
 package com.bookverse.contacts.ui.screens.expenses
 
+import com.bookverse.contacts.ui.components.FramedSurface
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -11,13 +12,14 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.ElevatedCard
+import com.bookverse.contacts.ui.components.ElevatedPaperCard
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -69,9 +71,9 @@ fun ExpenseHomeScreen(
     onDeleteTransaction: (ExpenseTransaction) -> Unit,
     modifier: Modifier = Modifier,
     topContentPadding: Dp = 0.dp,
+    listState: LazyListState = rememberLazyListState(),
 ) {
     var transactionPendingDelete by remember { mutableStateOf<ExpenseTransaction?>(null) }
-    val listState = rememberLazyListState()
     var displayedCount by remember { mutableIntStateOf(20) }
 
     val displayedTransactions by remember(transactions, displayedCount) {
@@ -222,7 +224,7 @@ internal fun ExpenseTotalsCard(
     }
     val accentContentColor = contentColorFor(accentColor)
 
-    ElevatedCard(
+    ElevatedPaperCard(
         modifier = modifier.fillMaxWidth(),
         shape = ExpenseCardShape,
         colors = CardDefaults.elevatedCardColors(
@@ -259,7 +261,7 @@ internal fun ExpenseTotalsCard(
                 )
             }
 
-            Surface(
+            FramedSurface(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(22.dp),
                 color = accentColor.copy(alpha = 0.1f),
@@ -322,7 +324,7 @@ private fun SummaryStat(
     modifier: Modifier = Modifier
 ) {
     val locale = LocaleController.effectiveLocale(LocalContext.current)
-    Surface(
+    FramedSurface(
         modifier = modifier,
         shape = RoundedCornerShape(20.dp),
         color = amountColor.copy(alpha = 0.1f),
@@ -359,7 +361,7 @@ internal fun ExpenseDistributionCard(
     transactions: List<ExpenseTransaction>,
     modifier: Modifier = Modifier
 ) {
-    ElevatedCard(
+    ElevatedPaperCard(
         modifier = modifier.fillMaxWidth(),
         shape = ExpenseCardShape,
         colors = CardDefaults.elevatedCardColors(

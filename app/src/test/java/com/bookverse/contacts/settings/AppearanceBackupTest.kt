@@ -19,6 +19,13 @@ class AppearanceBackupTest {
     }
 
     @Test
+    fun wallpaperColorsAndOpticsRoundTripWithoutReplacingTheSavedManualSeed() {
+        val original = backup().copy(wallpaperColors = true, glassEngine = "LIQUID", glassCardPercent = 35,
+            glassSurfacePercent = 85, glassCardBlur = false, glassEffects = "ON")
+        assertEquals(original, AppSettingsBackup.fromJson(original.toJson()))
+    }
+
+    @Test
     fun customSeedAndDarkVariantArePreserved() {
         val original = backup().copy(accentColorName = "custom", customAccentColor = "12345678", darkModeStyle = "DIM")
         assertEquals(original, AppSettingsBackup.fromJson(original.toJson()))
@@ -29,9 +36,14 @@ class AppearanceBackupTest {
         val json = JsonParser.parseString(backup().copy(accentBarStyle = "MINIMAL").toJson()).asJsonObject
         json.remove("darkModeStyle")
         json.remove("customAccentColor")
+        json.addProperty("backupVersion", 3)
+        listOf("wallpaperColors", "glassEngine", "glassEffects", "glassSurfacePercent", "glassCardPercent", "glassCardBlur").forEach(json::remove)
         val imported = AppSettingsBackup.fromJson(json.toString())
         assertEquals("AMOLED", imported?.darkModeStyle)
         assertEquals("MINIMAL", imported?.accentBarStyle)
+        assertEquals(false, imported?.wallpaperColors)
+        assertEquals(null, imported?.glassEngine)
+        assertEquals(null, imported?.glassCardPercent)
     }
 
     private fun backup() = AppSettingsBackup(

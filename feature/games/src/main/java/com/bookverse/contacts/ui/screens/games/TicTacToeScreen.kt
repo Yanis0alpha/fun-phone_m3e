@@ -612,7 +612,6 @@ fun TicTacToeScreen(
         BoxWithConstraints(
             modifier = Modifier
                 .fillMaxSize()
-                .background(backgroundColor)
                 .padding(padding)
                 .blur(blurRadius),
         ) {

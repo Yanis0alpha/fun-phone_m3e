@@ -18,6 +18,19 @@ class GlassAppearanceTest {
     }
 
     @Test
+    fun rendererSelectionIsIndependentOfOpacityAndUsesSupportedFallbacks() {
+        assertEquals(GlassEngine.HAZE, GlassEngine.fromName("unknown"))
+        for (engine in GlassEngine.entries) {
+            assertEquals(engine, GlassEngine.fromName(engine.name))
+            assertEquals(engine, engine.effective(33, true))
+            assertEquals(engine, GlassAppearance(engine = engine).copy(cardPercent = 30).engine)
+        }
+        assertEquals(GlassEngine.PLATFORM, GlassEngine.TEXTURE.effective(31, true))
+        assertEquals(GlassEngine.HAZE, GlassEngine.LIQUID.effective(32, true))
+        assertEquals(GlassEngine.HAZE, GlassEngine.LIQUID.effective(35, false))
+    }
+
+    @Test
     fun sliderStopsAndPersistedValuesShareTheSameFivePercentGrid() {
         val stops = (30..95 step 5).toList()
         assertEquals(stops.size - 2, GlassAppearance.SliderSteps)

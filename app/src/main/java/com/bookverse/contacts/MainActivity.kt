@@ -11,7 +11,6 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.activity.viewModels
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -47,6 +46,8 @@ import com.bookverse.contacts.ui.navigation.DynamicShortcuts
 import com.bookverse.contacts.ui.navigation.HomeShortcutDestination
 import com.bookverse.contacts.ui.navigation.NavigationItem
 import com.bookverse.contacts.ui.navigation.resolveDialerLaunchRequest
+import com.bookverse.contacts.ui.components.SharedScreenPaper
+import com.bookverse.contacts.ui.navigation.allowsBackdrop
 import com.bookverse.contacts.ui.screens.MainScreen
 import com.bookverse.contacts.ui.screens.settings.OnboardingFlowScreen
 import com.bookverse.contacts.ui.screens.settings.readPhoneStatus
@@ -272,6 +273,7 @@ class MainActivity : LocalizedAppCompatActivity() {
             val animationSpeed by settingsViewModel.animationSpeed.collectAsStateWithLifecycle()
             val themeMode by settingsViewModel.themeMode.collectAsStateWithLifecycle()
             val darkModeStyle by settingsViewModel.darkModeStyle.collectAsStateWithLifecycle()
+            val wallpaperColors by settingsViewModel.wallpaperColors.collectAsStateWithLifecycle()
             val accentColor by settingsViewModel.accentColor.collectAsStateWithLifecycle()
             val accentBarStyle by settingsViewModel.accentBarStyle.collectAsStateWithLifecycle()
             val openFavorites = openFavoritesShortcut
@@ -294,6 +296,7 @@ class MainActivity : LocalizedAppCompatActivity() {
                     modifier = Modifier.fillMaxSize(),
                 ) { appearance ->
                     ContactsAppTheme(
+                        dynamicColor = wallpaperColors,
                         accentSeed = accentColor,
                         fontFamily = fontFamily,
                         fontScale = fontScale,
@@ -321,10 +324,7 @@ class MainActivity : LocalizedAppCompatActivity() {
                                 updateStatusBarContrast(statusBarBackground)
                             }
                         }
-                        Surface(
-                            modifier = Modifier.fillMaxSize(),
-                            color = MaterialTheme.colorScheme.background
-                        ) {
+                        SharedScreenPaper(captureAllowed = isDataLoaded && secondaryScreen?.allowsBackdrop() != false) {
                             when {
                                 // A shortcut must not mistake unloaded auth settings for an unconfigured PIN.
                                 !isDataLoaded -> Unit

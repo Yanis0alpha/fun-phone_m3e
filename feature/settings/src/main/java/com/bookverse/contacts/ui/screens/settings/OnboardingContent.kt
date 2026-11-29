@@ -40,6 +40,7 @@ import com.bookverse.contacts.feature.settings.R
 import com.bookverse.contacts.ui.components.CookiePlate
 import com.bookverse.contacts.ui.components.GroupRowGap
 import com.bookverse.contacts.ui.components.connectedRowShape
+import com.bookverse.contacts.ui.components.FramedSurface
 import com.bookverse.contacts.ui.components.expressiveListColor
 import com.composables.icons.lucide.Check
 import com.composables.icons.lucide.CodeXml
@@ -159,7 +160,7 @@ private fun WelcomeIntro(modifier: Modifier) {
 
 @Composable
 private fun WelcomeBenefit(index: Int, icon: ImageVector, title: Int, description: Int) {
-    Surface(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}, shape = connectedRowShape(index, 2),
+    FramedSurface(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}, shape = connectedRowShape(index, 2),
         color = expressiveListColor(), contentColor = MaterialTheme.colorScheme.onSurface) {
         Row(Modifier.padding(12.dp), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
             SetupIcon(icon)
@@ -194,9 +195,9 @@ private fun RequirementsList(state: PhoneSetupUiState, modifier: Modifier) {
         itemsIndexed(entries, key = { _, item -> item.name }) { index, requirement ->
             val outcome = state.outcome(requirement)
             val active = requirement == state.phoneStatus.nextRequirement
-            Surface(
+            FramedSurface(
                 Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}, shape = connectedRowShape(index, entries.lastIndex),
-                color = if (active) scheme.primaryContainer else expressiveListColor(),
+                selected = active, color = if (active) scheme.primaryContainer else expressiveListColor(),
                 contentColor = if (active) scheme.onPrimaryContainer else scheme.onSurface,
                 border = if (active) BorderStroke(1.dp, scheme.primary) else null,
             ) {

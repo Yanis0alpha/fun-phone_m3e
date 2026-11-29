@@ -5,7 +5,7 @@ import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.annotation.StringRes
-import androidx.compose.animation.AnimatedContent
+import com.bookverse.contacts.ui.components.ExpressivePane
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.horizontalScroll
@@ -19,8 +19,7 @@ import androidx.compose.foundation.layout.padding
 import com.bookverse.contacts.diagnostics.DiagnosticEvent
 import com.bookverse.contacts.diagnostics.DiagnosticLog
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.pager.HorizontalPager
-import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -44,7 +43,6 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.derivedStateOf
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -194,52 +192,9 @@ fun ExpenseManagerScreen(
         )
     }
     val sectionPageIds = remember(navItems) { navItems.map { it.section } }
-    val initialSectionPage = sectionPageIds.indexOf(currentSection).coerceAtLeast(0)
-    val sectionPagerState = rememberPagerState(initialPage = initialSectionPage) {
-        sectionPageIds.size
-    }
-    val focusedSection by remember(sectionPageIds) {
-        derivedStateOf {
-            val indicatorProgress =
-                sectionPagerState.currentPage + sectionPagerState.currentPageOffsetFraction
-            val focusedPage = (indicatorProgress + 0.5f)
-                .toInt()
-                .coerceIn(sectionPageIds.indices)
-            sectionPageIds[focusedPage]
-        }
-    }
-    val selectedSection = focusedSection.takeIf { currentSection in sectionPageIds }
-    var pagerReady by remember { mutableStateOf(false) }
-
-    LaunchedEffect(sectionPageIds, currentSection) {
-        val targetPage = sectionPageIds.indexOf(currentSection)
-        if (targetPage == -1) {
-            pagerReady = false
-            return@LaunchedEffect
-        }
-        pagerReady = false
-        if (sectionPagerState.currentPage != targetPage) {
-            sectionPagerState.animateScrollToPage(targetPage)
-        }
-        pagerReady = true
-    }
-    LaunchedEffect(
-        sectionPagerState.currentPage,
-        sectionPagerState.isScrollInProgress,
-        sectionPageIds,
-        pagerReady
-    ) {
-        if (!pagerReady || sectionPagerState.isScrollInProgress || currentSection !in sectionPageIds) {
-            return@LaunchedEffect
-        }
-        sectionPageIds.getOrNull(sectionPagerState.currentPage)?.let { section ->
-            if (section != currentSection) {
-                currentSection = section
-                editingTransactionId = null
-                isFixedMode = false
-            }
-        }
-    }
+    val selectedSection = currentSection.takeIf { it in sectionPageIds }
+    val homeRows = rememberLazyListState()
+    val budgetRows = rememberLazyListState()
 
     val context = LocalContext.current
     val resources = LocalResources.current
@@ -501,64 +456,49 @@ fun ExpenseManagerScreen(
                 .fillMaxSize()
                 .padding(if (modern) paddingValues.withoutTop() else paddingValues)
         ) {
-            val contentState = if (currentSection in sectionPageIds) {
-                ExpenseSection.HOME
-            } else {
-                currentSection
-            }
-            AnimatedContent(
-                targetState = contentState,
-                modifier = Modifier.weight(1f).padding(top = if (currentSection in sectionPageIds) 0.dp else contentTopPadding),
-                label = "expense_section"
-            ) { section ->
-                if (section in sectionPageIds) {
-                    HorizontalPager(
-                        state = sectionPagerState,
-                        modifier = Modifier.fillMaxSize(),
-                    ) { page ->
-                        when (sectionPageIds[page]) {
-                            ExpenseSection.HOME -> ExpenseHomeScreen(
-                                overview = overviewData,
-                                transactions = overviewData.recentTransactions,
-                                accentColor = accentColor,
-                                currency = expenseCurrency,
-                                month = selectedMonth,
-                                onPrevMonth = { expensesViewModel.decrementMonth(1) },
-                                onNextMonth = { expensesViewModel.incrementMonth(1) },
-                                onEditTransaction = {
-                                    editingTransactionId = it.id
-                                    isFixedMode = it.isFixed
-                                    transactionReturnSection = ExpenseSection.HOME
-                                    currentSection = ExpenseSection.ADD
-                                },
-                                onDeleteTransaction = {
-                                    expensesViewModel.deleteTransaction(it.id)
-                                },
-                                modifier = Modifier.fillMaxSize(),
-                                topContentPadding = contentTopPadding,
-                            )
+            ExpressivePane(currentSection, Modifier.weight(1f)) { section ->
+                Box(Modifier.fillMaxSize().padding(top = if (section in sectionPageIds) 0.dp else contentTopPadding)) {
+                    when (section) {
+                        ExpenseSection.HOME -> ExpenseHomeScreen(
+                            listState = homeRows,
+                            overview = overviewData,
+                            transactions = overviewData.recentTransactions,
+                            accentColor = accentColor,
+                            currency = expenseCurrency,
+                            month = selectedMonth,
+                            onPrevMonth = { expensesViewModel.decrementMonth(1) },
+                            onNextMonth = { expensesViewModel.incrementMonth(1) },
+                            onEditTransaction = {
+                                editingTransactionId = it.id
+                                isFixedMode = it.isFixed
+                                transactionReturnSection = ExpenseSection.HOME
+                                currentSection = ExpenseSection.ADD
+                            },
+                            onDeleteTransaction = {
+                                expensesViewModel.deleteTransaction(it.id)
+                            },
+                            modifier = Modifier.fillMaxSize(),
+                            topContentPadding = contentTopPadding,
+                        )
 
-                            ExpenseSection.BUDGETS -> ExpenseBudgetsScreen(
-                                budgets = budgets,
-                                statuses = overviewData.budgets,
-                                categories = categories,
-                                accentColor = accentColor,
-                                currency = expenseCurrency,
-                                onSaveBudget = {
-                                    expensesViewModel.saveBudget(
-                                        id = it.id,
-                                        categoryId = it.categoryId,
-                                        limit = it.limit
-                                    )
-                                },
-                                onDeleteBudget = { expensesViewModel.deleteBudget(it.id) },
-                                modifier = Modifier.padding(top = contentTopPadding)
-                            )
+                        ExpenseSection.BUDGETS -> ExpenseBudgetsScreen(
+                            listState = budgetRows,
+                            budgets = budgets,
+                            statuses = overviewData.budgets,
+                            categories = categories,
+                            accentColor = accentColor,
+                            currency = expenseCurrency,
+                            onSaveBudget = {
+                                expensesViewModel.saveBudget(
+                                    id = it.id,
+                                    categoryId = it.categoryId,
+                                    limit = it.limit
+                                )
+                            },
+                            onDeleteBudget = { expensesViewModel.deleteBudget(it.id) },
+                            modifier = Modifier.padding(top = contentTopPadding)
+                        )
 
-                            else -> Unit
-                        }
-                    }
-                } else when (section) {
                         ExpenseSection.ADD -> AddTransactionScreen(
                             transaction = editingTransaction,
                             categories = categories,
@@ -686,10 +626,10 @@ fun ExpenseManagerScreen(
                             onDeleteTransaction = { expensesViewModel.deleteTransaction(it.id) },
                         )
 
-                        else -> Unit
+                    }
                 }
             }
-    }
+        }
     }
 
     if (showManageDialog) {

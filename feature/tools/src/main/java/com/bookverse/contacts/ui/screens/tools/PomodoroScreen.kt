@@ -139,7 +139,6 @@ fun PomodoroScreen(
         BoxWithConstraints(
             modifier = Modifier
                 .fillMaxSize()
-                .background(MaterialTheme.colorScheme.background)
                 .padding(paddingValues),
         ) {
             val expanded = maxWidth >= 840.dp

@@ -159,7 +159,7 @@ repository/data boundaries across feature and core Gradle modules.
 - **GE-004**: Pomodoro timer backed by a foreground `PomodoroService` so sessions survive leaving the screen.
 
 ### 3.8 Personalization & Settings (PS)
-- **PS-001**: Settings allow selecting the visual style (Modern, Minimal, Retro), accent colors, fonts, text size, theme mode (dark/light/system), accent bar style, glass effects, and animation speed. Modern glass tint is adjustable from 30–95% (60% by default); Contacts, Favorites, History and Settings cards share independent card opacity and background-blur controls.
+- **PS-001**: Settings allow selecting the visual style (Modern, Minimal, Retro), accent colors, fonts, text size, theme mode (dark/light/system), accent bar style, glass effects, and animation speed. On Android 12+, wallpaper colors can replace the manual palette without erasing it. Modern offers Texture, Android, Haze and Liquid Glass with capability-aware fallbacks. Chrome and card opacity are independently adjustable from 30–95% (60% by default); card blur never filters foreground content.
 - **PS-002**: Let users configure transition types (slide, fade, elastic, etc.) and vibration duration/pattern used throughout the UI.
 - **PS-003**: Manage password manager enablement, required auth method (biometric vs. PIN), and saved PIN hash.
 - **PS-004**: Store default account for new contacts, favorites column count/order, tool visibility/order, home shortcuts, default dialer consent flag, and call screening preferences via DataStore.
@@ -281,11 +281,11 @@ repository/data boundaries across feature and core Gradle modules.
 - Adaptive layouts with responsive typography scales.
 
 ### 6.2 Key Screens & States
-- **Main Tabs**: Bottom nav + pager for Favorites, Contacts, Recents, optional Extras, and Settings. All tabs have stable, tonal background shapes. One stationary header lives outside the pager: scrolling never stretches it, and changing tabs only replaces its title and controls. In Modern, the edge-attached glass frames search or actions above the centered title, and content scrolls behind both docks. Glass falls back to a solid surface without changing the layout. Modern dock taps shrink, swap and grow only the page body; direct swipes slide only that body.
+- **Main Tabs**: Bottom nav + pager for Favorites, Contacts, Recents, optional Extras, and Settings. One stationary window-level paper spans onboarding, tabs and secondary destinations in Modern. One stationary header lives outside the pager: scrolling never stretches it, and changing tabs only replaces its title and controls. In Modern, the edge-attached glass frames search or actions above the centered title, and content scrolls behind both docks. Glass falls back to a solid surface without changing the layout. Modern dock taps shrink, swap and grow only the page body; dragging horizontally does not switch tabs.
 - **Favorites Grid**: Configurable columns, reorder drag handles, widget sync indicator.
 - **Contact List & Detail**: A tap in Contacts or Favorites opens a Material identity sheet with grouped call, SMS, WhatsApp and full-card actions. A long press in Contacts still selects. Portraits and initials share a stable shape per contact.
 - **History**: Responsive, date-grouped call tiles. Tapping an entry shows the name or unsaved number and its actions in one pill, with that day’s activity beneath it. Editing a number and confirmed deletion keep their existing scope.
-- **Dialer & Call Flow**: Incoming and in-call screens, banners, ongoing notifications and phone status retain their call handling. The main keypad sheet samples the visible tab in Modern style. The shared dial pad morphs each pressed capsule into a Material silhouette and back on release or cancellation, without moving labels or hit targets. Dial input, voicemail, speed dial and in-call DTMF never wait for the animation. Call screens stay opaque.
+- **Dialer & Call Flow**: Incoming and in-call screens, banners, ongoing notifications and phone status retain their call handling. The main keypad sheet samples the visible tab in Modern style. The shared dial pad morphs each pressed capsule into a Material silhouette and back on release or cancellation, without moving labels or hit targets. Dial input, voicemail, speed dial and in-call DTMF never wait for the animation. Call screens stay opaque. In the main sheet and standalone dialer, numbers are dialed as entered, with no country selector or implicit dialing prefix. The native editor animates insertions without replacing selection, paste, or cursor handling.
 - **Notes Hub**: List with lock badges, folders, tags, note editor, checklist, recording modal, reminder sheet, recycle bin.
 - **Password Vault**: Search bar, folders, list, create/edit sheet, generator, TOTP codes, masked toggles, copy/share feedback, recycle bin.
 - **Voice Utilities**: Dictation waveform, transcripts, voice picker dropdown, clipboard/share actions.
@@ -296,7 +296,7 @@ repository/data boundaries across feature and core Gradle modules.
 - **Settings & About**: An adaptive grid of expandable categories with connected preference rows; search retains category context.
 
 ### 6.3 Navigation Structure
-- Bottom navigation for main tabs; HorizontalPager ensures smooth swipes with state retention.
+- Bottom navigation selects the primary tab. Horizontal paging is programmatic; vertical list scrolling, editing, and feature-specific gestures remain independent.
 - Secondary navigation via `NavigationViewModel` and the `SecondaryScreen` enum for settings subpages, notes, games, QR, voice, holidays, paint, passwords, expenses, Pomodoro, dialer, onboarding, about.
 - Deep link handling for app shortcuts, widget taps, tel: intents, and share actions.
 - Back handler prioritizes secondary stack dismissal before exiting app; limited mode prompts before closing.

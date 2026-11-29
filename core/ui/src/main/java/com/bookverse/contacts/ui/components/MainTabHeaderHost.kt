@@ -49,8 +49,6 @@ fun MainTabHeaderHost(route: String, defaultTitle: String, modifier: Modifier = 
 @Composable
 fun MainTabPageScaffold(
     header: MainTabHeader,
-    backgroundPatternKey: String,
-    cachePatternForCards: Boolean = false,
     pageControls: @Composable () -> Unit = {},
     snackbarHost: @Composable () -> Unit = {},
     contentWindowInsets: WindowInsets = WindowInsets(0, 0, 0, 0),
@@ -67,7 +65,6 @@ fun MainTabPageScaffold(
         }
     }
     AppScreenScaffold(
-        backgroundPatternKey = backgroundPatternKey, cachePatternForCards = cachePatternForCards,
         contentWindowInsets = contentWindowInsets, snackbarHost = snackbarHost,
         topBar = {
             if (outlet == null) MainTopBar(header)

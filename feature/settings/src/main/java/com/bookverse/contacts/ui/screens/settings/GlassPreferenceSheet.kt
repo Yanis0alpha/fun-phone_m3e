@@ -26,6 +26,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.unit.dp
 import com.bookverse.contacts.feature.settings.R
+import com.bookverse.contacts.settings.GlassEngine
 import com.bookverse.contacts.settings.GlassAppearance
 import com.bookverse.contacts.settings.GlassEffects
 import com.bookverse.contacts.ui.components.GroupRowGap
@@ -52,11 +53,24 @@ internal fun GlassPreferenceSheet(
                 }
             }
             if (mode != GlassEffects.OFF) {
+                Text(stringResource(R.string.glass_engine), style = MaterialTheme.typography.titleMedium)
+                Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(GroupRowGap)) {
+                    GlassEngine.entries.forEachIndexed { index, engine ->
+                        val name = when (engine) {
+                            GlassEngine.TEXTURE -> R.string.glass_texture
+                            GlassEngine.PLATFORM -> R.string.glass_platform
+                            GlassEngine.HAZE -> R.string.glass_haze
+                            GlassEngine.LIQUID -> R.string.glass_liquid
+                        }
+                        SettingsChoiceRow(label = stringResource(name), selected = appearance.engine == engine,
+                            shape = connectedRowShape(index, GlassEngine.entries.lastIndex),
+                            onClick = { onAppearance(appearance.copy(engine = engine)) })
+                    }
+                }
+                Text(stringResource(R.string.glass_engine_hint), style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant)
                 OpacitySlider(stringResource(R.string.glass_surface_opacity), appearance.surfacePercent) {
                     onAppearance(appearance.copy(surfacePercent = it))
-                }
-                OpacitySlider(stringResource(R.string.glass_card_opacity), appearance.cardPercent) {
-                    onAppearance(appearance.copy(cardPercent = it))
                 }
                 Row(
                     Modifier.fillMaxWidth().toggleable(appearance.blurCards, role = Role.Switch) { onAppearance(appearance.copy(blurCards = it)) }
@@ -65,6 +79,9 @@ internal fun GlassPreferenceSheet(
                     Text(stringResource(R.string.glass_card_blur), Modifier.weight(1f))
                     Switch(checked = appearance.blurCards, onCheckedChange = null)
                 }
+            }
+            OpacitySlider(stringResource(R.string.glass_card_opacity), appearance.cardPercent) {
+                onAppearance(appearance.copy(cardPercent = it))
             }
         }
     }

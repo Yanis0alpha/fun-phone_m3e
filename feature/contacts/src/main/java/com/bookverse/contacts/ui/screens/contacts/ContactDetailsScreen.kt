@@ -45,7 +45,7 @@ import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
+import com.bookverse.contacts.ui.components.PaperCard
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -314,7 +314,6 @@ fun ContactDetailsScreen(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(backgroundColor)
         ) {
             val photoBitmap = remember(contact.photoUri) {
                 contact.photoUri?.let { contactsViewModel.uriToBitmap(it) }?.asImageBitmap()
@@ -1044,7 +1043,7 @@ fun ContactDetailsScreen(
                         dismissOnClickOutside = true
                     )
                 ) {
-                    Card(
+                    PaperCard(
                         modifier = Modifier
                             .fillMaxSize()
                             .padding(16.dp),

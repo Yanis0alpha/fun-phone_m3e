@@ -1,5 +1,6 @@
 package com.bookverse.contacts.ui.screens.expenses
 
+import com.bookverse.contacts.ui.components.FramedSurface
 import com.bookverse.contacts.ui.utils.rememberHapticClick
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
@@ -33,7 +34,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.contentColorFor
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.ElevatedCard
+import com.bookverse.contacts.ui.components.ElevatedPaperCard
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -236,7 +237,7 @@ private fun CategoriesHeader(
     onCreate: () -> Unit,
 ) {
     val accentContentColor = contentColorFor(accentColor)
-    ElevatedCard(
+    ElevatedPaperCard(
         modifier = Modifier.fillMaxWidth(),
         shape = ExpenseCardShape,
         colors = CardDefaults.elevatedCardColors(
@@ -317,7 +318,7 @@ private fun CategoryCountPill(
     color: Color,
     modifier: Modifier = Modifier,
 ) {
-    Surface(
+    FramedSurface(
         modifier = modifier,
         shape = RoundedCornerShape(20.dp),
         color = color.copy(alpha = 0.1f),
@@ -359,7 +360,7 @@ private fun LinkedCategoryTransactions(
             .padding(horizontal = 16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        Surface(
+        FramedSurface(
             modifier = Modifier.fillMaxWidth(),
             shape = ExpenseCardShape,
             color = MaterialTheme.colorScheme.surface,
@@ -494,7 +495,7 @@ private fun CategoryCard(
     val colorScheme = MaterialTheme.colorScheme
     val categoryColor = category.colorHex.toColor(accentColor)
     var menuExpanded by remember { mutableStateOf(false) }
-    Surface(
+    FramedSurface(
         modifier = Modifier.fillMaxWidth(),
         shape = shape,
         color = colorScheme.surface,
@@ -670,7 +671,7 @@ private fun CategoryDialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false)
     ) {
-        ElevatedCard(
+        ElevatedPaperCard(
             modifier = Modifier
                 .fillMaxWidth(0.9f)
                 .heightIn(max = 720.dp),

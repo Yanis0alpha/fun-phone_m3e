@@ -284,7 +284,6 @@ fun Game2048Screen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .background(backgroundColor)
                 .padding(padding)
                 .blur(blurRadius),
             horizontalAlignment = Alignment.CenterHorizontally,

@@ -29,7 +29,6 @@
     <string name="filter_history">Filtrar historial</string>
     <string name="history_search_empty_title">Sin resultados en el historial</string>
     <string name="history_search_empty_description">Prueba con otro nombre o número de teléfono, o limpia la búsqueda para ver todos los registros.</string>
-    <string name="dialer_calling_code_description">Prefijo %1$s, %2$s</string>
     <string name="dialer_matched_contact_description">Contacto guardado: %1$s</string>
     <string name="dialer_keypad_title">Teclado numérico</string>
     <string name="dialer_clear_entire_number">Borrar todo el número</string>

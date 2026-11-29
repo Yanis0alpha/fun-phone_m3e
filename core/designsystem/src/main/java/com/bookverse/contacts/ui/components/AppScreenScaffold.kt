@@ -13,21 +13,17 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.ScaffoldDefaults
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.dp
-import com.bookverse.contacts.settings.GlassEffects
-import com.bookverse.contacts.ui.theme.LocalGlassEffects
 import com.bookverse.contacts.ui.theme.AppChrome
 import com.bookverse.contacts.ui.theme.LocalAppChromeStyle
 import com.bookverse.contacts.ui.theme.chromePolicy
 
 val LocalMainContentBottomPadding = staticCompositionLocalOf { 0.dp }
 
-/** Owns one backdrop per screen. Foreground controls are never part of its source. */
 @Composable
 fun AppScreenScaffold(
     modifier: Modifier = Modifier,
@@ -41,35 +37,33 @@ fun AppScreenScaffold(
     contentColor: Color = MaterialTheme.colorScheme.onBackground,
     contentWindowInsets: WindowInsets = ScaffoldDefaults.contentWindowInsets,
     contentOverlay: @Composable (PaddingValues) -> Unit = {},
-    backgroundPatternKey: String? = null,
-    cachePatternForCards: Boolean = false,
     content: @Composable (PaddingValues) -> Unit,
 ) {
-    val modern = LocalAppChromeStyle.current.chromePolicy.backdrop
-    val backdrop = if (modern && LocalBackdropAllowed.current && LocalGlassEffects.current != GlassEffects.OFF) LocalAppBackdrop.current ?: rememberAppBackdrop() else null
-    CompositionLocalProvider(LocalAppBackdrop provides backdrop) {
-        Scaffold(
-            modifier = modifier,
-            topBar = {
-                Column {
-                    topBar()
-                    topBarFooter?.let { footer ->
-                        Box(Modifier.fillMaxWidth().expressiveDockGlass(MaterialTheme.colorScheme.surfaceContainerHigh, AppChrome.headerTint)) { footer() }
+    val showPaper = hasScreenPaper() && LocalAppChromeStyle.current.chromePolicy.backdrop
+    Scaffold(
+        modifier = modifier,
+        topBar = {
+            Column {
+                topBar()
+                topBarFooter?.let { footer ->
+                    Box(Modifier.fillMaxWidth()) {
+                        Box(Modifier.matchParentSize().expressiveDockGlass(MaterialTheme.colorScheme.surfaceContainerHigh, AppChrome.headerTint))
+                        footer()
                     }
                 }
-            },
-            bottomBar = bottomBar,
-            snackbarHost = snackbarHost,
-            floatingActionButton = floatingActionButton,
-            floatingActionButtonPosition = floatingActionButtonPosition,
-            containerColor = containerColor,
-            contentColor = contentColor,
-            contentWindowInsets = contentWindowInsets,
-        ) { padding ->
-            Box(Modifier.fillMaxSize()) {
-                ScreenPaper(containerColor, backgroundPatternKey, cachePatternForCards) { content(padding) }
-                contentOverlay(padding)
             }
+        },
+        bottomBar = bottomBar,
+        snackbarHost = snackbarHost,
+        floatingActionButton = floatingActionButton,
+        floatingActionButtonPosition = floatingActionButtonPosition,
+        containerColor = if (showPaper) Color.Transparent else containerColor,
+        contentColor = contentColor,
+        contentWindowInsets = contentWindowInsets,
+    ) { padding ->
+        Box(Modifier.fillMaxSize()) {
+            Box(Modifier.fillMaxSize().appBackdropSource()) { content(padding) }
+            contentOverlay(padding)
         }
     }
 }

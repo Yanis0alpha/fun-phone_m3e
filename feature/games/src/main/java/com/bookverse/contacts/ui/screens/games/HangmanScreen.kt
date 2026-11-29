@@ -282,7 +282,6 @@ fun HangmanScreen(
         BoxWithConstraints(
             modifier = Modifier
                 .fillMaxSize()
-                .background(MaterialTheme.colorScheme.background)
                 .padding(paddingValues)
                 .blur(blurRadius),
         ) {

@@ -2,6 +2,10 @@ package com.bookverse.contacts.ui.screens.dialer
 
 import androidx.activity.ComponentActivity
 import androidx.compose.material3.MaterialTheme
+import android.animation.ValueAnimator
+import androidx.compose.runtime.CompositionLocalProvider
+import com.bookverse.contacts.settings.AnimationSpeed
+import com.bookverse.contacts.settings.AnimationSpeed.Companion.LocalAnimationSpeed
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -59,6 +63,36 @@ class DialerNumberEditorTest {
     }
 
     @Test
+    fun selectionSurvivesRecompositionAndOnlyInsertedDigitsGetAnEntrance() {
+        val initial = TextFieldValue("0213456", TextRange(7))
+        val editor = AtomicReference<DialerEditText>()
+        val observed = AtomicReference(initial)
+        val speed = mutableStateOf(AnimationSpeed.NORMAL)
+        showEditor(editor, observed, mutableStateOf(initial), speed)
+        composeRule.runOnIdle { editor.get().setSelection(2, 5) }
+        composeRule.waitUntil { observed.get().selection == TextRange(2, 5) }
+        composeRule.runOnIdle {
+            val view = editor.get()
+            assertEquals(2, view.selectionStart)
+            assertEquals(5, view.selectionEnd)
+            val buffer = requireNotNull(view.text)
+            buffer.replace(view.selectionStart, view.selectionEnd, "88")
+            if (ValueAnimator.areAnimatorsEnabled() && view.entranceMillis > 0) {
+                val span = buffer.getSpans(0, buffer.length, DialDigitEntranceSpan::class.java).single()
+                assertEquals(2, buffer.getSpanStart(span))
+                assertEquals(4, buffer.getSpanEnd(span))
+            }
+            speed.value = AnimationSpeed.OFF
+        }
+        composeRule.runOnIdle {
+            val buffer = requireNotNull(editor.get().text)
+            buffer.append("7")
+            assertEquals("0288567", observed.get().text)
+            assertEquals(0, buffer.getSpans(0, buffer.length, DialDigitEntranceSpan::class.java).size)
+        }
+    }
+
+    @Test
     fun externalNumberReplacementKeepsCaretAtEndWithoutEmittingEdits() {
         val initial = TextFieldValue("12345", TextRange(5))
         val value = mutableStateOf(initial)
@@ -83,23 +117,26 @@ class DialerNumberEditorTest {
         editor: AtomicReference<DialerEditText>,
         observed: AtomicReference<TextFieldValue>,
         valueState: MutableState<TextFieldValue> = mutableStateOf(TextFieldValue("", TextRange.Zero)),
+        speed: MutableState<AnimationSpeed> = mutableStateOf(AnimationSpeed.NORMAL),
     ) {
         testContent.show {
             var value by valueState
-            MaterialTheme {
-                DialerNumberEditor(
-                    value = value,
-                    onValueChange = {
-                        value = it
-                        observed.set(it)
-                    },
-                    registerEditText = editor::set,
-                    textColor = MaterialTheme.colorScheme.onSurface.toArgb(),
-                    textSizePx = 32f,
-                    cursorColor = Color(0xFF2196F3).toArgb(),
-                    selectionBackgroundColor =
-                        Color(0xFF2196F3).copy(alpha = 0.4f).toArgb(),
-                )
+            CompositionLocalProvider(LocalAnimationSpeed provides speed.value) {
+                MaterialTheme {
+                    DialerNumberEditor(
+                        value = value,
+                        onValueChange = {
+                            value = it
+                            observed.set(it)
+                        },
+                        registerEditText = editor::set,
+                        textColor = MaterialTheme.colorScheme.onSurface.toArgb(),
+                        textSizePx = 32f,
+                        cursorColor = Color(0xFF2196F3).toArgb(),
+                        selectionBackgroundColor =
+                            Color(0xFF2196F3).copy(alpha = 0.4f).toArgb(),
+                    )
+                }
             }
         }
     }

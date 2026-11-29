@@ -27,11 +27,11 @@ class DialerInputPolicyTest {
         )
         assertEquals(
             DialerActionResolution.Execute("+1555010099"),
-            resolveDialerAction("+1555010099", null, "+57"),
+            resolveDialerAction("+1555010099", null),
         )
         assertEquals(
             DialerActionResolution.RestoreLastDialed("+1555010099"),
-            resolveDialerAction("", "+1555010099", "+57"),
+            resolveDialerAction("", "+1555010099"),
         )
     }
 
@@ -71,45 +71,30 @@ class DialerInputPolicyTest {
     }
 
     @Test
-    fun actionRestoresLastNumberBeforeExecutingAndPrefixesOrdinaryCalls() {
+    fun actionRestoresLastNumberBeforeExecutingAndUsesTheTypedLocalNumber() {
         assertEquals(
             DialerActionResolution.RestoreLastDialed("5550100"),
-            resolveDialerAction("", "555-0100", "+57"),
+            resolveDialerAction("", "555-0100"),
         )
         assertEquals(
-            DialerActionResolution.Execute("+575550100"),
-            resolveDialerAction("555-0100", "ignored", "+57"),
+            DialerActionResolution.Execute("5550100"),
+            resolveDialerAction("555-0100", "ignored"),
         )
         assertEquals(
             DialerActionResolution.Execute("*123#"),
-            resolveDialerAction("*123#", null, "+57"),
+            resolveDialerAction("*123#", null),
         )
         assertEquals(
             DialerActionResolution.Empty,
-            resolveDialerAction("", null, "+57"),
+            resolveDialerAction("", null),
         )
     }
 
     @Test
-    fun callingCodeIsShownOnlyWhenItWillBeDialed() {
-        assertEquals("+57", dialerCallingCodePrefix("", "+57"))
-        assertEquals("+57", dialerCallingCodePrefix("310 555 0101", "+57"))
-        assertEquals(null, dialerCallingCodePrefix("+13105550101", "+57"))
-        assertEquals(null, dialerCallingCodePrefix("*123#", "+57"))
-        assertEquals(null, dialerCallingCodePrefix("#31#", "+57"))
-        assertEquals(null, dialerCallingCodePrefix("3105550101", null))
-        assertEquals(null, dialerCallingCodePrefix("3105550101", " "))
-        assertEquals("+573105550101", buildDialerTarget("310 555 0101", "+57"))
-        assertEquals("+13105550101", buildDialerTarget("+13105550101", "+57"))
-    }
-
-    @Test
-    fun shortNumbersAreDialedWithoutCallingCode() {
-        assertEquals(null, dialerCallingCodePrefix("123", "+57"))
-        assertEquals(null, dialerCallingCodePrefix("555 010", "+57"))
-        assertEquals("+57", dialerCallingCodePrefix("555 0101", "+57"))
-        assertEquals("123", buildDialerTarget("123", "+57"))
-        assertEquals("+575550101", buildDialerTarget("555 0101", "+57"))
+    fun localShortAndInternationalNumbersUseExactlyTheTypedPrefix() {
+        for (number in listOf("123", "#31#", "0555012345", "00213555012345", "+213555012345")) {
+            assertEquals(DialerActionResolution.Execute(number), resolveDialerAction(number, null))
+        }
     }
 
     @Test

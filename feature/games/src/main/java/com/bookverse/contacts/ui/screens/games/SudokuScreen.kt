@@ -21,7 +21,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
+import com.bookverse.contacts.ui.components.PaperCard
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
@@ -140,7 +140,6 @@ fun SudokuScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .background(backgroundColor)
                 .padding(paddingValues)
                 .padding(horizontal = 16.dp, vertical = 12.dp)
                 .verticalScroll(contentScrollState)
@@ -269,7 +268,7 @@ private fun SudokuBoard(
     onCellSelected: (Int, Int) -> Unit
 ) {
     val outlineColor = MaterialTheme.colorScheme.outline
-    Card(
+    PaperCard(
         modifier = Modifier
             .fillMaxWidth()
             .aspectRatio(1f),

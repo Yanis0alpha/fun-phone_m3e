@@ -307,11 +307,24 @@ Local evidence is under `app/build/reports/modern-redesign/` (ignored build outp
 `final-instrumented.txt`, `matrix-*.txt`, Gradle logs, and `final-shared-*-framestats.txt` with parsed
 metrics. The walkthrough records the final benchmark candidate using synthetic data only.
 
-**Current header contract:** The pull-to-expand behavior measured in the November 8 iterations below
-is historical. `ModernPagerTest` checks one stationary header through a pull, a dock tap and a partial
-swipe; `ModernChromeTest` checks pinned controls. `ExpressiveGlassSurfacesTest` compares blurred and
-sharp card backgrounds, foreground edges, gaps and the solid fallback. These cases belong to the
-adaptive matrix; earlier device measurements are not evidence for the new rendering path.
+**Current shared-paper contract:** The November 8 pull-to-expand and swipe-to-navigate results
+below are historical. The current adaptive matrix includes stationary paper/header, tap-only
+navigation, vertical scrolling and search editing (`ModernPagerTest`/`ModernChromeTest`),
+foreground sharpness and stationary gaps for the four renderers (`ExpressiveGlassSurfacesTest`),
+wallpaper/manual palette switching, native dialer edits, and independently persisted glass controls.
+`BackdropLifecycleTest` distinguishes the window’s decorative source from an authenticated page’s
+content source; stopping the owner drops the layers. Earlier measurements do **not** validate this path.
+
+Before release, exercise these paths with synthetic data on Android 10–11 (no live blur), 12
+(platform fallback), and 13+ (shader and Haze), including power saver, light/dark, large text,
+rotation, RTL and zero animation scale:
+
+| Path | What must remain true |
+| --- | --- |
+| Setup → tabs → details, profile/create/edit, reorder, tags, duplicates, contact bin, device status and About | No jump or zoom of the background motifs. Stationary main header and independent list positions; primary navigation changes by activation, not by a swipe. |
+| Notes/vault folders, editors and bins; expense overview, budgets, add, categories, fixed, yearly and search | Opening inner panes, back, filtering or selecting a row must not expose a second paper. Lock or hide the window mid-transition; retain no protected content source. |
+| Tools, QR generator/history/preview, holidays, timer, calendar, voice, paint/collage, games directory and boards | Only framed surfaces receive optical treatment. Camera, QR quiet zone, drawings, photos, tiles and sensitive forms remain legible. Month/photo browsing, reordering and direct manipulation still work. |
+| Standalone/sheet dialer, incoming and ongoing calls | No added country prefix; test local, `+`, `00`, short and service numbers via a fake call handler. Check selection/replace/paste and reduced motion. Do not place live emergency calls. No Telecom content as a blur source. |
 
 ## Compact headers and glass dock iteration — 2026-11-08
 

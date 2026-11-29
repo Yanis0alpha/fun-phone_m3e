@@ -37,7 +37,7 @@ import androidx.compose.material.icons.filled.Save
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
+import com.bookverse.contacts.ui.components.PaperCard
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -154,7 +154,6 @@ fun QRGeneratorScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .background(backgroundColor)
                 .padding(paddingValues)
                 .padding(16.dp)
                 .verticalScroll(rememberScrollState()),
@@ -297,7 +296,7 @@ fun QRGeneratorScreen(
 
             Spacer(modifier = Modifier.height(16.dp))
 
-            Card(
+            PaperCard(
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(horizontal = 4.dp)
@@ -461,7 +460,7 @@ private fun LinkPreviewCard(
     textColor: Color,
     onOpenLink: (String) -> Unit
 ) {
-    Card(
+    PaperCard(
         modifier = Modifier
             .fillMaxWidth()
             .padding(bottom = 8.dp),

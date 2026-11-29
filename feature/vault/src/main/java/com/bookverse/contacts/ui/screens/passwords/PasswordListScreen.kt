@@ -23,8 +23,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.pager.HorizontalPager
-import androidx.compose.foundation.pager.rememberPagerState
+import com.bookverse.contacts.ui.components.ExpressivePane
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -47,7 +46,7 @@ import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material.icons.filled.VpnKey
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.ElevatedCard
+import com.bookverse.contacts.ui.components.ElevatedPaperCard
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -186,46 +185,18 @@ fun PasswordListScreen(
             folderOrder.indexOf(folder.id).takeIf { it >= 0 } ?: Int.MAX_VALUE
         }
     }
-    val folderPageIds = remember(orderedFolders) {
-        orderedFolders.map { it.id } + PASSWORD_FOLDER_FILTER_ALL
-    }
-    val initialPage = folderPageIds.indexOf(selectedFolderId).takeIf { it >= 0 }
-        ?: folderPageIds.lastIndex
-    val pagerState = rememberPagerState(initialPage = initialPage) { folderPageIds.size }
-    val focusedFolderId by remember(folderPageIds) {
-        derivedStateOf {
-            val page = (pagerState.currentPage + pagerState.currentPageOffsetFraction + 0.5f)
-                .toInt()
-                .coerceIn(folderPageIds.indices)
-            folderPageIds[page]
-        }
-    }
     val folderListStates = remember { mutableMapOf<Long, LazyListState>() }
     val scrollRegistry = com.bookverse.contacts.ui.components.LocalAppBarStateRegistry.current
     val scrollRoute = com.bookverse.contacts.ui.components.LocalAppBarRoute.current
     val listState = remember(selectedFolderId) {
         folderListStates.getOrPut(selectedFolderId) { scrollRegistry?.listFor("$scrollRoute/folder/$selectedFolderId") ?: LazyListState() }
     }
-    var pagerReady by remember { mutableStateOf(false) }
     LaunchedEffect(selectedFolderId) {
         passwordsViewModel.setLastOpenedFolder(selectedFolderId)
     }
     LaunchedEffect(folders, selectedFolderId) {
         if (selectedFolderId != PASSWORD_FOLDER_FILTER_ALL && folders.none { it.id == selectedFolderId }) {
             selectedFolderId = PASSWORD_FOLDER_FILTER_ALL
-        }
-    }
-    LaunchedEffect(folderPageIds, selectedFolderId) {
-        val target = folderPageIds.indexOf(selectedFolderId).takeIf { it >= 0 }
-            ?: folderPageIds.lastIndex
-        pagerReady = false
-        if (pagerState.currentPage != target) pagerState.animateScrollToPage(target)
-        pagerReady = true
-    }
-    LaunchedEffect(pagerState.currentPage, pagerState.isScrollInProgress, folderPageIds, pagerReady) {
-        if (!pagerReady || pagerState.isScrollInProgress) return@LaunchedEffect
-        folderPageIds.getOrNull(pagerState.currentPage)?.let { folderId ->
-            if (folderId != selectedFolderId) selectedFolderId = folderId
         }
     }
     val blurRadius = floatingOptionsBlur(floatingOptionsState)
@@ -304,7 +275,7 @@ fun PasswordListScreen(
                 if (folders.isNotEmpty()) {
                     FolderFilterRow(
                         folders = orderedFolders.map { it.toUiModel() },
-                        selectedFolderId = focusedFolderId,
+                        selectedFolderId = selectedFolderId,
                         unfiledId = PASSWORD_FOLDER_FILTER_ALL,
                         unfiledLabel = stringResource(R.string.password_folders_filter_all),
                         onFolderSelected = { selectedFolderId = it },
@@ -362,12 +333,7 @@ fun PasswordListScreen(
                     .padding(if (modern) pv.withoutTop() else pv)
                     .blur(blurRadius)
             ) {
-                if (!loadFailed) HorizontalPager(
-                    state = pagerState,
-                    modifier = Modifier.fillMaxSize(),
-                    userScrollEnabled = folders.isNotEmpty(),
-                ) { page ->
-                    val pageFolderId = folderPageIds[page]
+                if (!loadFailed) ExpressivePane(selectedFolderId, Modifier.fillMaxSize()) { pageFolderId ->
                     val pageCredentials = remember(credentials, pageFolderId) {
                         credentials.filter { credential ->
                             if (pageFolderId == PASSWORD_FOLDER_FILTER_ALL) credential.folderId == null
@@ -398,7 +364,7 @@ fun PasswordListScreen(
                         )
                         else -> LazyColumn(
                             state = pageListState,
-                            modifier = Modifier.fillMaxSize().background(backgroundColor),
+                            modifier = Modifier.fillMaxSize(),
                             verticalArrangement = Arrangement.spacedBy(8.dp),
                             contentPadding = PaddingValues(start = 16.dp, end = 16.dp, top = contentTopPadding),
                         ) {
@@ -626,7 +592,7 @@ private fun PasswordCard(
     val formattedUpdatedTime = remember(credential.updatedAt) {
         timeFormatter.format(Date(credential.updatedAt))
     }
-    ElevatedCard(
+    ElevatedPaperCard(
         modifier = Modifier
             .fillMaxWidth()
             .combinedClickable(

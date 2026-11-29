@@ -23,7 +23,7 @@ import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.Folder
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
+import com.bookverse.contacts.ui.components.PaperCard
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -144,7 +144,7 @@ fun FolderCard(
     isDragging: Boolean = false,
 ) {
     val folderColor = parseFolderColor(folder.colorHex, accentColor)
-    Card(
+    PaperCard(
         modifier = modifier
             .fillMaxWidth()
             .graphicsLayer { alpha = if (isDragging) 0.95f else 1f },

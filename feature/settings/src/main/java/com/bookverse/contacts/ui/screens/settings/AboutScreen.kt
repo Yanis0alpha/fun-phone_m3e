@@ -1,5 +1,11 @@
 package com.bookverse.contacts.ui.screens.settings
 
+import com.bookverse.contacts.ui.components.CookiePlate
+import com.bookverse.contacts.ui.theme.ExpressiveMotion
+import com.bookverse.contacts.ui.theme.expressiveDuration
+import com.bookverse.contacts.ui.components.foregroundEntrance
+import com.bookverse.contacts.ui.components.expressiveShape
+import com.bookverse.contacts.ui.components.FramedSurface
 import android.content.Intent
 import androidx.activity.compose.BackHandler
 import androidx.annotation.DrawableRes
@@ -155,6 +161,7 @@ fun AboutScreen(
     var lastTapTime by remember { mutableLongStateOf(0L) }
     var confettiKey by remember { mutableIntStateOf(0) }
     val scaleAnimation = remember { Animatable(1f) }
+    val press = expressiveDuration(ExpressiveMotion.Press)
 
     val version = remember(context) {
         try {
@@ -223,13 +230,13 @@ fun AboutScreen(
         tapCount = if (now - lastTapTime > 1000) 1 else tapCount + 1
         lastTapTime = now
 
-        scope.launch {
-            scaleAnimation.animateTo(0.94f, tween(100))
-            scaleAnimation.animateTo(1f, tween(100))
+        if (press > 0) scope.launch {
+            scaleAnimation.animateTo(0.94f, tween(press / 2))
+            scaleAnimation.animateTo(1f, tween(press / 2))
         }
 
         if (tapCount >= 5) {
-            confettiKey++
+            if (press > 0) confettiKey++
             tapCount = 0
             scope.launch {
                 snackbar.show(
@@ -315,8 +322,7 @@ fun AboutScreen(
     ) { padding ->
         Box(
             modifier = Modifier
-                .fillMaxSize()
-                .background(colorScheme.background),
+                .fillMaxSize(),
         ) {
             LazyColumn(
                 modifier = Modifier
@@ -507,9 +513,9 @@ private fun AboutHero(
 ) {
     val colorScheme = MaterialTheme.colorScheme
 
-    Surface(
+    FramedSurface(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(32.dp),
+        shape = MaterialTheme.shapes.extraLarge,
         color = colorScheme.surface,
         border = BorderStroke(1.dp, colorScheme.outlineVariant.copy(alpha = 0.6f)),
     ) {
@@ -531,8 +537,8 @@ private fun AboutHero(
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 Surface(
-                    modifier = Modifier.size(104.dp),
-                    shape = RoundedCornerShape(30.dp),
+                    modifier = Modifier.size(104.dp).foregroundEntrance("about-icon"),
+                    shape = CookiePlate,
                     shadowElevation = 10.dp,
                     color = Color.White,
                 ) {
@@ -631,7 +637,7 @@ private fun AboutSection(
 
 @Composable
 private fun AboutCard(content: @Composable () -> Unit) {
-    Surface(
+    FramedSurface(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(24.dp),
         color = MaterialTheme.colorScheme.surface,
@@ -674,7 +680,7 @@ private fun AboutLinkRow(item: AboutLinkItem) {
         Box(
             modifier = Modifier
                 .size(40.dp)
-                .background(colorScheme.onSurface.copy(alpha = 0.08f), RoundedCornerShape(12.dp)),
+                .background(colorScheme.secondaryContainer, expressiveShape(item.icon.name)),
             contentAlignment = Alignment.Center,
         ) {
             Icon(

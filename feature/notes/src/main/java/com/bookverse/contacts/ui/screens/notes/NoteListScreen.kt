@@ -24,8 +24,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.pager.HorizontalPager
-import androidx.compose.foundation.pager.rememberPagerState
+import com.bookverse.contacts.ui.components.ExpressivePane
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.NoteAdd
 import androidx.compose.material.icons.filled.Backup
@@ -479,55 +478,11 @@ fun NoteListScreen(
             if (idx == -1) Int.MAX_VALUE else idx
         }
     }
-    val folderPageIds = remember(orderedFolders) {
-        orderedFolders.map { it.id } + NOTE_FOLDER_FILTER_ALL
-    }
-    val initialFolderPage = folderPageIds.indexOf(selectedFolderId).let { index ->
-        if (index >= 0) index else folderPageIds.lastIndex
-    }
-    val folderPagerState = rememberPagerState(initialPage = initialFolderPage) {
-        folderPageIds.size
-    }
-    val focusedFolderId by remember(folderPageIds) {
-        derivedStateOf {
-            val indicatorProgress =
-                folderPagerState.currentPage + folderPagerState.currentPageOffsetFraction
-            val focusedPage = (indicatorProgress + 0.5f)
-                .toInt()
-                .coerceIn(folderPageIds.indices)
-            folderPageIds[focusedPage]
-        }
-    }
     val folderListStates = remember { mutableMapOf<Long, LazyListState>() }
     val scrollRegistry = com.bookverse.contacts.ui.components.LocalAppBarStateRegistry.current
     val scrollRoute = com.bookverse.contacts.ui.components.LocalAppBarRoute.current
     val listState = remember(selectedFolderId) {
         folderListStates.getOrPut(selectedFolderId) { scrollRegistry?.listFor("$scrollRoute/folder/$selectedFolderId") ?: LazyListState() }
-    }
-    var pagerReady by remember { mutableStateOf(false) }
-    LaunchedEffect(folderPageIds, selectedFolderId) {
-        val targetPage = folderPageIds.indexOf(selectedFolderId).let { index ->
-            if (index >= 0) index else folderPageIds.lastIndex
-        }
-        pagerReady = false
-        if (folderPagerState.currentPage != targetPage) {
-            folderPagerState.animateScrollToPage(targetPage)
-        }
-        pagerReady = true
-    }
-    LaunchedEffect(
-        folderPagerState.currentPage,
-        folderPagerState.isScrollInProgress,
-        folderPageIds,
-        pagerReady
-    ) {
-        if (!pagerReady || folderPagerState.isScrollInProgress) return@LaunchedEffect
-        folderPageIds.getOrNull(folderPagerState.currentPage)?.let { folderId ->
-            if (folderId != selectedFolderId) {
-                selectedFolderId = folderId
-                notesViewModel.setLastOpenedFolder(folderId)
-            }
-        }
     }
     val shouldShowFab = !searchActive
     val hideOnScroll by remember(listState) {
@@ -642,7 +597,7 @@ fun NoteListScreen(
                 } else if (noteFolders.isNotEmpty()) {
                     NoteFolderFilterRow(
                         folders = orderedFolders,
-                        selectedFolderId = focusedFolderId,
+                        selectedFolderId = selectedFolderId,
                         onFolderSelected = {
                             selectedFolderId = it
                             notesViewModel.setLastOpenedFolder(it)
@@ -700,7 +655,6 @@ fun NoteListScreen(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(backgroundColor)
                 .padding(if (modern) padding.withoutTop() else padding)
         ) {
             Column(
@@ -708,12 +662,7 @@ fun NoteListScreen(
                     .fillMaxSize()
                     .blur(blurRadius)
             ) {
-                HorizontalPager(
-                    state = folderPagerState,
-                    modifier = Modifier.fillMaxSize(),
-                    userScrollEnabled = noteFolders.isNotEmpty() && !globalSearchActive,
-                ) { page ->
-                    val pageFolderId = folderPageIds[page]
+                ExpressivePane(selectedFolderId, Modifier.fillMaxSize()) { pageFolderId ->
                     val filtered = remember(
                         notes,
                         globalSearchActive,

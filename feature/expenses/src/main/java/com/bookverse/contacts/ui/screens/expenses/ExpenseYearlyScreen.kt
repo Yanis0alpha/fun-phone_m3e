@@ -8,7 +8,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.ElevatedCard
+import com.bookverse.contacts.ui.components.ElevatedPaperCard
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -100,7 +100,7 @@ private fun YearlyMonthsCard(
     currency: ExpenseCurrency,
     locale: Locale,
 ) {
-    ElevatedCard(
+    ElevatedPaperCard(
         modifier = Modifier.fillMaxWidth(),
         shape = ExpenseCardShape,
         colors = CardDefaults.elevatedCardColors(

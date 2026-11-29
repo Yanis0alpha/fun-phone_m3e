@@ -3,9 +3,7 @@ package com.bookverse.contacts.ui.screens.games
 import androidx.activity.compose.BackHandler
 import androidx.annotation.DrawableRes
 import androidx.annotation.StringRes
-import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.LocalIndication
 import androidx.compose.foundation.background
@@ -49,6 +47,10 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import com.bookverse.contacts.ui.components.ExpressiveModalSheet
+import com.bookverse.contacts.ui.components.FramedSurface
+import com.bookverse.contacts.ui.theme.expressiveDuration
+import com.bookverse.contacts.ui.theme.ExpressiveMotion
+import com.bookverse.contacts.ui.theme.expressiveSpring
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.VerticalDivider
@@ -557,7 +559,7 @@ private fun ArcadeScoreboard(
 ) {
     val shape = RoundedCornerShape(AppChrome.groupCorner)
     val hasData = stats.totalSessionsStarted > 0
-    Surface(
+    FramedSurface(
         modifier = Modifier
             .fillMaxWidth()
             .clip(shape)
@@ -857,17 +859,14 @@ private fun CabinetFrame(
     val shape = RoundedCornerShape(AppChrome.groupCorner)
     val interactionSource = remember { MutableInteractionSource() }
     val isPressed by interactionSource.collectIsPressedAsState()
+    val duration = expressiveDuration(ExpressiveMotion.Press)
     val scale by animateFloatAsState(
-        targetValue = if (isPressed) 0.97f else 1f,
-        animationSpec = spring(
-            dampingRatio = Spring.DampingRatioMediumBouncy,
-            stiffness = Spring.StiffnessMedium
-        ),
-        label = "cabinet_scale"
+        targetValue = if (isPressed && duration > 0) 0.97f else 1f,
+        animationSpec = expressiveSpring(duration, ExpressiveMotion.Press),
+        label = "cabinet_scale",
     )
-    Surface(
+    FramedSurface(
         modifier = modifier
-            .scale(scale)
             .clip(shape)
             .clickable(
                 interactionSource = interactionSource,
@@ -879,7 +878,7 @@ private fun CabinetFrame(
         shape = shape,
         color = MaterialTheme.colorScheme.surface,
     ) {
-        Column { content() }
+        Column(Modifier.scale(scale)) { content() }
     }
 }
 
@@ -1018,7 +1017,7 @@ private fun DashboardStatCard(
     value: String,
     valueStyle: TextStyle,
 ) {
-    Surface(
+    FramedSurface(
         modifier = modifier
             .heightIn(min = 88.dp)
             .semantics(mergeDescendants = true) {},

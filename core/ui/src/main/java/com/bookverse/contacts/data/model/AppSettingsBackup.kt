@@ -33,6 +33,12 @@ data class AppSettingsBackup(
     val favoritesCardShape: String = "SQUARE",
     val darkModeStyle: String = "AMOLED",
     val customAccentColor: String? = null,
+    val wallpaperColors: Boolean = false,
+    val glassEngine: String? = null,
+    val glassEffects: String? = null,
+    val glassSurfacePercent: Int? = null,
+    val glassCardPercent: Int? = null,
+    val glassCardBlur: Boolean? = null,
     val backupVersion: Int = 4,
     val backupDate: Long = System.currentTimeMillis()
 ) {

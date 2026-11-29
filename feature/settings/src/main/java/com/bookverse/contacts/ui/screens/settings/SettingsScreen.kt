@@ -154,6 +154,7 @@ fun SettingsScreen(
     val callAnswerStyle by appSettingsViewModel.callAnswerStyle.collectAsStateWithLifecycle()
     val fontScale by appSettingsViewModel.fontScale.collectAsStateWithLifecycle()
     val listDensity by appSettingsViewModel.listDensity.collectAsStateWithLifecycle()
+    val wallpaperColors by appSettingsViewModel.wallpaperColors.collectAsStateWithLifecycle()
     val glassAppearance by appSettingsViewModel.glassAppearance.collectAsStateWithLifecycle()
     val glassEffects by appSettingsViewModel.glassEffects.collectAsStateWithLifecycle()
     val dtmfTonesEnabled by appSettingsViewModel.dtmfTonesEnabled.collectAsStateWithLifecycle()
@@ -494,6 +495,7 @@ fun SettingsScreen(
             hasContactsPermission = hasContactsPermission,
             themeValue = themeValue,
             accentStyleValue = stringResource(accentStyleLabelRes(accentBarStyle)),
+            wallpaperColors = wallpaperColors,
             accentColorValue = settingsColorName(selectedColorKey),
             fontValue = settingsFontDisplayName(fontType),
             fontScaleValue = stringResource(R.string.font_scale_value, fontScalePercent(fontScale)),
@@ -528,6 +530,7 @@ fun SettingsScreen(
         actions = SettingsSectionsActions(
             onTheme = { activePreferenceSheet = SettingsPreferenceSheet.THEME },
             onAccentStyle = { activePreferenceSheet = SettingsPreferenceSheet.ACCENT_STYLE },
+            onWallpaperColors = { appSettingsViewModel.setWallpaperColors(context, it) },
             onAccentColor = { activePreferenceSheet = SettingsPreferenceSheet.COLOR },
             onFont = { activePreferenceSheet = SettingsPreferenceSheet.FONT },
             onFontScale = { activePreferenceSheet = SettingsPreferenceSheet.FONT_SCALE },
@@ -648,8 +651,6 @@ fun SettingsScreen(
     BackHandler(enabled = isCurrentPage && searchActive, onBack = ::closeSearch)
 
     MainTabPageScaffold(
-        backgroundPatternKey = "settings",
-        cachePatternForCards = true,
         snackbarHost = { AppSnackbarHost(snackbar.hostState) },
         contentWindowInsets = WindowInsets.navigationBars,
         header = MainTabHeader(

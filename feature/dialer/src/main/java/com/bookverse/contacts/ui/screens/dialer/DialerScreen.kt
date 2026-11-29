@@ -22,7 +22,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -45,7 +44,6 @@ import com.bookverse.contacts.data.model.RecentType
 import com.bookverse.contacts.settings.Countries
 import com.bookverse.contacts.settings.Country
 import com.bookverse.contacts.ui.components.AppSnackbarHost
-import com.bookverse.contacts.ui.components.CountrySelectDialog
 import com.bookverse.contacts.ui.components.SecondaryTopBar
 import com.bookverse.contacts.ui.components.SnackbarType
 import com.bookverse.contacts.ui.components.rememberAppSnackbarState
@@ -74,17 +72,9 @@ fun DialerScreen(
 ) {
     val context = LocalContext.current
     val resources = LocalResources.current
-    var selectedCountryIso by rememberSaveable {
-        mutableStateOf(Countries.getDefaultCountry(context)?.countryCode)
-    }
     val configuration = LocalConfiguration.current
-    val selectedCountry = remember(selectedCountryIso, configuration) {
-        selectedCountryIso?.let { iso ->
-            Countries.getCountryList(context).firstOrNull { it.countryCode == iso }
-        }
-    }
     val countryCallingCodeDigits = remember(configuration) {
-         Countries.getCountryList(context).mapNotNull { country ->
+        Countries.getCountryList(context).mapNotNull { country ->
             country.code.filter(Char::isDigit).takeIf { it.isNotBlank() }
         }
     }
@@ -103,7 +93,6 @@ fun DialerScreen(
     val speedDialContacts by appSettingsViewModel.speedDialContacts.collectAsStateWithLifecycle()
 
     val coroutineScope = rememberCoroutineScope()
-    var showCountryModal by remember { mutableStateOf(false) }
     val snackbar = rememberAppSnackbarState()
     var phoneFieldValue by remember {
         mutableStateOf(
@@ -156,11 +145,7 @@ fun DialerScreen(
         return sanitizeDialerText(value)
     }
 
-    fun buildFullNumber(rawNumber: String): String {
-        return buildDialerTarget(rawNumber, selectedCountry?.code)
-    }
-
-    val fullNumber = buildFullNumber(dialedNumber)
+    val fullNumber = sanitizeDialerText(dialedNumber)
     val countryCallingCodeSet = remember(countryCallingCodeDigits) { countryCallingCodeDigits.toSet() }
     val results = if (inSheet) DialerLookupResults.Empty else rememberStandaloneDialerResults(
         directory = directory,
@@ -169,15 +154,7 @@ fun DialerScreen(
         countryCodes = countryCallingCodeSet,
     )
     val chipContactName = results.chipContactName
-    val numberContext = remember(selectedCountry, chipContactName) {
-        val country = selectedCountry
-        DialerNumberContext(
-            callingCode = country?.code?.takeIf { it.isNotBlank() },
-            countryFlag = country?.flag,
-            countryName = country?.name,
-            contactName = chipContactName,
-        )
-    }
+    val numberContext = DialerNumberContext(contactName = chipContactName)
 
     fun persistLastDialedNumber(number: String) {
         val sanitized = sanitizeDialerInput(number)
@@ -337,7 +314,6 @@ fun DialerScreen(
             val resolution = resolveDialerAction(
                 currentNumber = dialedNumber,
                 lastDialedNumber = lastDialedNumber,
-                countryCode = selectedCountry?.code,
             )
         ) {
             DialerActionResolution.Empty -> snackbar.show(
@@ -402,15 +378,15 @@ fun DialerScreen(
                     )
                 }
             }
-            else -> onAddContactClick(dialedNumber, selectedCountry)
+            else -> onAddContactClick(dialedNumber, null)
         }
     }
 
     val isModern = !inSheet && accentBarStyle == AccentBarStyle.MODERN
     var keypadSheetHeight by remember { mutableStateOf(0.dp) }
     val onDialerValueChange: (TextFieldValue) -> Unit = { updatedValue ->
+        if (updatedValue.text != phoneFieldValue.text) onPhoneNumberChange(updatedValue.text)
         phoneFieldValue = updatedValue
-        onPhoneNumberChange(updatedValue.text)
     }
     val onContactCall: (String) -> Unit = { number ->
         directory.recordCallUsage(number)
@@ -463,7 +439,6 @@ fun DialerScreen(
                     phoneFieldValue = phoneFieldValue,
                     dialedNumber = dialedNumber,
                     numberContext = numberContext,
-                    onCountryClick = { showCountryModal = true },
                     onMatchedContactClick = onMatchedContactClick,
                     onValueChange = onDialerValueChange,
                     registerEditText = { dialerEditTextRef.value = it },
@@ -502,7 +477,6 @@ fun DialerScreen(
                 inSheet = inSheet,
                 modifier = Modifier
                     .fillMaxSize()
-                    .then(if (inSheet) Modifier else Modifier.background(backgroundColor))
                     .padding(paddingValues),
                 accentColor = accentColor,
                 textColor = textColor,
@@ -514,7 +488,6 @@ fun DialerScreen(
                 phoneFieldValue = phoneFieldValue,
                 dialedNumber = dialedNumber,
                 numberContext = numberContext,
-                onCountryClick = { showCountryModal = true },
                 onMatchedContactClick = onMatchedContactClick,
                 suggestionEntries = results.suggestions,
                 filteredContacts = results.filteredContacts,
@@ -535,16 +508,6 @@ fun DialerScreen(
         }
     }
 
-    if (showCountryModal) {
-        CountrySelectDialog(
-            onDismiss = { showCountryModal = false },
-            onCountrySelected = { country ->
-                selectedCountryIso = country?.countryCode
-            },
-            selectedCountry = selectedCountry,
-            showCountryCode = true,
-        )
-    }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)

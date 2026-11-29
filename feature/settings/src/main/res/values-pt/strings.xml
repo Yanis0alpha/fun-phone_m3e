@@ -209,6 +209,14 @@
     <string name="glass_effects_description">Desfoque e tonalidade das superfícies modernas. O modo automático adapta-se ao dispositivo.</string>
     <string name="glass_surface_opacity">Opacidade das superfícies</string>
     <string name="glass_card_opacity">Opacidade dos cartões</string>
+    <string name="wallpaper_colors">Cores do papel de parede</string>
+    <string name="wallpaper_colors_hint">Usar a paleta Material You do papel de parede do Android.</string>
+    <string name="glass_engine">Motor de desfoque</string>
+    <string name="glass_texture">Textura</string>
+    <string name="glass_platform">Desfoque do Android</string>
+    <string name="glass_haze">Desfoque Haze</string>
+    <string name="glass_liquid">Liquid Glass · refração</string>
+    <string name="glass_engine_hint">O desfoque em tempo real requer o Android 12. A textura e a refração requerem o Android 13. Quando necessário, é usado um efeito mais leve.</string>
     <string name="glass_card_blur">Desfocar o fundo dos cartões</string>
     <string name="glass_effects_auto">Automático</string>
     <string name="glass_effects_on">Ativados</string>

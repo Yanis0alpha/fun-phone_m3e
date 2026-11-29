@@ -240,6 +240,14 @@
     <string name="glass_effects_description">Blur and tint on Modern surfaces. Automatic adapts to your device.</string>
     <string name="glass_surface_opacity">Surface opacity</string>
     <string name="glass_card_opacity">Card opacity</string>
+    <string name="wallpaper_colors">Wallpaper colors</string>
+    <string name="wallpaper_colors_hint">Use the Material You palette from your Android wallpaper.</string>
+    <string name="glass_engine">Blur engine</string>
+    <string name="glass_texture">Texture</string>
+    <string name="glass_platform">Android blur</string>
+    <string name="glass_haze">Haze</string>
+    <string name="glass_liquid">Liquid Glass</string>
+    <string name="glass_engine_hint">Live blur needs Android 12. Texture and refraction need Android 13; a lighter effect is used when unavailable.</string>
     <string name="glass_card_blur">Blur behind cards</string>
     <string name="glass_effects_auto">Automatic</string>
     <string name="glass_effects_on">On</string>

@@ -38,6 +38,9 @@ import androidx.compose.material.icons.outlined.Whatsapp
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import com.bookverse.contacts.ui.components.FramedSurface
+import com.bookverse.contacts.ui.components.PaperCard
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.contentColorFor
@@ -100,7 +103,6 @@ internal fun DialerScreenLayout(
     loadContactPhoto: suspend (Uri) -> Bitmap?,
     inSheet: Boolean = false,
     numberContext: DialerNumberContext = DialerNumberContext(),
-    onCountryClick: (() -> Unit)? = null,
     onMatchedContactClick: (() -> Unit)? = null,
 ) {
     BoxWithConstraints(
@@ -165,7 +167,6 @@ internal fun DialerScreenLayout(
                 phoneFieldValue = phoneFieldValue,
                 dialedNumber = dialedNumber,
                 numberContext = if (inSheet) numberContext.copy(contactName = null) else numberContext,
-                onCountryClick = onCountryClick,
                 onMatchedContactClick = onMatchedContactClick,
                 onValueChange = onValueChange,
                 registerEditText = registerEditText,
@@ -305,7 +306,6 @@ private fun DialerControlPanel(
     phoneFieldValue: TextFieldValue,
     dialedNumber: String,
     numberContext: DialerNumberContext,
-    onCountryClick: (() -> Unit)?,
     onMatchedContactClick: (() -> Unit)?,
     onValueChange: (TextFieldValue) -> Unit,
     registerEditText: (DialerEditText) -> Unit,
@@ -354,11 +354,10 @@ private fun DialerControlPanel(
                 },
             ),
         ) {
-            if (!numberContext.isEmpty || onCountryClick != null) {
+            if (!numberContext.isEmpty) {
                 DialerNumberContextRow(
                     context = numberContext,
                     modifier = Modifier.fillMaxWidth(),
-                    onCountryClick = onCountryClick,
                     onContactClick = onMatchedContactClick,
                 )
             }
@@ -587,14 +586,14 @@ private fun DialerAddContactCard(
     modern: Boolean,
     onClick: () -> Unit,
 ) {
-    Surface(
+    PaperCard(
         onClick = onClick,
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = 76.dp)
             .semantics { role = Role.Button },
         shape = RoundedCornerShape(if (modern) AppChrome.groupCorner else 22.dp),
-        color = MaterialTheme.colorScheme.surface,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         border = if (modern) null else BorderStroke(1.dp, accentColor.copy(alpha = 0.24f)),
     ) {
         Row(
@@ -661,7 +660,7 @@ private fun DialerGroupedSurfaceItem(
         bottomEnd = if (isLast) outerCorner else innerCorner,
     )
 
-    Surface(
+    FramedSurface(
         modifier = Modifier.fillMaxWidth(),
         shape = shape,
         color = MaterialTheme.colorScheme.surface,

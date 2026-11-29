@@ -145,11 +145,8 @@ class DialerScreenLayoutTest {
     }
 
     @Test
-    fun numberContextShowsCallingCodeAndContactInMinimalAndRetro() {
+    fun numberContextShowsOnlyTheContactInMinimalAndRetro() {
         val context = DialerNumberContext(
-            callingCode = "+57",
-            countryFlag = "\uD83C\uDDE8\uD83C\uDDF4",
-            countryName = "Colombia",
             contactName = "Maria Fernanda",
         )
         val deleteLabel = composeRule.activity.getString(CoreUiR.string.delete)
@@ -157,7 +154,7 @@ class DialerScreenLayoutTest {
         listOf(AccentBarStyle.MINIMAL, AccentBarStyle.RETRO).forEach { style ->
             showLayout(dialedNumber = "3105550101", numberContext = context, accentBarStyle = style)
 
-            composeRule.onNodeWithTag(DIALER_CALLING_CODE_TAG).assertIsDisplayed()
+            composeRule.onNodeWithContentDescription(composeRule.activity.getString(CoreUiR.string.country_selector)).assertDoesNotExist()
             composeRule.onNodeWithTag(DIALER_MATCHED_CONTACT_TAG).assertIsDisplayed()
             val contextRow = composeRule.onNodeWithTag(DIALER_NUMBER_CONTEXT_TAG)
                 .fetchSemanticsNode().boundsInRoot
@@ -179,7 +176,7 @@ class DialerScreenLayoutTest {
             dialedNumber = "3105550101",
             numberContext = DialerNumberContext(contactName = "Maria Fernanda"),
         )
-        composeRule.onNodeWithTag(DIALER_CALLING_CODE_TAG).assertDoesNotExist()
+        composeRule.onNodeWithContentDescription(composeRule.activity.getString(CoreUiR.string.country_selector)).assertDoesNotExist()
         composeRule.onNodeWithTag(DIALER_MATCHED_CONTACT_TAG).assertIsDisplayed()
         val contextCall = composeRule.onNodeWithText(callLabel).fetchSemanticsNode().boundsInRoot
 
@@ -227,14 +224,14 @@ class DialerScreenLayoutTest {
             inSheet = true,
             dialedNumber = "5550100",
             filteredContacts = listOf(DialerContactSearchIndex(contact, listOf("5550100"), "5550100")),
-            numberContext = DialerNumberContext(callingCode = "+1", contactName = contact.name),
+            numberContext = DialerNumberContext(contactName = contact.name),
             onCall = { events += "call" },
             onWhatsApp = { events += "whatsapp" },
             onDelete = { events += "delete" },
             onLongDelete = { events += "clear-all" },
             onAddContact = { events += "add" },
         )
-        composeRule.onNodeWithTag(DIALER_CALLING_CODE_TAG).assertIsDisplayed()
+        composeRule.onNodeWithContentDescription(composeRule.activity.getString(CoreUiR.string.country_selector)).assertDoesNotExist()
         composeRule.onNodeWithTag(DIALER_MATCHED_CONTACT_TAG).assertDoesNotExist()
         action(R.string.dialer_contacts_title).assertDoesNotExist()
         composeRule.onNodeWithText(contact.name).assertDoesNotExist()

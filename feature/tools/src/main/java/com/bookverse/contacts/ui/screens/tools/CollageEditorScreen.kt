@@ -1,5 +1,6 @@
 package com.bookverse.contacts.ui.screens.tools
 
+import com.bookverse.contacts.ui.components.foregroundEntrance
 import android.graphics.Bitmap
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.Canvas
@@ -112,7 +113,8 @@ fun CollageEditorScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(padding),
+                .padding(padding)
+                .foregroundEntrance(layout),
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             BoxWithConstraints(

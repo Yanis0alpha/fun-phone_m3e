@@ -224,7 +224,6 @@ fun ProfileScreen(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(backgroundColor)
         ) {
             val photoBitmap = remember(contact.photoUri) {
                 contact.photoUri?.let(contactsViewModel::uriToBitmap)?.asImageBitmap()

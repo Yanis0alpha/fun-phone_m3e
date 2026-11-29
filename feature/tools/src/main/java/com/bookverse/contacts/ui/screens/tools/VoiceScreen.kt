@@ -40,7 +40,7 @@ import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.Stop
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.ElevatedCard
+import com.bookverse.contacts.ui.components.ElevatedPaperCard
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -234,7 +234,6 @@ fun VoiceScreen(
         BoxWithConstraints(
             modifier = Modifier
                 .fillMaxSize()
-                .background(MaterialTheme.colorScheme.background)
                 .padding(paddingValues),
         ) {
             val expanded = maxWidth >= 840.dp
@@ -620,7 +619,7 @@ internal fun TranscriptionCard(
     onToggle: () -> Unit,
 ) {
     val actionColor = accentColor ?: MaterialTheme.colorScheme.onSurface
-    ElevatedCard(
+    ElevatedPaperCard(
         modifier = Modifier.fillMaxWidth(),
         colors = CardDefaults.elevatedCardColors(
             containerColor = MaterialTheme.colorScheme.surface,
@@ -708,7 +707,7 @@ private fun VoiceToolCard(
     modifier: Modifier = Modifier,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    ElevatedCard(
+    ElevatedPaperCard(
         modifier = modifier.fillMaxWidth(),
         colors = CardDefaults.elevatedCardColors(
             containerColor = MaterialTheme.colorScheme.surface,

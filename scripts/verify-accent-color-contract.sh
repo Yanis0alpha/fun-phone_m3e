@@ -37,7 +37,6 @@ while IFS= read -r seed_consumer; do
     */components/MainTopBar.kt | \
     */components/SecondaryTopBar.kt | \
     */components/ConfirmDialog.kt | \
-    */screens/MainScreen.kt | \
     */screens/settings/SettingsScreen.kt | \
     */screens/settings/SettingsAppearanceSheets.kt | \
     */screens/settings/AppearancePreview.kt) ;;
@@ -126,13 +125,13 @@ fi
 
 theme_entry_points=(
   "$repo_root/app/src/main/java/com/bookverse/contacts/MainActivity.kt"
-  "$ui_root/screens/MainScreen.kt"
+  "$repo_root/app/src/main/java/com/bookverse/contacts/security/autofill/VaultAutofillActivity.kt"
   "$ui_root/activities/IncomingCallActivity.kt"
   "$repo_root/app/src/main/java/com/bookverse/contacts/widget/ContactDetailActivity.kt"
 )
 for entry_point in "${theme_entry_points[@]}"; do
-  grep -Fq 'accentSeed = ' "$entry_point" || {
-    echo "$entry_point must pass the selected accent seed to ContactsAppTheme."
+  grep -Fq 'accentSeed = ' "$entry_point" && grep -Fq 'dynamicColor = wallpaperColors' "$entry_point" || {
+    echo "$entry_point must honor both wallpaper colors and the selected manual seed."
     exit 1
   }
 done

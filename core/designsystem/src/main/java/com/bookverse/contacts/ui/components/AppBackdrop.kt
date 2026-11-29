@@ -9,7 +9,6 @@ import android.os.PowerManager
 import androidx.compose.foundation.background
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -32,14 +31,12 @@ import com.bookverse.contacts.ui.theme.LocalGlassAppearance
 import com.bookverse.contacts.ui.theme.LocalGlassEffects
 import com.bookverse.contacts.ui.theme.chromePolicy
 import dev.chrisbanes.haze.ExperimentalHazeApi
-import dev.chrisbanes.haze.HazeInputScale
 import dev.chrisbanes.haze.HazeState
-import dev.chrisbanes.haze.HazeStyle
-import dev.chrisbanes.haze.HazeTint
-import dev.chrisbanes.haze.hazeEffect
 import dev.chrisbanes.haze.hazeSource
 
 val LocalAppBackdrop = staticCompositionLocalOf<HazeState?> { null }
+val LocalPaperInMotion = staticCompositionLocalOf { false }
+internal val LocalGlassLevel = staticCompositionLocalOf<GlassLevel?> { null }
 val LocalBackdropAllowed = staticCompositionLocalOf { true }
 
 @Composable
@@ -55,8 +52,8 @@ internal fun rememberGlassLevel(): GlassLevel {
 }
 
 @Composable
-fun rememberAppBackdrop(): HazeState? {
-    if (!LocalBackdropAllowed.current || LocalGlassEffects.current == GlassEffects.OFF || rememberGlassLevel() == GlassLevel.NONE) return null
+internal fun rememberAppBackdrop(level: GlassLevel): HazeState? {
+    if (!LocalBackdropAllowed.current || LocalGlassEffects.current == GlassEffects.OFF || level == GlassLevel.NONE) return null
     val context = LocalContext.current.applicationContext
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     var visible by remember(lifecycle) { mutableStateOf(lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) }
@@ -88,16 +85,11 @@ fun rememberAppBackdrop(): HazeState? {
 }
 
 @Composable
-fun ScreenBackdropHost(content: @Composable () -> Unit) {
-    val backdrop = if (LocalAppChromeStyle.current.chromePolicy.backdrop) rememberAppBackdrop() else null
-    CompositionLocalProvider(LocalAppBackdrop provides backdrop, LocalBackdropAllowed provides (backdrop != null), content = content)
-}
-
-@Composable
-fun Modifier.appBackdropSource(): Modifier {
+fun Modifier.appBackdropSource(zIndex: Float = 0f): Modifier {
     if (!LocalBackdropAllowed.current || LocalGlassEffects.current == GlassEffects.OFF) return this
+    if (LocalPaperView.current != null && !hasScreenPaper()) return this
     val state = LocalAppBackdrop.current ?: return this
-    return hazeSource(state)
+    return hazeSource(state, zIndex = zIndex)
 }
 
 @OptIn(ExperimentalHazeApi::class)
@@ -107,21 +99,11 @@ fun Modifier.appBackdropSurface(
     tintAlpha: Float = LocalGlassAppearance.current.surfaceAlpha,
     blurRadius: Dp = AppChrome.blurRadius,
     state: HazeState? = LocalAppBackdrop.current,
+    optics: LiquidGlassShape = LiquidGlassShape.PANEL,
 ): Modifier {
     if (state == null || !hasLiveBackdrop(state)) return background(color)
-    val style = remember(color, tintAlpha, blurRadius) {
-        HazeStyle(
-            backgroundColor = color,
-            tint = HazeTint(color.copy(alpha = tintAlpha)),
-            blurRadius = blurRadius,
-            noiseFactor = 0f,
-            fallbackTint = HazeTint(color),
-        )
-    }
-    return background(color).hazeEffect(state, style) {
-        // Only the already-blurred backdrop is downsampled; foreground text stays full resolution.
-        inputScale = HazeInputScale.Auto
-    }
+    if (LocalPaperInMotion.current) return background(color.copy(alpha = tintAlpha))
+    return background(color).backdropFilter(state, color, blurRadius, tintAlpha, optics = optics)
 }
 
 @Composable

@@ -287,7 +287,6 @@ fun QRScannerScreen(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(backgroundColor)
                 .padding(paddingValues)
         ) {
             if (contactAdded == null && scannedContent == null) {
@@ -529,7 +528,6 @@ fun QRCodeScanner(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(backgroundColor)
                 .padding(24.dp),
             contentAlignment = Alignment.Center
         ) {

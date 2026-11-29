@@ -1,5 +1,6 @@
 package com.bookverse.contacts.ui.screens.expenses
 
+import com.bookverse.contacts.ui.components.FramedSurface
 import com.bookverse.contacts.ui.utils.rememberHapticClick
 import androidx.annotation.StringRes
 import androidx.compose.animation.core.animateFloatAsState
@@ -79,7 +80,7 @@ fun ExpenseMonthSelector(
 ) {
     val textColor = MaterialTheme.colorScheme.onSurface
     val locale = LocaleController.effectiveLocale(LocalContext.current)
-    Surface(
+    FramedSurface(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(28.dp),
         color = MaterialTheme.colorScheme.surface,
@@ -143,7 +144,7 @@ fun ExpenseYearSelector(
     modifier: Modifier = Modifier
 ) {
     val textColor = MaterialTheme.colorScheme.onSurface
-    Surface(
+    FramedSurface(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(28.dp),
         color = MaterialTheme.colorScheme.surface,
@@ -239,7 +240,7 @@ fun ExpenseTransactionCard(
     val amountColor = if (isIncome) accentColor else MaterialTheme.colorScheme.error
     var menuExpanded by remember { mutableStateOf(false) }
 
-    Surface(
+    FramedSurface(
         modifier = modifier,
         shape = shape,
         color = MaterialTheme.colorScheme.surface,
@@ -429,7 +430,7 @@ fun BudgetStatusCard(
         label = "budget_progress"
     )
     var menuExpanded by remember { mutableStateOf(false) }
-    Surface(
+    FramedSurface(
         modifier = modifier,
         shape = shape,
         color = background,
@@ -599,7 +600,7 @@ fun ExpenseEmptyState(
     message: String,
     modifier: Modifier = Modifier
 ) {
-    Surface(
+    FramedSurface(
         modifier = modifier.fillMaxWidth(),
         shape = ExpenseCardShape,
         color = MaterialTheme.colorScheme.surface,

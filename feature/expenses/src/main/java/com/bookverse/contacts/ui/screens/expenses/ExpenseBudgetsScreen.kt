@@ -10,6 +10,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
@@ -19,7 +21,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.ElevatedCard
+import com.bookverse.contacts.ui.components.ElevatedPaperCard
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -68,6 +70,7 @@ fun ExpenseBudgetsScreen(
     onSaveBudget: (ExpenseBudget) -> Unit,
     onDeleteBudget: (ExpenseBudget) -> Unit,
     modifier: Modifier = Modifier,
+    listState: LazyListState = rememberLazyListState(),
 ) {
     var showDialog by rememberSaveable { mutableStateOf(false) }
     var editingBudget by remember {
@@ -108,6 +111,7 @@ fun ExpenseBudgetsScreen(
             },
         )
         LazyColumn(
+            state = listState,
             modifier = Modifier
                 .fillMaxWidth()
                 .weight(1f),
@@ -190,7 +194,7 @@ private fun BudgetsHeader(
     onCreate: () -> Unit,
 ) {
     val accentContentColor = contentColorFor(accentColor)
-    ElevatedCard(
+    ElevatedPaperCard(
         modifier = Modifier.fillMaxWidth(),
         shape = ExpenseCardShape,
         colors = CardDefaults.elevatedCardColors(
@@ -296,7 +300,7 @@ private fun BudgetDialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false)
     ) {
-        ElevatedCard(
+        ElevatedPaperCard(
             modifier = Modifier
                 .fillMaxWidth(0.9f)
                 .heightIn(max = 560.dp),

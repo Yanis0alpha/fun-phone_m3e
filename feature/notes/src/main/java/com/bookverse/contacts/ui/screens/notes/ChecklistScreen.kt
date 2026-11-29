@@ -38,7 +38,7 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
-import androidx.compose.material3.ElevatedCard
+import com.bookverse.contacts.ui.components.ElevatedPaperCard
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -321,7 +321,6 @@ fun ChecklistScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .background(backgroundColor)
                 .padding(padding)
         ) {
             Row(
@@ -351,7 +350,7 @@ fun ChecklistScreen(
                             isAddItemFieldActive = true
                             onDispose { isAddItemFieldActive = false }
                         }
-                        ElevatedCard(
+                        ElevatedPaperCard(
                             modifier = Modifier.fillMaxWidth(),
                             shape = RoundedCornerShape(12.dp),
                             colors = CardDefaults.elevatedCardColors(
@@ -439,7 +438,7 @@ fun ChecklistScreen(
                 }
                 if (searchText.isNotBlank() && filteredChecklist.isEmpty()) {
                     item {
-                        ElevatedCard(
+                        ElevatedPaperCard(
                             modifier = Modifier.fillMaxWidth(),
                             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                             shape = RoundedCornerShape(16.dp)
@@ -512,7 +511,7 @@ fun ChecklistScreen(
                             item.id.takeIf { it != 0L } ?: originalIndex
                         }
                     ) { (originalIndex, item) ->
-                        ElevatedCard(
+                        ElevatedPaperCard(
                             modifier = Modifier
                                 .fillMaxWidth(),
                             shape = RoundedCornerShape(12.dp),

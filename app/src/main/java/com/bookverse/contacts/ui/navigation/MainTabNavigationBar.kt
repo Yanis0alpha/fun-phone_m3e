@@ -46,29 +46,32 @@ internal fun MainTabNavigationBar(
             .padding(horizontal = 16.dp, vertical = if (modern) 12.dp else 8.dp),
         contentAlignment = Alignment.Center,
     ) {
-        NavigationBar(
+        Box(
             modifier = Modifier
                 .widthIn(max = 112.dp * tabs.size)
                 .fillMaxWidth()
-                .shadow(if (modern) 8.dp else 6.dp, shape, clip = true)
-                .expressiveDockGlass(scheme.surfaceContainerHigh),
-            containerColor = Color.Transparent,
-            tonalElevation = 0.dp,
-            windowInsets = WindowInsets(0, 0, 0, 0),
+                .shadow(if (modern) 8.dp else 6.dp, shape, clip = true),
         ) {
-            tabs.forEachIndexed { index, tab ->
-                NavigationBarItem(
-                    selected = index == selectedPage,
-                    onClick = { onTabSelected(tab) },
-                    icon = { Icon(if (modern && index != selectedPage) tab.outlineIcon else tab.icon, contentDescription = null) },
-                    label = {
-                        Text(stringResource(tab.titleResId), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    },
-                    colors = NavigationBarItemDefaults.colors(
-                        selectedIconColor = scheme.onPrimaryContainer,
-                        indicatorColor = scheme.primaryContainer,
-                    ),
-                )
+            Box(Modifier.matchParentSize().expressiveDockGlass(scheme.surfaceContainerHigh))
+            NavigationBar(
+                containerColor = Color.Transparent,
+                tonalElevation = 0.dp,
+                windowInsets = WindowInsets(0, 0, 0, 0),
+            ) {
+                tabs.forEachIndexed { index, tab ->
+                    NavigationBarItem(
+                        selected = index == selectedPage,
+                        onClick = { onTabSelected(tab) },
+                        icon = { Icon(if (modern && index != selectedPage) tab.outlineIcon else tab.icon, contentDescription = null) },
+                        label = {
+                            Text(stringResource(tab.titleResId), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        },
+                        colors = NavigationBarItemDefaults.colors(
+                            selectedIconColor = scheme.onPrimaryContainer,
+                            indicatorColor = scheme.primaryContainer,
+                        ),
+                    )
+                }
             }
         }
     }

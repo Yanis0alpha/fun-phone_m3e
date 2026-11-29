@@ -378,7 +378,6 @@ fun NoteScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .background(backgroundColor)
                 .padding(padding)
         ) {
             if (isEditing) {

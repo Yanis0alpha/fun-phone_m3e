@@ -1,10 +1,13 @@
 package com.bookverse.contacts.ui.screens.contacts
 
+import com.bookverse.contacts.ui.components.ExpressiveEmptyState
+import com.bookverse.contacts.ui.components.expressiveItem
+import com.bookverse.contacts.ui.components.connectedRowShape
+import com.bookverse.contacts.ui.components.expressiveShape
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -14,15 +17,13 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.automirrored.outlined.Label
-import androidx.compose.material3.Card
+import com.bookverse.contacts.ui.components.PaperCard
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -93,27 +94,8 @@ fun TagManagerScreen(
                     .padding(padding),
                 contentAlignment = Alignment.Center,
             ) {
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    Icon(
-                        imageVector = Icons.AutoMirrored.Outlined.Label,
-                        contentDescription = null,
-                        modifier = Modifier.size(72.dp),
-                        tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.4f),
-                    )
-                    Text(
-                        text = stringResource(R.string.tags_empty),
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.onSurface,
-                    )
-                    Text(
-                        text = stringResource(R.string.tags_empty_hint),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.7f),
-                    )
-                }
+                ExpressiveEmptyState(icon = Icons.AutoMirrored.Outlined.Label, title = stringResource(R.string.tags_empty),
+                    description = stringResource(R.string.tags_empty_hint))
             }
         } else {
             LazyColumn(
@@ -122,14 +104,14 @@ fun TagManagerScreen(
                     .fillMaxSize()
                     .padding(padding),
                 contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
-                verticalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(2.dp),
             ) {
-                items(
+                itemsIndexed(
                     items = allTags,
-                    key = { it.id },
-                ) { tag ->
+                    key = { _, tag -> tag.id },
+                ) { index, tag ->
                     TagListItem(
-                        tag = tag,
+                        tag = tag, modifier = expressiveItem(), shape = connectedRowShape(index, allTags.lastIndex),
                         onEdit = {
                             selectedTag = tag
                             showEditDialog = true
@@ -196,15 +178,17 @@ fun TagManagerScreen(
 @Composable
 private fun TagListItem(
     tag: ContactTag,
+    modifier: Modifier,
+    shape: androidx.compose.ui.graphics.Shape,
     onEdit: () -> Unit,
     onDelete: () -> Unit,
 ) {
-    Card(
-        modifier = Modifier.fillMaxWidth(),
+    PaperCard(
+        modifier = modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surface,
         ),
-        shape = RoundedCornerShape(12.dp),
+        shape = shape,
     ) {
         Row(
             modifier = Modifier
@@ -214,8 +198,8 @@ private fun TagListItem(
         ) {
             Box(
                 modifier = Modifier
-                    .size(24.dp)
-                    .clip(CircleShape)
+                    .size(36.dp)
+                    .clip(expressiveShape(tag.id.toString()))
                     .background(Color(tag.colorHex.toColorInt())),
             )
             Spacer(modifier = Modifier.width(16.dp))

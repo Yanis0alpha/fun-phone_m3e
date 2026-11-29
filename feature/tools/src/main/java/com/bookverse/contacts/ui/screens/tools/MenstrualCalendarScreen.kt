@@ -27,7 +27,7 @@ import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.ElevatedCard
+import com.bookverse.contacts.ui.components.ElevatedPaperCard
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -286,7 +286,7 @@ fun MenstrualCalendarScreen(
 @Composable
 private fun MenstrualCalendarLoading(modifier: Modifier = Modifier) {
     Box(
-        modifier = modifier.background(MaterialTheme.colorScheme.background),
+        modifier = modifier,
         contentAlignment = Alignment.Center,
     ) {
         Text(
@@ -304,11 +304,10 @@ private fun MenstrualSetupContent(
 ) {
     Box(
         modifier = modifier
-            .background(MaterialTheme.colorScheme.background)
             .padding(16.dp),
         contentAlignment = Alignment.Center,
     ) {
-        ElevatedCard(
+        ElevatedPaperCard(
             modifier = Modifier.fillMaxWidth(),
             shape = MaterialTheme.shapes.large,
             colors = CardDefaults.elevatedCardColors(
@@ -391,7 +390,7 @@ private fun MenstrualCalendarDashboard(
     }
 
     BoxWithConstraints(
-        modifier = modifier.background(MaterialTheme.colorScheme.background),
+        modifier = modifier,
     ) {
         val expanded = maxWidth >= 840.dp
         LazyColumn(
@@ -477,7 +476,7 @@ private fun TodayEstimateCard(
     val colors = menstrualPhaseColors(phase.type)
     val phaseName = stringResource(phase.type.titleRes())
     val dayOfPhase = ChronoUnit.DAYS.between(phase.startDate, today).toInt() + 1
-    ElevatedCard(
+    ElevatedPaperCard(
         modifier = Modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.large,
         colors = CardDefaults.elevatedCardColors(
@@ -617,7 +616,7 @@ fun CycleCalendarCard(
             .plus(" ${displayedMonth.year}")
     }
 
-    ElevatedCard(
+    ElevatedPaperCard(
         modifier = modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.large,
         colors = CardDefaults.elevatedCardColors(
@@ -768,7 +767,7 @@ private fun CycleGuideCard(
     locale: Locale,
     modifier: Modifier = Modifier,
 ) {
-    ElevatedCard(
+    ElevatedPaperCard(
         modifier = modifier.fillMaxWidth(),
         shape = MaterialTheme.shapes.large,
         colors = CardDefaults.elevatedCardColors(

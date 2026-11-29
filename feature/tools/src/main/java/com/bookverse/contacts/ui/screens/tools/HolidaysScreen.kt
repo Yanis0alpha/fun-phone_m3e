@@ -33,7 +33,7 @@ import androidx.compose.material.icons.filled.ChevronRight
 import androidx.compose.material.icons.filled.Event
 import androidx.compose.material.icons.filled.Public
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
+import com.bookverse.contacts.ui.components.PaperCard
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -221,7 +221,6 @@ fun HolidaysScreen(
         BoxWithConstraints(
             modifier = Modifier
                 .fillMaxSize()
-                .background(MaterialTheme.colorScheme.background)
                 .padding(padding),
         ) {
             val expanded = maxWidth >= 840.dp
@@ -436,7 +435,7 @@ private fun MonthControls(
         .replaceFirstChar { it.titlecase(locale) }
     val isCurrentMonth = month == YearMonth.now()
 
-    Card(
+    PaperCard(
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         shape = RoundedCornerShape(24.dp),
     ) {
@@ -549,7 +548,7 @@ private fun MonthCalendarCard(
     val leadingCells = firstDay.dayOfWeek.value - DayOfWeek.MONDAY.value
     val today = LocalDate.now()
 
-    Card(
+    PaperCard(
         modifier = modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         shape = RoundedCornerShape(24.dp),
@@ -627,7 +626,7 @@ private fun AgendaPanel(
         sections.past.groupBy(HolidayAgendaItem::date).toSortedMap()
     }
 
-    Card(
+    PaperCard(
         modifier = modifier.fillMaxWidth(),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         shape = RoundedCornerShape(24.dp),
@@ -979,7 +978,7 @@ private fun HolidayDetailSheet(
 
 @Composable
 private fun LoadingCard(message: String) {
-    Card(
+    PaperCard(
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         shape = RoundedCornerShape(20.dp),
     ) {
@@ -1002,7 +1001,7 @@ private fun InlineErrorCard(
     onRetry: () -> Unit,
     accentColor: Color,
 ) {
-    Card(
+    PaperCard(
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.errorContainer,
         ),

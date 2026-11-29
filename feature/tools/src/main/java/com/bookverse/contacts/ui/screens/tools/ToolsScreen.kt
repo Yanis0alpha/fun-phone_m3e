@@ -107,7 +107,6 @@ fun ToolsScreen(
     BackHandler(enabled = isCurrentPage, onBack = onBackClick)
 
     MainTabPageScaffold(
-        backgroundPatternKey = "tools",
         header = MainTabHeader(
             title = stringResource(CoreUiR.string.tab_extras),
             actions = {

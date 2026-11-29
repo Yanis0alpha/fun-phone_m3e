@@ -56,12 +56,11 @@ fun ExpressiveModalSheet(
         tonalElevation = 0.dp,
         scrimColor = if (modern) scheme.scrim.copy(alpha = AppChrome.sheetScrim) else legacyScrimColor,
         dragHandle = if (modern && dragHandle != null) ({
-            Box(
-                Modifier.fillMaxWidth().then(finish)
-                    .windowInsetsPadding(contentWindowInsets().only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top))
-                    .heightIn(min = AppChrome.touchTarget),
-                contentAlignment = Alignment.Center,
-            ) { dragHandle() }
+            Box(Modifier.fillMaxWidth()) {
+                Box(Modifier.matchParentSize().then(finish))
+                Box(Modifier.fillMaxWidth().windowInsetsPadding(contentWindowInsets().only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top))
+                    .heightIn(min = AppChrome.touchTarget), contentAlignment = Alignment.Center) { dragHandle() }
+            }
         }) else dragHandle,
         contentWindowInsets = { if (modern) WindowInsets(0, 0, 0, 0) else contentWindowInsets() },
     ) {
@@ -70,6 +69,9 @@ fun ExpressiveModalSheet(
             dragHandle == null -> Modifier.windowInsetsPadding(contentWindowInsets())
             else -> Modifier.windowInsetsPadding(contentWindowInsets().only(WindowInsetsSides.Horizontal + WindowInsetsSides.Bottom))
         }
-        Column(bodyModifier.fillMaxWidth().then(finish).then(bodyInsets), content = content)
+        Box(bodyModifier.fillMaxWidth(), propagateMinConstraints = true) {
+            Box(Modifier.matchParentSize().then(finish))
+            Column(Modifier.fillMaxWidth().then(bodyInsets), content = content)
+        }
     }
 }

@@ -15,7 +15,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
+import com.bookverse.contacts.ui.components.FramedSurface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -62,7 +62,7 @@ internal fun OptionalToolsSection(
     val showCustomTools = customizeTools || toolsOrder.matchingPreset() == null
     val colors = MaterialTheme.colorScheme
 
-    Surface(
+    FramedSurface(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(24.dp),
         color = expressiveListColor(),
@@ -111,7 +111,7 @@ internal fun OptionalToolsSection(
                 val toolItems = remember(toolsOrder, passwordManagerEnabled) {
                     ToolsRegistry.getToolItems(orderConfig = toolsOrder, passwordManagerEnabled = passwordManagerEnabled, includeHidden = true)
                 }
-                Surface(
+                FramedSurface(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(16.dp),
                     color = colors.background,

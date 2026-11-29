@@ -34,11 +34,10 @@ import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
-import com.bookverse.contacts.settings.GlassLevel
 import com.bookverse.contacts.ui.theme.AppChrome
 import com.bookverse.contacts.ui.theme.LocalGlassAppearance
 
-enum class LiquidGlassShape { CAPSULE, TOP_BAR, SHEET }
+enum class LiquidGlassShape { CAPSULE, TOP_BAR, SHEET, PANEL }
 
 /** The optical layer is separate from the sharp, accessible foreground controls. */
 @Composable
@@ -49,12 +48,12 @@ fun LiquidGlassSurface(
 ) {
     val scheme = MaterialTheme.colorScheme
     val dark = scheme.surface.luminance() < 0.5f
-    val refraction = hasLiveBackdrop() && rememberGlassLevel() == GlassLevel.FULL
     val topBar = shape == LiquidGlassShape.TOP_BAR
     val sheet = shape == LiquidGlassShape.SHEET
     val outline = when (shape) {
         LiquidGlassShape.TOP_BAR -> RectangleShape
         LiquidGlassShape.SHEET -> RoundedCornerShape(topStart = AppChrome.sheetCorner, topEnd = AppChrome.sheetCorner)
+        LiquidGlassShape.PANEL -> RoundedCornerShape(AppChrome.groupCorner)
         LiquidGlassShape.CAPSULE -> CircleShape
     }
     val sheetCornerPx = with(LocalDensity.current) { AppChrome.sheetCorner.toPx() }
@@ -68,9 +67,8 @@ fun LiquidGlassSurface(
     ) {
         Box(
             Modifier.matchParentSize().clip(outline)
-                .glassRefraction(enabled = refraction, shape = shape, sheetCornerPx = sheetCornerPx)
                 .appBackdropSurface(
-                    color = glassColor,
+                    color = glassColor, optics = shape,
                     tintAlpha = if (topBar) AppChrome.headerTint else LocalGlassAppearance.current.surfaceAlpha,
                 ),
         )
@@ -84,7 +82,7 @@ fun LiquidGlassSurface(
 }
 
 @Composable
-private fun Modifier.glassRefraction(enabled: Boolean, shape: LiquidGlassShape, sheetCornerPx: Float): Modifier =
+internal fun Modifier.glassRefraction(enabled: Boolean, shape: LiquidGlassShape, sheetCornerPx: Float): Modifier =
     if (enabled && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) refractedGlassLayer(shape, sheetCornerPx) else this
 
 @RequiresApi(Build.VERSION_CODES.TIRAMISU)
@@ -103,7 +101,7 @@ private fun Modifier.refractedGlassLayer(shape: LiquidGlassShape, sheetCornerPx:
                 "cornerRadius",
                 when (shape) {
                     LiquidGlassShape.TOP_BAR -> 0f
-                    LiquidGlassShape.SHEET -> sheetCornerPx.coerceAtMost(capsuleRadius)
+                    LiquidGlassShape.SHEET, LiquidGlassShape.PANEL -> sheetCornerPx.coerceAtMost(capsuleRadius)
                     LiquidGlassShape.CAPSULE -> capsuleRadius
                 },
             )
@@ -126,7 +124,7 @@ private fun Modifier.glassFinish(
     val bodySize = if (sheet) Size(size.width, size.height + sheetCornerPx * 2f) else size
     val radius = when (shape) {
         LiquidGlassShape.TOP_BAR -> CornerRadius.Zero
-        LiquidGlassShape.SHEET -> CornerRadius(sheetCornerPx.coerceAtMost(bodySize.minDimension / 2f))
+        LiquidGlassShape.SHEET, LiquidGlassShape.PANEL -> CornerRadius(sheetCornerPx.coerceAtMost(bodySize.minDimension / 2f))
         LiquidGlassShape.CAPSULE -> CornerRadius(size.minDimension / 2f)
     }
     val stroke = (if (topBar) 0.8.dp else 1.1.dp).toPx()

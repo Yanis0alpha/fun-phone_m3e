@@ -311,8 +311,6 @@ fun HistoryScreen(
     }) else null
 
     MainTabPageScaffold(
-        backgroundPatternKey = "history",
-        cachePatternForCards = true,
         snackbarHost = { AppSnackbarHost(snackbar.hostState) },
         header = if (selectedOperations.isNotEmpty()) {
             selectionTabHeader(

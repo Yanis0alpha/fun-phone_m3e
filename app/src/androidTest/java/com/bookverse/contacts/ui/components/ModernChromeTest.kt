@@ -121,7 +121,6 @@ class ModernChromeTest {
         compose.setContent {
             ContactsAppTheme(themeMode = ThemeMode.LIGHT, accentBarStyle = AccentBarStyle.MODERN) {
                 MainTabPageScaffold(
-                    backgroundPatternKey = "contacts",
                     header = MainTabHeader(
                         title = "Contacts", searchAction = AppBarSearchAction("Search contacts", { active = true }),
                         searchField = if (active) ({

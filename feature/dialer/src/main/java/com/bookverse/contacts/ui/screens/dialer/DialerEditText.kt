@@ -1,5 +1,10 @@
 package com.bookverse.contacts.ui.screens.dialer
 
+import android.animation.ValueAnimator
+import android.text.Spanned
+import android.text.TextPaint
+import android.text.style.CharacterStyle
+import androidx.core.animation.doOnEnd
 import android.annotation.SuppressLint
 import android.content.Context
 import android.graphics.PorterDuff
@@ -13,15 +18,55 @@ import androidx.appcompat.content.res.AppCompatResources
 import androidx.appcompat.widget.AppCompatEditText
 import kotlin.math.roundToInt
 
+internal class DialDigitEntranceSpan : CharacterStyle() {
+    var fraction = 0f
+    override fun updateDrawState(paint: TextPaint) {
+        paint.alpha = (paint.alpha * (0.18f + 0.82f * fraction)).roundToInt()
+        paint.baselineShift += (paint.textSize * 0.15f * (1f - fraction)).roundToInt()
+    }
+}
+
 internal class DialerEditText(context: Context) : AppCompatEditText(context) {
     var suppressTextWatcher: Boolean = false
     var suppressSelectionCallback: Boolean = false
-    var onSelectionChangedListener: ((Int) -> Unit)? = null
+    var onSelectionChangedListener: ((Int, Int) -> Unit)? = null
+
+    var entranceMillis = 0
+        set(value) {
+            field = value
+            if (value == 0) entrance?.cancel()
+        }
+    private var entrance: ValueAnimator? = null
+
+    fun animateDigits(start: Int, end: Int) {
+        entrance?.cancel()
+        val buffer = text ?: return
+        if (entranceMillis == 0 || !ValueAnimator.areAnimatorsEnabled() || start !in 0 until end || end > buffer.length) return
+        val span = DialDigitEntranceSpan()
+        buffer.setSpan(span, start, end, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+        entrance = ValueAnimator.ofFloat(0f, 1f).apply {
+            duration = entranceMillis.toLong()
+            addUpdateListener {
+                span.fraction = it.animatedValue as Float
+                val left = buffer.getSpanStart(span)
+                val right = buffer.getSpanEnd(span)
+                if (left >= 0 && right > left) buffer.setSpan(span, left, right, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                invalidate()
+            }
+            doOnEnd { buffer.removeSpan(span); entrance = null }
+            start()
+        }
+    }
+
+    override fun onDetachedFromWindow() {
+        entrance?.cancel()
+        super.onDetachedFromWindow()
+    }
 
     override fun onSelectionChanged(selStart: Int, selEnd: Int) {
         super.onSelectionChanged(selStart, selEnd)
-        if (!suppressSelectionCallback && !suppressTextWatcher && selStart == selEnd) {
-            onSelectionChangedListener?.invoke(selStart)
+        if (!suppressSelectionCallback && !suppressTextWatcher && selStart >= 0 && selEnd >= 0) {
+            onSelectionChangedListener?.invoke(selStart, selEnd)
         }
     }
 }

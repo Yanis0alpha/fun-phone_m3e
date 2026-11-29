@@ -1,6 +1,12 @@
 package com.bookverse.contacts.ui.components
 
+import android.app.ActivityManager
+import android.os.PowerManager
 import android.view.WindowManager
+import androidx.test.filters.SdkSuppress
+import com.bookverse.contacts.settings.GlassEffects
+import org.junit.Assume.assumeFalse
+import org.junit.Before
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Text
@@ -40,9 +46,14 @@ import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 
+@SdkSuppress(minSdkVersion = 31)
 class BackdropLifecycleTest {
     @get:Rule val compose = createAndroidComposeRule<ComposeTestHostActivity>()
     private val models = ViewModelStore()
+    @Before fun requireLiveRendering() {
+        assumeFalse(compose.activity.getSystemService(ActivityManager::class.java).isLowRamDevice)
+        assumeFalse(compose.activity.getSystemService(PowerManager::class.java).isPowerSaveMode)
+    }
     @After fun clearModels() { compose.runOnIdle { models.clear() } }
 
     @Test
@@ -52,12 +63,12 @@ class BackdropLifecycleTest {
         compose.runOnUiThread {
             owner = TestOwner()
             ComposeTestContent.show {
-                ContactsAppTheme(themeMode = ThemeMode.SYSTEM, accentBarStyle = AccentBarStyle.MODERN) {
+                ContactsAppTheme(themeMode = ThemeMode.SYSTEM, accentBarStyle = AccentBarStyle.MODERN, glassEffects = GlassEffects.ON) {
                     CompositionLocalProvider(LocalLifecycleOwner provides owner) {
-                        AppScreenScaffold {
+                        SharedScreenPaper {
                             val current = LocalAppBackdrop.current
                             SideEffect { backdrop = current }
-                            Box(Modifier.fillMaxSize())
+                            AppScreenScaffold { Box(Modifier.fillMaxSize()) }
                         }
                     }
                 }
@@ -76,6 +87,7 @@ class BackdropLifecycleTest {
         lateinit var owner: TestOwner
         var route by mutableStateOf(SecondaryScreen.PASSWORD_LIST)
         var backdrop: HazeState? = null
+        var windowBackdrop: HazeState? = null
         var lockEvents = 0
         compose.runOnUiThread {
             models.put("settings", settings)
@@ -83,14 +95,18 @@ class BackdropLifecycleTest {
             settings.setSensitiveSectionsLock(compose.activity, true)
             owner = TestOwner()
             ComposeTestContent.show {
-                ContactsAppTheme(themeMode = ThemeMode.SYSTEM, accentBarStyle = AccentBarStyle.MODERN) {
+                ContactsAppTheme(themeMode = ThemeMode.SYSTEM, accentBarStyle = AccentBarStyle.MODERN, glassEffects = GlassEffects.ON) {
                     CompositionLocalProvider(LocalLifecycleOwner provides owner, LocalBackdropAllowed provides route.allowsBackdrop()) {
-                        ProtectedScreenHost(route, false, settings, rememberPasswordAuthState(settings), {}, { lockEvents++ }) {
-                            AppScreenScaffold {
-                                val current = LocalAppBackdrop.current
-                                SideEffect { backdrop = current }
-                                DisposableEffect(Unit) { onDispose { backdrop = null } }
-                                Text("Synthetic protected content")
+                        SharedScreenPaper {
+                            val windowState = LocalAppBackdrop.current
+                            SideEffect { windowBackdrop = windowState }
+                            ProtectedScreenHost(route, false, settings, rememberPasswordAuthState(settings), {}, { lockEvents++ }) {
+                                AppScreenScaffold {
+                                    val current = LocalAppBackdrop.current
+                                    SideEffect { backdrop = current }
+                                    DisposableEffect(Unit) { onDispose { backdrop = null } }
+                                    Text("Synthetic protected content")
+                                }
                             }
                         }
                     }
@@ -100,16 +116,40 @@ class BackdropLifecycleTest {
         for (screen in listOf(SecondaryScreen.PASSWORD_LIST, SecondaryScreen.EXPENSES)) {
             compose.runOnIdle { route = screen }
             compose.onNodeWithText("Synthetic protected content").assertDoesNotExist()
-            compose.runOnIdle { assertNull(backdrop); assertTrue(isSecure()) }
+            compose.runOnIdle {
+                assertNull(backdrop)
+                assertTrue(windowBackdrop?.areas?.size == 1)
+                assertTrue(isSecure())
+            }
             compose.runOnIdle { settings.unlockProtectedSession() }
             compose.onNodeWithText("Synthetic protected content").assertIsDisplayed()
-            compose.runOnIdle { assertNotNull(backdrop); assertTrue(isSecure()) }
+            compose.runOnIdle {
+                assertTrue(backdrop === windowBackdrop && windowBackdrop?.areas?.size == 2)
+                assertTrue(isSecure())
+            }
+            val unlockedBackdrop = backdrop
+            compose.runOnIdle { settings.lockProtectedSession() }
+            compose.onNodeWithText("Synthetic protected content").assertDoesNotExist()
+            compose.runOnIdle {
+                assertTrue(windowBackdrop === unlockedBackdrop && windowBackdrop?.areas?.size == 1)
+                assertNull(backdrop)
+                assertTrue(isSecure())
+                settings.unlockProtectedSession()
+            }
+            compose.onNodeWithText("Synthetic protected content").assertIsDisplayed()
             compose.runOnIdle { owner.registry.currentState = Lifecycle.State.CREATED }
-            compose.runOnIdle { assertFalse(settings.protectedSessionUnlocked.value); assertNull(backdrop); assertTrue(isSecure()) }
+            compose.runOnIdle {
+                assertFalse(settings.protectedSessionUnlocked.value)
+                assertNull(windowBackdrop)
+                assertNull(backdrop)
+                assertTrue(unlockedBackdrop?.areas?.isEmpty() == true)
+                assertTrue(isSecure())
+            }
             compose.runOnIdle { owner.registry.currentState = Lifecycle.State.RESUMED }
             compose.onNodeWithText(compose.activity.getString(R.string.auth_required)).assertIsDisplayed()
         }
-        compose.runOnIdle { assertTrue(lockEvents >= 2); route = SecondaryScreen.DETAIL }
+        compose.runOnIdle { assertTrue(lockEvents >= 2); route = SecondaryScreen.PASSWORDS_NEW }
+        compose.runOnIdle { assertNull(windowBackdrop); assertNull(backdrop); assertTrue(isSecure()); route = SecondaryScreen.DETAIL }
         compose.runOnIdle { assertFalse(isSecure()) }
     }
 

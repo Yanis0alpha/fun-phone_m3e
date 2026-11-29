@@ -1,7 +1,6 @@
 package com.bookverse.contacts.ui.screens.passwords
 
 import androidx.activity.compose.BackHandler
-import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -112,7 +111,7 @@ fun PasswordFoldersScreen(
         snackbarHost = { AppSnackbarHost(snackbar.hostState) },
     ) { padding ->
         Column(
-            modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).padding(padding),
+            modifier = Modifier.fillMaxSize().padding(padding),
         ) {
             if (folders.isEmpty()) {
                 FolderEmptyState(

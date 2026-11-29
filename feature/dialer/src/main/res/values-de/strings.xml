@@ -29,7 +29,6 @@
     <string name="filter_history">Verlauf filtern</string>
     <string name="history_search_empty_title">Keine passenden Verlaufseinträge</string>
     <string name="history_search_empty_description">Versuche einen anderen Namen oder eine andere Telefonnummer oder lösche die Suche, um alle Einträge zu sehen.</string>
-    <string name="dialer_calling_code_description">Vorwahl %1$s, %2$s</string>
     <string name="dialer_matched_contact_description">Gespeicherter Kontakt: %1$s</string>
     <string name="dialer_keypad_title">Ziffernblock</string>
     <string name="dialer_clear_entire_number">Gesamte Nummer löschen</string>

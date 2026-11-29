@@ -20,7 +20,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Card
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -49,6 +48,7 @@ import com.bookverse.contacts.ui.activities.LocalizedAppCompatActivity
 import com.bookverse.contacts.ui.screens.contacts.ContactDetailsScreen
 import com.bookverse.contacts.ui.screens.contacts.UpdateContactScreen
 import com.bookverse.contacts.ui.system.configureTransparentSystemBars
+import com.bookverse.contacts.ui.components.SharedScreenPaper
 import com.bookverse.contacts.ui.theme.ContactsAppTheme
 import com.bookverse.contacts.ui.theme.accentPalette
 import com.bookverse.contacts.ui.theme.AccentBarStyle
@@ -96,6 +96,7 @@ class ContactDetailActivity : LocalizedAppCompatActivity() {
             }
             val themeMode by appSettingsViewModel.themeMode.collectAsStateWithLifecycle()
             val darkModeStyle by appSettingsViewModel.darkModeStyle.collectAsStateWithLifecycle()
+            val wallpaperColors by appSettingsViewModel.wallpaperColors.collectAsStateWithLifecycle()
             val accentSeed by appSettingsViewModel.accentColor.collectAsStateWithLifecycle()
             val accentBarStyle by appSettingsViewModel.accentBarStyle.collectAsStateWithLifecycle()
             val animationSpeed by appSettingsViewModel.animationSpeed.collectAsStateWithLifecycle()
@@ -105,6 +106,7 @@ class ContactDetailActivity : LocalizedAppCompatActivity() {
             val glassEffects by appSettingsViewModel.glassEffects.collectAsStateWithLifecycle()
             val glassAppearance by appSettingsViewModel.glassAppearance.collectAsStateWithLifecycle()
             ContactsAppTheme(
+                dynamicColor = wallpaperColors,
                 accentSeed = accentSeed,
                 fontFamily = fontFamily,
                 fontScale = fontScale,
@@ -116,7 +118,7 @@ class ContactDetailActivity : LocalizedAppCompatActivity() {
             ) {
                 val background = MaterialTheme.colorScheme.background
                 CompositionLocalProvider(LocalAnimationSpeed provides animationSpeed) {
-                    Surface(Modifier.fillMaxSize(), color = background) {
+                    SharedScreenPaper {
                         val contacts by contactsViewModel.contacts.collectAsStateWithLifecycle()
                         var displayedContact by remember(contactFromIntent) {
                             mutableStateOf(contactFromIntent)

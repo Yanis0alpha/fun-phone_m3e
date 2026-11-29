@@ -35,8 +35,8 @@ import com.bookverse.contacts.feature.settings.R
 import com.bookverse.contacts.ui.components.AppScreenScaffold
 import com.bookverse.contacts.ui.components.GroupRowGap
 import com.bookverse.contacts.ui.components.SecondaryTopBar
+import com.bookverse.contacts.ui.components.ScreenCardSurface
 import com.bookverse.contacts.ui.components.connectedRowShape
-import com.bookverse.contacts.ui.components.expressiveListColor
 import com.composables.icons.lucide.Check
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Minus
@@ -67,7 +67,6 @@ internal fun PhoneStatusContent(
         topBar = {
             SecondaryTopBar(title = stringResource(R.string.phone_status_title), onBackClick = onBack)
         },
-        backgroundPatternKey = "phone-status",
     ) { inner ->
         LazyColumn(
             Modifier.fillMaxSize().padding(inner).testTag("phone_status_list"), contentPadding = PaddingValues(16.dp),
@@ -114,7 +113,7 @@ internal fun PhoneStatusContent(
 
 @Composable
 private fun StatusTile(index: Int, icon: ImageVector, title: String, content: @Composable () -> Unit) {
-    Surface(Modifier.fillMaxWidth(), shape = connectedRowShape(index, 2), color = expressiveListColor(), contentColor = MaterialTheme.colorScheme.onSurface) {
+    ScreenCardSurface(connectedRowShape(index, 2), Modifier.fillMaxWidth()) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
                 SetupIcon(icon)

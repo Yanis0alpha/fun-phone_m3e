@@ -18,6 +18,7 @@ import com.bookverse.contacts.domain.contacts.ContactSortOrder
 import com.bookverse.contacts.domain.expenses.ExpenseCurrency
 import com.bookverse.contacts.domain.expenses.ExpenseCurrencyProvider
 import com.bookverse.contacts.settings.GlassAppearance
+import com.bookverse.contacts.settings.GlassEngine
 import com.bookverse.contacts.settings.GlassEffects
 import com.bookverse.contacts.settings.AnimationSpeed
 import com.bookverse.contacts.settings.AppDataStore
@@ -166,6 +167,8 @@ class AppSettingsViewModel(
     private val surfaceOpacityKey = intPreferencesKey("glass_surface_opacity")
     private val cardOpacityKey = intPreferencesKey("glass_settings_card_opacity")
     private val cardBlurKey = booleanPreferencesKey("glass_settings_card_blur")
+    private val wallpaperColorsKey = booleanPreferencesKey("wallpaper_colors")
+    private val glassEngineKey = stringPreferencesKey("glass_engine")
     private val glassEffectsKey = stringPreferencesKey("glass_effects")
     private val birthdayReminderPromptShownKey =
         booleanPreferencesKey("birthday_reminder_prompt_shown")
@@ -284,6 +287,9 @@ class AppSettingsViewModel(
 
     private val _listDensity = MutableStateFlow(ListDensity.NORMAL)
     val listDensity: StateFlow<ListDensity> = _listDensity.asStateFlow()
+
+    private val _wallpaperColors = MutableStateFlow(false)
+    val wallpaperColors = _wallpaperColors.asStateFlow()
 
     private val _glassAppearance = MutableStateFlow(GlassAppearance())
     val glassAppearance = _glassAppearance.asStateFlow()
@@ -438,6 +444,11 @@ class AppSettingsViewModel(
         }
     }
 
+    fun setWallpaperColors(context: Context, enabled: Boolean) {
+        _wallpaperColors.value = enabled
+        viewModelScope.launch { settingsStore.dataStore(context).edit { it[wallpaperColorsKey] = enabled } }
+    }
+
     fun setGlassAppearance(context: Context, value: GlassAppearance) {
         val appearance = value.copy(
             surfacePercent = GlassAppearance.normalize(value.surfacePercent),
@@ -450,6 +461,7 @@ class AppSettingsViewModel(
                 prefs[surfaceOpacityKey] = appearance.surfacePercent
                 prefs[cardOpacityKey] = appearance.cardPercent
                 prefs[cardBlurKey] = appearance.blurCards
+                prefs[glassEngineKey] = appearance.engine.name
             }
         }
     }
@@ -882,11 +894,13 @@ class AppSettingsViewModel(
             _startupScreen.value = prefs[startupScreenKey] ?: "contacts"
             _fontScale.value = prefs[fontScaleKey]?.toFloatOrNull() ?: 1.0f
             _listDensity.value = ListDensity.fromName(prefs[listDensityKey])
+            _wallpaperColors.value = prefs[wallpaperColorsKey] ?: false
             _glassEffects.value = GlassEffects.fromName(prefs[glassEffectsKey])
             _glassAppearance.value = GlassAppearance(
                 GlassAppearance.normalize(prefs[surfaceOpacityKey] ?: GlassAppearance.DefaultPercent),
                 GlassAppearance.normalize(prefs[cardOpacityKey] ?: GlassAppearance.DefaultPercent),
                 prefs[cardBlurKey] ?: true,
+                GlassEngine.fromName(prefs[glassEngineKey]),
             )
             _contactSortOrder.value = ContactSortOrder.fromName(prefs[contactSortOrderKey])
             _callAnswerStyle.value = prefs[callAnswerStyleKey] ?: "swipe"
@@ -917,6 +931,12 @@ class AppSettingsViewModel(
 
     fun exportSettingsToJson(): String {
         val backup = com.bookverse.contacts.data.model.AppSettingsBackup(
+            wallpaperColors = _wallpaperColors.value,
+            glassEngine = _glassAppearance.value.engine.name,
+            glassEffects = _glassEffects.value.name,
+            glassSurfacePercent = _glassAppearance.value.surfacePercent,
+            glassCardPercent = _glassAppearance.value.cardPercent,
+            glassCardBlur = _glassAppearance.value.blurCards,
             accentColorName = _accentColorName.value,
             fontType = _fontType.value,
             animationSpeed = _animationSpeed.value.name,
@@ -961,9 +981,21 @@ class AppSettingsViewModel(
                 val colorValue = backup.customAccentColor?.toULongOrNull()?.let { Color(it) }
                     ?: availableColors[backup.accentColorName] ?: availableColors.getValue("blue")
                 setAccentColor(colorValue)
+                val glass = GlassAppearance(
+                    surfacePercent = GlassAppearance.normalize(backup.glassSurfacePercent ?: GlassAppearance.DefaultPercent),
+                    cardPercent = GlassAppearance.normalize(backup.glassCardPercent ?: GlassAppearance.DefaultPercent),
+                    blurCards = backup.glassCardBlur ?: true, engine = GlassEngine.fromName(backup.glassEngine),
+                )
+                val effects = GlassEffects.fromName(backup.glassEffects)
 
                 val dataStore = settingsStore.dataStore(context)
                 dataStore.edit { prefs ->
+                    prefs[wallpaperColorsKey] = backup.wallpaperColors
+                    prefs[glassEngineKey] = glass.engine.name
+                    prefs[glassEffectsKey] = effects.name
+                    prefs[surfaceOpacityKey] = glass.surfacePercent
+                    prefs[cardOpacityKey] = glass.cardPercent
+                    prefs[cardBlurKey] = glass.blurCards
                     prefs[fontTypeKey] = backup.fontType
                     prefs[animationSpeedKey] = backup.animationSpeed
                     prefs[vibrationDurationKey] = backup.vibrationDuration
@@ -999,6 +1031,9 @@ class AppSettingsViewModel(
                 localeController.apply(importedLanguage)
 
                 _darkModeStyle.value = DarkModeStyle.fromName(backup.darkModeStyle)
+                _wallpaperColors.value = backup.wallpaperColors
+                _glassAppearance.value = glass
+                _glassEffects.value = effects
                 _fontType.value = backup.fontType
                 _animationSpeed.value = AnimationSpeed.fromName(backup.animationSpeed)
                 _vibrationDuration.value = backup.vibrationDuration

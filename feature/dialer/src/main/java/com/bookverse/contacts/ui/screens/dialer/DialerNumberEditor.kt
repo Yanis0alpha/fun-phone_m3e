@@ -30,6 +30,8 @@ import androidx.compose.ui.text.TextRange
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import com.bookverse.contacts.ui.theme.ExpressiveMotion
+import com.bookverse.contacts.ui.theme.expressiveDuration
 import com.bookverse.contacts.core.ui.R as CoreUiR
 
 @Composable
@@ -43,6 +45,7 @@ internal fun DialerNumberEditor(
     selectionBackgroundColor: Int,
     modifier: Modifier = Modifier,
 ) {
+    val entranceDuration = expressiveDuration(ExpressiveMotion.Press)
     val latestValue by rememberUpdatedState(value)
     val latestOnValueChange by rememberUpdatedState(onValueChange)
     @Suppress("COMPOSE_APPLIER_CALL_MISMATCH")
@@ -64,9 +67,10 @@ internal fun DialerNumberEditor(
                 setTextSize(TypedValue.COMPLEX_UNIT_PX, textSizePx)
                 applySelectionVisuals(cursorColor, selectionBackgroundColor)
                 setText(value.text)
-                setSelectionWithoutCallback(value.selection.end.coerceIn(0, value.text.length))
+                setSelectionWithoutCallback(value.selection.start, value.selection.end)
                 addTextChangedListener(
                     object : TextWatcher {
+                        private var rawStart = 0
                         private var rawChangeCursor = value.selection.end
 
                         override fun beforeTextChanged(
@@ -82,6 +86,8 @@ internal fun DialerNumberEditor(
                             before: Int,
                             count: Int,
                         ) {
+                            if (suppressTextWatcher) return
+                            rawStart = start
                             rawChangeCursor = start + count
                         }
 
@@ -98,6 +104,7 @@ internal fun DialerNumberEditor(
                                 setSelectionWithoutCallback(sanitized.selectionStart)
                                 suppressTextWatcher = false
                             }
+                            animateDigits(sanitizeDialerText(rawText.take(rawStart)).length, sanitized.selectionStart)
                             val updatedValue = TextFieldValue(
                                 text = sanitized.text,
                                 selection = TextRange(sanitized.selectionStart),
@@ -114,33 +121,25 @@ internal fun DialerNumberEditor(
         },
         update = { editText ->
             registerEditText(editText)
-            editText.onSelectionChangedListener = { position ->
-                val currentText = editText.text?.toString().orEmpty()
-                val clamped = position.coerceIn(0, currentText.length)
-                if (latestValue.text != currentText ||
-                    latestValue.selection.end != clamped
-                ) {
-                    latestOnValueChange(
-                        TextFieldValue(
-                            text = currentText,
-                            selection = TextRange(clamped),
-                        )
-                    )
+            editText.entranceMillis = entranceDuration
+            editText.onSelectionChangedListener = { start, end ->
+                val current = latestValue
+                val selection = TextRange(start, end)
+                if (editText.text?.toString() == current.text && selection != current.selection) {
+                    latestOnValueChange(current.copy(selection = selection))
                 }
             }
             val currentText = editText.text?.toString().orEmpty()
             if (currentText != value.text) {
                 editText.suppressTextWatcher = true
                 editText.setText(value.text)
-                editText.setSelectionWithoutCallback(
-                    value.selection.end.coerceIn(0, value.text.length)
-                )
+                editText.setSelectionWithoutCallback(value.selection.start, value.selection.end)
                 editText.suppressTextWatcher = false
-            } else {
-                val selection = value.selection.end.coerceIn(0, currentText.length)
-                if (editText.selectionStart != selection || editText.selectionEnd != selection) {
-                    editText.setSelectionWithoutCallback(selection)
-                }
+                val prefix = currentText.commonPrefixWith(value.text).length
+                val suffix = currentText.drop(prefix).commonSuffixWith(value.text.drop(prefix)).length
+                editText.animateDigits(prefix, value.text.length - suffix)
+            } else if (editText.selectionStart != value.selection.start || editText.selectionEnd != value.selection.end) {
+                editText.setSelectionWithoutCallback(value.selection.start, value.selection.end)
             }
             editText.setTextColor(textColor)
             editText.setTextSize(TypedValue.COMPLEX_UNIT_PX, textSizePx)
@@ -193,8 +192,9 @@ internal fun DialerDeleteButton(
     }
 }
 
-private fun DialerEditText.setSelectionWithoutCallback(position: Int) {
+private fun DialerEditText.setSelectionWithoutCallback(start: Int, end: Int = start) {
     suppressSelectionCallback = true
-    setSelection(position)
+    val length = text?.length ?: 0
+    setSelection(start.coerceIn(0, length), end.coerceIn(0, length))
     suppressSelectionCallback = false
 }

@@ -29,7 +29,7 @@ import androidx.compose.material.icons.filled.PushPin
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.outlined.PushPin
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.ElevatedCard
+import com.bookverse.contacts.ui.components.ElevatedPaperCard
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -88,6 +88,7 @@ fun NoteItem(
     deleteForeverActionIcon: ImageVector? = null,
     deleteForeverActionDescription: String? = null,
     onTagsClick: (() -> Unit)? = null,
+    modifier: Modifier = Modifier,
     tagsContent: (@Composable () -> Unit)? = null,
 ) {
     val accentColor = MaterialTheme.colorScheme.primary
@@ -114,8 +115,8 @@ fun NoteItem(
 
     var showOptionsSheet by remember { mutableStateOf(false) }
 
-    ElevatedCard(
-        modifier = Modifier
+    ElevatedPaperCard(
+        modifier = modifier
             .fillMaxWidth()
             .combinedClickable(
                 onClick = onClick,

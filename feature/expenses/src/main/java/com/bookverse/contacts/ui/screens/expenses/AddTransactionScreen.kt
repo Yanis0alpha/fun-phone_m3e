@@ -1,5 +1,6 @@
 package com.bookverse.contacts.ui.screens.expenses
 
+import com.bookverse.contacts.ui.components.FramedSurface
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -19,7 +20,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.ElevatedCard
+import com.bookverse.contacts.ui.components.ElevatedPaperCard
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -148,7 +149,6 @@ fun AddTransactionScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(backgroundColor)
     ) {
         LazyColumn(
             modifier = Modifier
@@ -167,7 +167,7 @@ fun AddTransactionScreen(
                 } else {
                     stringResource(R.string.expense_edit_transaction_title)
                 }
-                ElevatedCard(
+                ElevatedPaperCard(
                     modifier = Modifier.fillMaxWidth(),
                     colors = CardDefaults.elevatedCardColors(
                         containerColor = MaterialTheme.colorScheme.surface,
@@ -210,7 +210,7 @@ fun AddTransactionScreen(
                             }
                         }
                         if (isFixedMode) {
-                            Surface(
+                            FramedSurface(
                                 modifier = Modifier.fillMaxWidth(),
                                 shape = RoundedCornerShape(20.dp),
                                 color = MaterialTheme.colorScheme.surfaceContainerLow,
@@ -229,7 +229,7 @@ fun AddTransactionScreen(
             }
 
             item(key = "transaction_fields") {
-                ElevatedCard(
+                ElevatedPaperCard(
                     modifier = Modifier.fillMaxWidth(),
                     colors = CardDefaults.elevatedCardColors(
                         containerColor = MaterialTheme.colorScheme.surface,
@@ -270,7 +270,7 @@ fun AddTransactionScreen(
                         }
 
                         if (filteredCategories.isEmpty()) {
-                            Surface(
+                            FramedSurface(
                                 modifier = Modifier.fillMaxWidth(),
                                 shape = RoundedCornerShape(20.dp),
                                 color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.06f),

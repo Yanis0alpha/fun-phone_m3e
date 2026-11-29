@@ -25,8 +25,12 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.unit.dp
 import androidx.test.filters.SdkSuppress
+import com.bookverse.contacts.settings.GlassEngine
+import com.bookverse.contacts.settings.GlassEffects
+import com.bookverse.contacts.ui.theme.LocalGlassEffects
 import com.bookverse.contacts.settings.GlassAppearance
 import com.bookverse.contacts.ui.theme.AccentBarStyle
 import com.bookverse.contacts.ui.theme.LocalAppChromeStyle
@@ -73,8 +77,33 @@ class ExpressiveGlassSurfacesTest {
     }
 
     @Test
-    fun tabCardsSoftenPatternEdgesButNotTheForegroundOrThePaperBetweenCards() {
-        var route by mutableStateOf("contacts")
+    fun aSeparateDialogNeitherRegistersItsBodyNorReadsTheWindowCardCache() {
+        val source = HazeState(initialBlurEnabled = true)
+        var base by mutableStateOf(Color.Red)
+        compose.setContent {
+            MaterialTheme {
+                CompositionLocalProvider(LocalAppChromeStyle provides AccentBarStyle.MODERN, LocalAppBackdrop provides source,
+                    LocalGlassAppearance provides GlassAppearance(cardPercent = 30), LocalGlassEffects provides GlassEffects.ON) {
+                    SharedScreenPaper(base = base) {
+                        Dialog(onDismissRequest = {}) {
+                            AppScreenScaffold {
+                                FramedSurface(Modifier.size(80.dp).testTag("dialog-card"), color = Color.White) {
+                                    Box(Modifier.fillMaxSize())
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        fun fill() = compose.onNodeWithTag("dialog-card").captureToImage().toPixelMap().let { it[it.width / 2, it.height / 2] }
+        assertEquals(Color.White, fill())
+        compose.runOnIdle { assertEquals(1, source.areas.size); base = Color.Blue }
+        assertEquals(Color.White, fill())
+    }
+
+    @Test
+    fun eachEngineFiltersOnlyTheCardPlateAndKeepsTheGapsStill() {
         var appearance by mutableStateOf(GlassAppearance(cardPercent = 30, blurCards = false))
         var allowed by mutableStateOf(true)
         compose.setContent {
@@ -83,20 +112,21 @@ class ExpressiveGlassSurfacesTest {
                 surfaceContainerHigh = Color.White, outlineVariant = Color.Black,
             )) {
                 CompositionLocalProvider(
-                    LocalAppChromeStyle provides AccentBarStyle.MODERN, LocalGlassAppearance provides appearance,
+                    LocalAppChromeStyle provides AccentBarStyle.MODERN, LocalGlassAppearance provides appearance, LocalGlassEffects provides GlassEffects.ON,
                     LocalAppBackdrop provides remember { HazeState(initialBlurEnabled = true) }, LocalBackdropAllowed provides allowed,
                 ) {
-                    AppScreenScaffold(
-                        modifier = Modifier.size(260.dp, 200.dp), backgroundPatternKey = route,
-                        containerColor = Color.White, cachePatternForCards = true,
-                    ) {
-                        Box(Modifier.fillMaxSize()) {
-                            ScreenCardSurface(RectangleShape, Modifier.fillMaxSize().padding(bottom = 24.dp)) {
-                                Box(Modifier.fillMaxSize().testTag("card-paper"), contentAlignment = Alignment.Center) {
-                                    Box(Modifier.size(20.dp).background(Color.Blue))
+                    SharedScreenPaper(Modifier.size(260.dp, 200.dp), base = Color.White) {
+                        AppScreenScaffold(
+                            containerColor = Color.White,
+                        ) {
+                            Box(Modifier.fillMaxSize()) {
+                                ScreenCardSurface(RectangleShape, Modifier.fillMaxSize().padding(bottom = 24.dp)) {
+                                    Box(Modifier.fillMaxSize().testTag("card-paper"), contentAlignment = Alignment.Center) {
+                                        Box(Modifier.size(20.dp).background(Color.Blue))
+                                    }
                                 }
+                                Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(24.dp).testTag("gap"))
                             }
-                            Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().height(24.dp).testTag("gap"))
                         }
                     }
                 }
@@ -106,17 +136,19 @@ class ExpressiveGlassSurfacesTest {
         fun gap() = compose.onNodeWithTag("gap").captureToImage().toPixelMap().let { image ->
             (0 until image.width).map { image[it, image.height / 2] }
         }
-        for (page in listOf("contacts", "favorites", "history", "settings")) {
-            compose.runOnIdle { route = page; allowed = true; appearance = GlassAppearance(cardPercent = 30, blurCards = false) }
+        val firstPaper = compose.onNodeWithTag("shared-screen-paper").fetchSemanticsNode().id
+        for (engine in GlassEngine.entries) {
+            compose.runOnIdle { allowed = true; appearance = GlassAppearance(cardPercent = 30, blurCards = false, engine = engine) }
+            assertEquals(firstPaper, compose.onNodeWithTag("shared-screen-paper").fetchSemanticsNode().id)
             val sharp = card()
             val originalGap = gap()
             val (sharpRange, sharpEdge) = backgroundContrast(sharp)
             compose.runOnIdle { appearance = appearance.copy(blurCards = true) }
             val soft = card()
             val (softRange, softEdge) = backgroundContrast(soft)
-            assertTrue("$page: the motif must still show, without its hard edges", sharpRange > 0.1f && softRange > 0.01f && softEdge < sharpEdge / 2f)
-            assertEquals("$page: keep the gaps sharp", originalGap, gap())
-            assertEquals("$page: do not filter the foreground", foregroundEdges(sharp), foregroundEdges(soft))
+            assertTrue("$engine: the motif must still show, without its hard edges", sharpRange > 0.1f && softRange > 0.01f && softEdge < sharpEdge / 2f)
+            assertEquals("$engine: keep the gaps sharp", originalGap, gap())
+            assertEquals("$engine: do not filter the foreground", foregroundEdges(sharp), foregroundEdges(soft))
             compose.runOnIdle { appearance = appearance.copy(cardPercent = 95) }
             assertTrue(backgroundContrast(card()).first < softRange / 2f)
             compose.runOnIdle { allowed = false; appearance = GlassAppearance(cardPercent = 30) }

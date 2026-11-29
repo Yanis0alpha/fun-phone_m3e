@@ -5,6 +5,8 @@ import android.app.Activity
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.EnterExitState
+import com.bookverse.contacts.ui.components.LocalPaperInMotion
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.ExperimentalAnimationApi
@@ -20,7 +22,6 @@ import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -69,11 +70,10 @@ import com.bookverse.contacts.service.birthday.BirthdayReminderScheduler
 import com.bookverse.contacts.settings.AnimationSpeed
 import com.bookverse.contacts.settings.AnimationSpeed.Companion.LocalAnimationSpeed
 import com.bookverse.contacts.settings.Country
-import com.bookverse.contacts.settings.Fonts
 import com.bookverse.contacts.settings.TransitionType
 import com.bookverse.contacts.ui.auth.PasswordAuthDialogs
 import com.bookverse.contacts.ui.auth.rememberPasswordAuthState
-import com.bookverse.contacts.ui.components.ScreenBackdropHost
+import com.bookverse.contacts.ui.components.LocalBackdropAllowed
 import com.bookverse.contacts.ui.components.CallStateBanner
 import com.bookverse.contacts.ui.components.StatusBarProtection
 import com.bookverse.contacts.ui.navigation.HomeShortcutDestination
@@ -82,10 +82,8 @@ import com.bookverse.contacts.ui.navigation.MainTabsScaffold
 import com.bookverse.contacts.ui.navigation.NavigationEffects
 import com.bookverse.contacts.ui.navigation.NavigationItem
 import com.bookverse.contacts.ui.navigation.SecondaryScreenContent
-import com.bookverse.contacts.ui.theme.ContactsAppTheme
 import com.bookverse.contacts.ui.theme.ExpressiveMotion
 import com.bookverse.contacts.ui.theme.expressiveDuration
-import com.bookverse.contacts.ui.theme.accentPalette
 import com.bookverse.contacts.ui.viewmodel.AppSettingsViewModel
 import com.bookverse.contacts.ui.theme.AccentBarStyle
 import com.bookverse.contacts.ui.viewmodel.ContactsViewModel
@@ -145,16 +143,11 @@ fun MainScreen(
     val expensesViewModel: ExpensesViewModel = viewModel(factory = ExpensesViewModelFactory(app))
 
     val accentColor = MaterialTheme.colorScheme.primary
-    val accentSeed = MaterialTheme.accentPalette.seed
     val themeMode by appSettingsViewModel.themeMode.collectAsStateWithLifecycle()
-    val darkModeStyle by appSettingsViewModel.darkModeStyle.collectAsStateWithLifecycle()
-    val fontType by appSettingsViewModel.fontType.collectAsStateWithLifecycle()
     val animationSpeed by appSettingsViewModel.animationSpeed.collectAsStateWithLifecycle()
     val transitionType by appSettingsViewModel.transitionType.collectAsStateWithLifecycle()
     val accentBarStyle by appSettingsViewModel.accentBarStyle.collectAsStateWithLifecycle()
     val immersiveIncomingCallsEnabled by appSettingsViewModel.immersiveIncomingCalls.collectAsStateWithLifecycle()
-    val backgroundColor = MaterialTheme.colorScheme.background
-    val fontFamily = remember(fontType) { Fonts.getFontFamily(fontType) }
     val profileContact = contactsViewModel.profile.collectAsStateWithLifecycle().value
     val contacts by contactsViewModel.contacts.collectAsStateWithLifecycle()
     LaunchedEffect(contacts) {
@@ -526,33 +519,31 @@ fun MainScreen(
 
     CompositionLocalProvider(com.bookverse.contacts.ui.components.LocalAppBarStateRegistry provides appBarStates) {
         CompositionLocalProvider(LocalAnimationSpeed provides animationSpeed) {
-            ContactsAppTheme(
-                accentSeed = accentSeed,
-                fontFamily = fontFamily,
-                fontScale = 1f,
-                themeMode = themeMode,
-                darkModeStyle = darkModeStyle,
-            ) {
-                Scaffold(
-                    contentWindowInsets = WindowInsets(0, 0, 0, 0),
-                ) { paddingValues ->
-                    Box(
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .background(backgroundColor)
-                            .padding(paddingValues)
-                    ) {
-                        AnimatedContent(
-                            targetState = secondaryScreen,
-                            transitionSpec = {
-                                if (duration == 0) EnterTransition.None togetherWith ExitTransition.None
-                                else getTransitionSpec(
-                                    slideDirection = if (navState.direction == com.bookverse.contacts.ui.viewmodel.NavigationDirection.FORWARD) 1 else -1,
-                                    modern = accentBarStyle == AccentBarStyle.MODERN && initialState.usesDirectoryMotion() && targetState.usesDirectoryMotion(),
-                                )
-                            },
-                            modifier = Modifier.fillMaxSize()
-                        ) { screen ->
+            Scaffold(
+                containerColor = Color.Transparent,
+                contentWindowInsets = WindowInsets(0, 0, 0, 0),
+            ) { paddingValues ->
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(paddingValues)
+                ) {
+                    AnimatedContent(
+                        targetState = secondaryScreen,
+                        transitionSpec = {
+                            if (duration == 0) EnterTransition.None togetherWith ExitTransition.None
+                            else getTransitionSpec(
+                                slideDirection = if (navState.direction == com.bookverse.contacts.ui.viewmodel.NavigationDirection.FORWARD) 1 else -1,
+                                modern = accentBarStyle == AccentBarStyle.MODERN,
+                            )
+                        },
+                        modifier = Modifier.fillMaxSize()
+                    ) { screen ->
+                        val moving = transition.currentState != EnterExitState.Visible || transition.targetState != EnterExitState.Visible
+                        CompositionLocalProvider(
+                            LocalPaperInMotion provides moving,
+                            LocalBackdropAllowed provides (LocalBackdropAllowed.current && screen == secondaryScreen && screen?.allowsBackdrop() != false),
+                        ) {
                             when (screen) {
                                 null -> routeStateHolder.SaveableStateProvider("main") { MainTabsScaffold(
                                     pagerState = pagerState,
@@ -595,7 +586,6 @@ fun MainScreen(
                                 ) }
 
                                 else -> androidx.compose.runtime.CompositionLocalProvider(
-                                    com.bookverse.contacts.ui.components.LocalBackdropAllowed provides screen.allowsBackdrop(),
                                     com.bookverse.contacts.ui.components.LocalAppBarRoute provides screen.name,
                                     com.bookverse.contacts.ui.screens.notes.LocalNoteImagePicker provides noteImagePicker,
                                 ) { if (!awaitingEditorReference) com.bookverse.contacts.ui.auth.ProtectedScreenHost(
@@ -606,79 +596,77 @@ fun MainScreen(
                                     onLock = { passwordsViewModel.lock() },
                                     onCancel = { navigationViewModel.closeSecondary() },
                                 ) {
-                                    ScreenBackdropHost {
-                                        SecondaryScreenContent(
-                                            passwordBackupActions = passwordBackupActions,
-                                            screen = screen,
-                                            navigationViewModel = navigationViewModel,
-                                            appSettingsViewModel = appSettingsViewModel,
-                                            themeMode = themeMode,
-                                            contactsViewModel = contactsViewModel,
-                                            callContactLookup = callContactLookup,
-                                            holidaysViewModel = holidaysViewModel,
-                                            qrHistoryViewModel = qrHistoryViewModel,
-                                            notesViewModel = notesViewModel,
-                                            passwordsViewModel = passwordsViewModel,
-                                            expensesViewModel = expensesViewModel,
-                                            pomodoroViewModel = pomodoroViewModel,
-                                            contactTagViewModel = contactTagViewModel,
-                                            selectedContact = selectedContact,
-                                            onSelectedContactChange = { selectedContact = it; selectedContactId = it?.id },
-                                            contactBeingEdited = contactBeingEdited,
-                                            onContactBeingEditedChange = { contactBeingEdited = it; editedContactId = it?.id },
-                                            addContactPhone = addContactPhone,
-                                            onAddContactPhoneChange = { addContactPhone = it },
-                                            addContactCountry = addContactCountry,
-                                            onAddContactCountryChange = { addContactCountry = it },
-                                            dialerPhoneNumber = dialerPhoneNumber,
-                                            onDialerPhoneNumberChange = navigationViewModel::setDialerNumber,
-                                            editNoteData = editNoteData,
-                                            onEditNoteDataChange = { editNoteData = it; editorNoteId = it?.first?.id?.takeIf { id -> id > 0 } },
-                                            editReminderData = editReminderData,
-                                            onEditReminderDataChange = { editReminderData = it; editorNoteId = it?.first?.id?.takeIf { id -> id > 0 } },
-                                            editRecordingData = editRecordingData,
-                                            onEditRecordingDataChange = { editRecordingData = it; editorNoteId = it?.first?.id?.takeIf { id -> id > 0 } },
-                                            pendingIncomingId = pendingIncomingId,
-                                            pendingInCallId = pendingInCallId,
-                                            pendingInCallNumber = pendingInCallNumber,
-                                            selectedPasswordId = selectedPasswordId,
-                                            onSelectedPasswordIdChange = { selectedPasswordId = it },
-                                        )
-                                    }
+                                    SecondaryScreenContent(
+                                        passwordBackupActions = passwordBackupActions,
+                                        screen = screen,
+                                        navigationViewModel = navigationViewModel,
+                                        appSettingsViewModel = appSettingsViewModel,
+                                        themeMode = themeMode,
+                                        contactsViewModel = contactsViewModel,
+                                        callContactLookup = callContactLookup,
+                                        holidaysViewModel = holidaysViewModel,
+                                        qrHistoryViewModel = qrHistoryViewModel,
+                                        notesViewModel = notesViewModel,
+                                        passwordsViewModel = passwordsViewModel,
+                                        expensesViewModel = expensesViewModel,
+                                        pomodoroViewModel = pomodoroViewModel,
+                                        contactTagViewModel = contactTagViewModel,
+                                        selectedContact = selectedContact,
+                                        onSelectedContactChange = { selectedContact = it; selectedContactId = it?.id },
+                                        contactBeingEdited = contactBeingEdited,
+                                        onContactBeingEditedChange = { contactBeingEdited = it; editedContactId = it?.id },
+                                        addContactPhone = addContactPhone,
+                                        onAddContactPhoneChange = { addContactPhone = it },
+                                        addContactCountry = addContactCountry,
+                                        onAddContactCountryChange = { addContactCountry = it },
+                                        dialerPhoneNumber = dialerPhoneNumber,
+                                        onDialerPhoneNumberChange = navigationViewModel::setDialerNumber,
+                                        editNoteData = editNoteData,
+                                        onEditNoteDataChange = { editNoteData = it; editorNoteId = it?.first?.id?.takeIf { id -> id > 0 } },
+                                        editReminderData = editReminderData,
+                                        onEditReminderDataChange = { editReminderData = it; editorNoteId = it?.first?.id?.takeIf { id -> id > 0 } },
+                                        editRecordingData = editRecordingData,
+                                        onEditRecordingDataChange = { editRecordingData = it; editorNoteId = it?.first?.id?.takeIf { id -> id > 0 } },
+                                        pendingIncomingId = pendingIncomingId,
+                                        pendingInCallId = pendingInCallId,
+                                        pendingInCallNumber = pendingInCallNumber,
+                                        selectedPasswordId = selectedPasswordId,
+                                        onSelectedPasswordIdChange = { selectedPasswordId = it },
+                                    )
                                 } }
                             }
                         }
-
-                        if (accentBarStyle != AccentBarStyle.MODERN) {
-                            StatusBarProtection(retroStatusBarColor)
-                        }
-
-                        CallStateBanner(
-                            currentSecondaryScreen = secondaryScreen,
-                            accentColor = accentColor,
-                            callContactLookup = callContactLookup,
-                            onNavigate = { call ->
-                                if (call.state == CallState.DISCONNECTED) return@CallStateBanner
-                                // The user explicitly asked to return to the call, so a prior
-                                // Back-press dismissal must not linger: NavigationEffects only
-                                // clears userDismissedInCall asynchronously after IN_CALL is
-                                // already open.
-                                userDismissedInCall = false
-                                when (call.state) {
-                                    CallState.RINGING -> {
-                                        pendingIncomingId = call.id
-                                        navigationViewModel.openSecondary(SecondaryScreen.INCOMING_CALL)
-                                    }
-                                    else -> {
-                                        pendingInCallId = call.id
-                                        pendingInCallNumber = call.number
-                                        navigationViewModel.openSecondary(SecondaryScreen.IN_CALL)
-                                    }
-                                }
-                            },
-                            modifier = Modifier.align(Alignment.TopStart)
-                        )
                     }
+
+                    if (accentBarStyle != AccentBarStyle.MODERN) {
+                        StatusBarProtection(retroStatusBarColor)
+                    }
+
+                    CallStateBanner(
+                        currentSecondaryScreen = secondaryScreen,
+                        accentColor = accentColor,
+                        callContactLookup = callContactLookup,
+                        onNavigate = { call ->
+                            if (call.state == CallState.DISCONNECTED) return@CallStateBanner
+                            // The user explicitly asked to return to the call, so a prior
+                            // Back-press dismissal must not linger: NavigationEffects only
+                            // clears userDismissedInCall asynchronously after IN_CALL is
+                            // already open.
+                            userDismissedInCall = false
+                            when (call.state) {
+                                CallState.RINGING -> {
+                                    pendingIncomingId = call.id
+                                    navigationViewModel.openSecondary(SecondaryScreen.INCOMING_CALL)
+                                }
+                                else -> {
+                                    pendingInCallId = call.id
+                                    pendingInCallNumber = call.number
+                                    navigationViewModel.openSecondary(SecondaryScreen.IN_CALL)
+                                }
+                            }
+                        },
+                        modifier = Modifier.align(Alignment.TopStart)
+                    )
                 }
             }
         }
@@ -687,12 +675,4 @@ fun MainScreen(
             state = passwordAuthState,
         )
     }
-}
-
-// Calls, editors and protected routes keep their existing transition and window ownership.
-private fun SecondaryScreen?.usesDirectoryMotion(): Boolean = when (this) {
-    null, SecondaryScreen.DETAIL, SecondaryScreen.PROFILE, SecondaryScreen.ABOUT,
-    SecondaryScreen.PHONE_STATUS, SecondaryScreen.TOOLS_ORDER, SecondaryScreen.FAVORITES_ORDER,
-    SecondaryScreen.DUPLICATE_CONTACTS, SecondaryScreen.CONTACT_RECYCLE_BIN -> true
-    else -> false
 }

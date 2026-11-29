@@ -3,12 +3,10 @@ package com.bookverse.contacts.ui.components
 import android.graphics.Bitmap
 import android.net.Uri
 import androidx.compose.foundation.BorderStroke
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.BoxWithConstraintsScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -35,7 +33,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
@@ -61,8 +58,6 @@ import com.bookverse.contacts.data.model.Contact
 import com.bookverse.contacts.data.model.RecentOperation
 import com.bookverse.contacts.data.model.historyKey
 import com.bookverse.contacts.ui.theme.AppChrome
-import com.bookverse.contacts.ui.theme.LocalAppChromeStyle
-import com.bookverse.contacts.ui.theme.chromePolicy
 import com.bookverse.contacts.utils.contactPhoneOptions
 
 private enum class PhoneAction { CALL, SMS, WHATSAPP }
@@ -113,7 +108,7 @@ fun ContactActionSheet(
         shape = RoundedCornerShape(topStart = AppChrome.sheetCorner, topEnd = AppChrome.sheetCorner),
         containerColor = scheme.surfaceContainerLow,
     ) {
-        IdentitySheetBody(contact.appearanceKey) {
+        BoxWithConstraints(Modifier.fillMaxWidth()) {
             val columns = groupColumnCount(maxWidth - 32.dp, LocalDensity.current.fontScale)
             val pending = choosing
             val state = key(pending) { rememberLazyGridState() }
@@ -187,19 +182,6 @@ fun ContactActionSheet(
 }
 
 @Composable
-private fun IdentitySheetBody(key: String, content: @Composable BoxWithConstraintsScope.() -> Unit) {
-    val parent = LocalAppBackdrop.current
-    val paper = if (parent == null && LocalBackdropAllowed.current && LocalAppChromeStyle.current.chromePolicy.backdrop) rememberAppBackdrop() else null
-    CompositionLocalProvider(LocalAppBackdrop provides (paper ?: parent)) {
-        BoxWithConstraints(Modifier.fillMaxWidth()) {
-            val source = if (paper == null) Modifier else Modifier.appBackdropSource().background(MaterialTheme.colorScheme.surfaceContainerLow)
-            Box(Modifier.matchParentSize().then(source).materialShapePattern(key))
-            content()
-        }
-    }
-}
-
-@Composable
 private fun SheetSectionTitle(text: String, modifier: Modifier = Modifier) {
     Text(
         text, modifier.padding(start = 12.dp, top = 12.dp, bottom = 6.dp).semantics { heading() },
@@ -256,25 +238,28 @@ private fun IdentityPill(
             }
         }
         Surface(
-            modifier = Modifier.clip(CircleShape).expressiveDockGlass(MaterialTheme.colorScheme.surfaceContainer),
+            modifier = Modifier.clip(CircleShape),
             shape = CircleShape, color = Color.Transparent, contentColor = MaterialTheme.colorScheme.onSurface,
             border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
         ) {
-            if (wide) {
-                Row(
-                    Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 12.dp),
-                    verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    identity(Modifier.weight(1f))
-                    HeaderButtonGroup(actions = actions)
-                }
-            } else {
-                Column(
-                    Modifier.fillMaxWidth().padding(horizontal = if (centered) 36.dp else 28.dp, vertical = 18.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
-                ) {
-                    identity(Modifier.fillMaxWidth())
-                    HeaderButtonGroup(Modifier.align(Alignment.CenterHorizontally), actions)
+            Box {
+                Box(Modifier.matchParentSize().expressiveDockGlass(MaterialTheme.colorScheme.surfaceContainer))
+                if (wide) {
+                    Row(
+                        Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 12.dp),
+                        verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    ) {
+                        identity(Modifier.weight(1f))
+                        HeaderButtonGroup(actions = actions)
+                    }
+                } else {
+                    Column(
+                        Modifier.fillMaxWidth().padding(horizontal = if (centered) 36.dp else 28.dp, vertical = 18.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        identity(Modifier.fillMaxWidth())
+                        HeaderButtonGroup(Modifier.align(Alignment.CenterHorizontally), actions)
+                    }
                 }
             }
         }

@@ -152,18 +152,10 @@ class DialerModernLayoutTest {
     }
 
     @Test
-    fun numberContextShowsCallingCodeAndMatchedContact() {
+    fun numberContextShowsOnlyTheMatchedContact() {
         showSheet(dialedNumber = "3105550101", numberContext = sampleContext)
 
-        composeRule.onNodeWithTag(DIALER_CALLING_CODE_TAG)
-            .assertIsDisplayed()
-            .assertContentDescriptionEquals(
-                composeRule.activity.getString(
-                    R.string.dialer_calling_code_description,
-                    "+57",
-                    "Colombia",
-                ),
-            )
+        composeRule.onNodeWithContentDescription(composeRule.activity.getString(CoreUiR.string.country_selector)).assertDoesNotExist()
         composeRule.onNodeWithTag(DIALER_MATCHED_CONTACT_TAG)
             .assertIsDisplayed()
             .assertContentDescriptionEquals(
@@ -180,7 +172,7 @@ class DialerModernLayoutTest {
         showSheet(dialedNumber = "3105550101")
 
         composeRule.onNodeWithTag(DIALER_NUMBER_CONTEXT_TAG).assertDoesNotExist()
-        composeRule.onNodeWithTag(DIALER_CALLING_CODE_TAG).assertDoesNotExist()
+        composeRule.onNodeWithContentDescription(composeRule.activity.getString(CoreUiR.string.country_selector)).assertDoesNotExist()
         composeRule.onNodeWithTag(DIALER_MATCHED_CONTACT_TAG).assertDoesNotExist()
     }
 
@@ -221,17 +213,14 @@ class DialerModernLayoutTest {
     fun numberContextStaysUsableAtDoubleFontScale() {
         showSheet(dialedNumber = "3105550101", numberContext = sampleContext, fontScale = 2f)
 
-        composeRule.onNodeWithTag(DIALER_CALLING_CODE_TAG).assertIsDisplayed()
+        composeRule.onNodeWithContentDescription(composeRule.activity.getString(CoreUiR.string.country_selector)).assertDoesNotExist()
         composeRule.onNodeWithTag(DIALER_MATCHED_CONTACT_TAG).assertIsDisplayed()
         composeRule.onNodeWithText(composeRule.activity.getString(CoreUiR.string.call)).assertIsDisplayed()
 
         val root = composeRule.onRoot().fetchSemanticsNode().boundsInRoot
-        val code = composeRule.onNodeWithTag(DIALER_CALLING_CODE_TAG).fetchSemanticsNode().boundsInRoot
         val contact = composeRule.onNodeWithTag(DIALER_MATCHED_CONTACT_TAG)
             .fetchSemanticsNode().boundsInRoot
-        assertTrue("Calling code is clipped: $code", code.left >= root.left && code.right <= root.right)
         assertTrue("Contact name is clipped: $contact", contact.left >= root.left && contact.right <= root.right)
-        assertTrue("Calling code and contact overlap", code.right <= contact.left)
 
         val minimumPixels = with(composeRule.density) { 48.dp.toPx() }
         composeRule.onAllNodes(hasClickAction()).fetchSemanticsNodes().forEach { node ->
@@ -243,9 +232,6 @@ class DialerModernLayoutTest {
     }
 
     private val sampleContext = DialerNumberContext(
-        callingCode = "+57",
-        countryFlag = "\uD83C\uDDE8\uD83C\uDDF4",
-        countryName = "Colombia",
         contactName = "Maria Fernanda",
     )
 

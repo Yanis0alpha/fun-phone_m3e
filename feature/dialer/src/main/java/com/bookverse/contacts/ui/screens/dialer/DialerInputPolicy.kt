@@ -76,27 +76,7 @@ internal fun deleteDialerText(
     }
 }
 
-internal fun dialerCallingCodePrefix(
-    rawNumber: String,
-    countryCode: String?,
-): String? {
-    if (countryCode.isNullOrBlank()) return null
-    val sanitized = sanitizeDialerText(rawNumber)
-    val hasOwnPrefix = sanitized.startsWith("+") || sanitized.startsWith("*") || sanitized.startsWith("#")
-    val digitCount = sanitized.count(Char::isDigit)
-    val isShortNumber = digitCount in 1 until MIN_DIGITS_FOR_CALLING_CODE
-    return countryCode.takeUnless { hasOwnPrefix || isShortNumber }
-}
-
 internal const val MIN_DIGITS_FOR_CALLING_CODE = 7
-
-internal fun buildDialerTarget(
-    rawNumber: String,
-    countryCode: String?,
-): String {
-    val sanitized = sanitizeDialerText(rawNumber)
-    return dialerCallingCodePrefix(sanitized, countryCode).orEmpty() + sanitized
-}
 
 internal fun areDialerNumbersEquivalent(
     candidateNumber: String,
@@ -134,13 +114,10 @@ internal fun findExactDialerContact(
 internal fun resolveDialerAction(
     currentNumber: String,
     lastDialedNumber: String?,
-    countryCode: String?,
 ): DialerActionResolution {
     val current = sanitizeDialerText(currentNumber)
     if (current.isNotBlank()) {
-        return DialerActionResolution.Execute(
-            buildDialerTarget(current, countryCode),
-        )
+        return DialerActionResolution.Execute(current)
     }
     val previous = sanitizeDialerText(lastDialedNumber.orEmpty())
     return if (previous.isBlank()) {

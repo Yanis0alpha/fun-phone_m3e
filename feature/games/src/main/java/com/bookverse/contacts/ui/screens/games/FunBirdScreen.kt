@@ -20,7 +20,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
+import com.bookverse.contacts.ui.components.PaperCard
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
@@ -611,7 +611,7 @@ fun FunBirdScreen(
 
             Spacer(modifier = Modifier.height(12.dp))
 
-            Card(
+            PaperCard(
                 modifier = Modifier
                     .fillMaxWidth()
                     .aspectRatio(1f),

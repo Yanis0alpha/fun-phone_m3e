@@ -35,7 +35,7 @@ import androidx.compose.material.icons.filled.Repeat
 import androidx.compose.material.icons.filled.Update
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
+import com.bookverse.contacts.ui.components.PaperCard
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -451,7 +451,6 @@ fun ReminderScreen(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .background(backgroundColor)
                 .padding(padding)
                 .padding(horizontal = 18.dp)
                 .imePadding()
@@ -608,7 +607,7 @@ fun ReminderScreen(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    Card(
+                    PaperCard(
                         onClick = { reminderType = ReminderType.PERIODIC },
                         modifier = Modifier.weight(1f),
                         colors = CardDefaults.cardColors(
@@ -639,7 +638,7 @@ fun ReminderScreen(
                         }
                     }
 
-                    Card(
+                    PaperCard(
                         onClick = { reminderType = ReminderType.SINGLE_EVENT },
                         modifier = Modifier.weight(1f),
                         colors = CardDefaults.cardColors(

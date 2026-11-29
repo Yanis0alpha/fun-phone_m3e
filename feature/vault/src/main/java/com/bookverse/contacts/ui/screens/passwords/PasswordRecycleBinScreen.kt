@@ -1,5 +1,9 @@
 package com.bookverse.contacts.ui.screens.passwords
 
+import com.bookverse.contacts.ui.components.connectedRowShape
+import com.bookverse.contacts.ui.components.expressiveShape
+import com.bookverse.contacts.ui.components.ExpressiveEmptyState
+import com.bookverse.contacts.ui.components.expressiveItem
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -7,23 +11,19 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.DeleteForever
 import androidx.compose.material.icons.filled.DeleteSweep
 import androidx.compose.material.icons.filled.RestoreFromTrash
 import androidx.compose.material.icons.filled.VpnKey
-import androidx.compose.material3.Card
+import com.bookverse.contacts.ui.components.PaperCard
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -43,7 +43,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -93,36 +92,24 @@ fun PasswordRecycleBinScreen(
         snackbarHost = { AppSnackbarHost(snackbar.hostState) },
     ) { padding ->
         Box(
-            modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background).padding(padding),
+            modifier = Modifier.fillMaxSize().padding(padding),
         ) {
             if (deletedCredentials.isEmpty()) {
-                Column(
-                    modifier = Modifier.fillMaxSize().padding(horizontal = 40.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center,
-                ) {
-                    Icon(Icons.Default.Delete, contentDescription = null, modifier = Modifier.size(120.dp), tint = accentColor.copy(alpha = 0.6f))
-                    Spacer(Modifier.height(24.dp))
-                    Text(stringResource(CoreUiR.string.recycle_bin_empty), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Medium)
-                    Spacer(Modifier.height(12.dp))
-                    Text(
-                        stringResource(R.string.password_recycle_bin_empty_description),
-                        style = MaterialTheme.typography.bodyLarge,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        textAlign = TextAlign.Center,
-                    )
-                }
+                ExpressiveEmptyState(
+                    icon = Icons.Default.Delete, title = stringResource(CoreUiR.string.recycle_bin_empty),
+                    description = stringResource(R.string.password_recycle_bin_empty_description), modifier = Modifier.align(Alignment.Center),
+                )
             } else {
                 LazyColumn(
                 state = com.bookverse.contacts.ui.components.rememberDestinationListState(),
                     modifier = Modifier.fillMaxSize(),
                     contentPadding = PaddingValues(12.dp),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
                 ) {
-                    items(deletedCredentials, key = { it.id }) { credential ->
-                        Card(
-                            modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(16.dp),
+                    itemsIndexed(deletedCredentials, key = { _, item -> item.id }) { index, credential ->
+                        PaperCard(
+                            modifier = expressiveItem().fillMaxWidth(),
+                            shape = connectedRowShape(index, deletedCredentials.lastIndex),
                             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
                         ) {
                             Row(
@@ -131,7 +118,7 @@ fun PasswordRecycleBinScreen(
                                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                             ) {
                                 Box(
-                                    modifier = Modifier.size(48.dp).background(accentColor.copy(alpha = 0.15f), CircleShape),
+                                    modifier = Modifier.size(48.dp).background(accentColor.copy(alpha = 0.15f), expressiveShape(credential.id.toString())),
                                     contentAlignment = Alignment.Center,
                                 ) {
                                     Icon(Icons.Default.VpnKey, contentDescription = null, tint = accentColor)

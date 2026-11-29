@@ -152,7 +152,6 @@ internal fun DialerModernKeypadSheet(
     onOneLongPress: () -> Unit,
     onNumberLongPress: (Int) -> Unit,
     numberContext: DialerNumberContext = DialerNumberContext(),
-    onCountryClick: (() -> Unit)? = null,
     onMatchedContactClick: (() -> Unit)? = null,
     bottomInset: Dp = 0.dp,
     onHeightChanged: (Dp) -> Unit = {},
@@ -204,7 +203,6 @@ internal fun DialerModernKeypadSheet(
                 DialerNumberContextRow(
                     context = numberContext,
                     modifier = Modifier.fillMaxWidth(),
-                    onCountryClick = onCountryClick,
                     onContactClick = onMatchedContactClick,
                 )
                 DialerModernNumberRow(

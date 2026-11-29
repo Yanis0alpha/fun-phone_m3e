@@ -39,7 +39,7 @@ fun OutlinedListCard(
     if (LocalAppChromeStyle.current == AccentBarStyle.MODERN) {
         Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(GroupRowGap)) {
             items.forEachIndexed { i, item ->
-                Surface(shape = connectedRowShape(i, items.lastIndex), color = expressiveListColor()) { item() }
+                ScreenCardSurface(shape = connectedRowShape(i, items.lastIndex)) { item() }
             }
         }
         return

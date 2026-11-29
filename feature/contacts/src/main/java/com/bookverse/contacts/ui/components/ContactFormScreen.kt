@@ -374,7 +374,6 @@ fun ContactFormScreen(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(backgroundColor)
         ) {
             val personIcon = rememberVectorPainter(Icons.Outlined.Person)
             val callIcon = rememberVectorPainter(Icons.Outlined.Call)

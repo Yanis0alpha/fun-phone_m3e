@@ -114,16 +114,17 @@ class ModernFloatingActionButtonTest {
                     LocalAppBackdrop provides remember { HazeState(initialBlurEnabled = true) },
                     LocalBackdropAllowed provides allowBackdrop,
                 ) {
-                    AppScreenScaffold(
-                        containerColor = if (paintContent) MaterialTheme.colorScheme.background else backdropColor,
-                        contentOverlay = {
-                            overlayBackdrop = LocalAppBackdrop.current
-                            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                                ModernFloatingActionButton(Icons.Default.Add, "Create synthetic item", {}, Modifier.testTag("glass-fab"))
-                            }
-                        },
-                    ) {
-                        Box(Modifier.fillMaxSize().then(if (paintContent) Modifier.background(backdropColor) else Modifier))
+                    SharedScreenPaper(base = if (paintContent) MaterialTheme.colorScheme.background else backdropColor) {
+                        AppScreenScaffold(
+                            contentOverlay = {
+                                overlayBackdrop = LocalAppBackdrop.current
+                                Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                                    ModernFloatingActionButton(Icons.Default.Add, "Create synthetic item", {}, Modifier.testTag("glass-fab"))
+                                }
+                            },
+                        ) {
+                            Box(Modifier.fillMaxSize().then(if (paintContent) Modifier.background(backdropColor) else Modifier))
+                        }
                     }
                 }
             }
