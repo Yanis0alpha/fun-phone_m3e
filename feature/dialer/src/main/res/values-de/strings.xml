@@ -32,4 +32,5 @@
     <string name="dialer_calling_code_description">Vorwahl %1$s, %2$s</string>
     <string name="dialer_matched_contact_description">Gespeicherter Kontakt: %1$s</string>
     <string name="dialer_keypad_title">Ziffernblock</string>
+    <string name="dialer_clear_entire_number">Gesamte Nummer löschen</string>
 </resources>

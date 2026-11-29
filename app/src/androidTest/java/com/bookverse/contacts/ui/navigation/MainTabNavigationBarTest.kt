@@ -1,9 +1,15 @@
 package com.bookverse.contacts.ui.navigation
 
+import androidx.compose.foundation.layout.Box
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsSelected
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import com.bookverse.contacts.core.ui.R
@@ -11,6 +17,7 @@ import com.bookverse.contacts.testing.ComposeTestContent
 import com.bookverse.contacts.testing.ComposeTestHostActivity
 import java.util.concurrent.atomic.AtomicReference
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 
@@ -35,6 +42,16 @@ class MainTabNavigationBarTest {
             .performClick()
 
         assertEquals(NavigationItem.Recents.route, selectedRoute.get())
+    }
+
+    @Test
+    fun floatingBarLeavesSpaceAroundAllFourEdges() {
+        showTabs(allTabs, 0) {}
+        val space = composeRule.onNodeWithTag("dock-space").fetchSemanticsNode().boundsInRoot
+        val bar = composeRule.onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.SelectableGroup))
+            .fetchSemanticsNode().boundsInRoot
+        assertTrue(bar.left > space.left && bar.right < space.right)
+        assertTrue(bar.top > space.top && bar.bottom < space.bottom)
     }
 
     @Test
@@ -65,11 +82,13 @@ class MainTabNavigationBarTest {
         composeRule.runOnUiThread {
             ComposeTestContent.show {
                 MaterialTheme {
-                    MainTabNavigationBar(
-                        tabs = tabs,
-                        selectedPage = selectedPage,
-                        onTabSelected = onTabSelected,
-                    )
+                    Box(Modifier.testTag("dock-space")) {
+                        MainTabNavigationBar(
+                            tabs = tabs,
+                            selectedPage = selectedPage,
+                            onTabSelected = onTabSelected,
+                        )
+                    }
                 }
             }
         }

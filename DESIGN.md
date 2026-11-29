@@ -407,14 +407,18 @@ sus estados al volver desde un detalle. `MainTabPagerSync` coordina el toque y e
 indicador de la barra de navegación. Las transiciones conservan sus tipos, invierten la dirección al volver y
 respetan la velocidad elegida y la escala de animaciones del sistema.
 
-Todas las pestañas principales usan la misma `NavigationBar` Material 3 de ancho completo, con
-etiquetas y un indicador `primaryContainer`/`onPrimaryContainer`. Justo encima se encuentra la
-hoja estándar del marcador (`BottomSheetScaffold`), sin FAB. En reposo reserva el 10 % de la altura
-de la ventana (mínimo táctil de 48 dp); al deslizar hacia arriba se expande al 70 %. Tocar el asa
-permite alternar sin deslizar. Un gesto hacia abajo o Atrás vuelve a la posición de reposo, sin
-cambiar de pestaña ni borrar el número en edición. La barra permanece accesible en ambos estados.
-El teclado numérico, las acciones y las sugerencias se desplazan juntos si falta espacio. La hoja
-no se superpone a los editores, al onboarding ni a las pantallas de llamada.
+Las pestañas principales comparten una `NavigationBar` Material 3 flotante en forma de cápsula,
+con márgenes laterales e inferior, sombra y un indicador `primaryContainer`/`onPrimaryContainer`.
+La hoja del marcador (`BottomSheetScaffold`) deja libres las pestañas en las dos posiciones.
+Por encima de la barra muestra un asa al 10 % de la altura de la ventana (mínimo táctil de 48 dp).
+Al tocar el asa o deslizar hacia arriba, el teclado se abre al 70 %, limitado al espacio disponible.
+En lugar del asa aparece un grupo horizontal de cuatro botones conectados: Llamar, WhatsApp,
+Borrar y Añadir contacto. Una pulsación larga en Borrar vacía el número. Las acciones permanecen
+en el encabezado al desplazar el teclado; en pantallas estrechas el grupo permite desplazamiento
+horizontal sin ocultar las etiquetas. La hoja conserva el selector de país y el editor de número,
+pero no muestra ni consulta sugerencias, coincidencias o contactos recientes. El marcador independiente
+sí conserva sus resultados. Deslizar hacia abajo o pulsar Atrás repliega la hoja sin cambiar de
+pestaña ni borrar el número. La hoja no se superpone a los editores, al onboarding ni a las llamadas.
 
 `LiquidGlassSurface` reutiliza el backdrop con blur de 10 dp, reflejos direccionales y sombra discreta.
 Los reflejos se concentran en dos zonas opuestas y desaparecen entre ellas; nunca dibujan un aro

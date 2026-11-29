@@ -2,6 +2,7 @@ package com.bookverse.contacts.ui.navigation
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -18,6 +19,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -28,6 +30,7 @@ import androidx.compose.material3.BottomSheetScaffold
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberBottomSheetScaffoldState
@@ -44,7 +47,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.collapse
+import androidx.compose.ui.semantics.expand
+import androidx.compose.ui.semantics.paneTitle
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -63,45 +72,79 @@ internal fun MainNavigationScaffold(
     val scaffold = rememberBottomSheetScaffoldState(bottomSheetState = sheet)
     val dialerState = rememberSaveableStateHolder()
     val scope = rememberCoroutineScope()
+    val title = stringResource(R.string.dialer_keypad_title)
 
     BoxWithConstraints(modifier.fillMaxSize().imePadding()) {
-        val peek = (maxHeight * 0.10f).coerceAtLeast(48.dp)
-        val expanded = (maxHeight * 0.70f).coerceAtLeast(peek)
-        Column(Modifier.fillMaxSize()) {
+        val windowHeight = maxHeight
+        Scaffold(bottomBar = bottomBar, contentWindowInsets = WindowInsets(0, 0, 0, 0)) { padding ->
+            val dockHeight = padding.calculateBottomPadding()
+            val available = (windowHeight - dockHeight).coerceAtLeast(0.dp)
+            val peek = (windowHeight * 0.10f).coerceAtLeast(48.dp).coerceAtMost(available)
+            val expanded = (windowHeight * 0.70f).coerceIn(peek, available)
+            val peekWithDock = peek + dockHeight
+            val peekWithDockPx = with(LocalDensity.current) { peekWithDock.roundToPx() }
             BottomSheetScaffold(
-                modifier = Modifier.weight(1f).fillMaxWidth().clipToBounds()
+                modifier = Modifier
+                    .fillMaxSize()
+                    .clipToBounds()
                     .consumeWindowInsets(WindowInsets.navigationBars.only(WindowInsetsSides.Bottom))
                     .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)),
                 scaffoldState = scaffold,
                 containerColor = MaterialTheme.colorScheme.background,
-                sheetPeekHeight = peek,
+                sheetPeekHeight = peekWithDock,
                 sheetContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-                sheetDragHandle = { DialerSheetHandle(peek) },
+                sheetDragHandle = null,
                 sheetContent = {
-                    var bodyVisible by remember { mutableStateOf(false) }
-                    val showKeypad = bodyVisible || sheet.currentValue == SheetValue.Expanded ||
+                    var beyondPeek by remember { mutableStateOf(false) }
+                    val open = beyondPeek || sheet.currentValue == SheetValue.Expanded ||
                         sheet.targetValue == SheetValue.Expanded
                     Box(
-                        Modifier.fillMaxWidth().height(expanded - peek)
-                            .onGloballyPositioned { bodyVisible = it.boundsInRoot().height > 1f },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(expanded + dockHeight)
+                            .onGloballyPositioned { beyondPeek = it.boundsInRoot().height > peekWithDockPx + 1f },
                     ) {
-                        if (showKeypad) {
-                            BackHandler { scope.launch { sheet.partialExpand() } }
-                            dialerState.SaveableStateProvider("keypad") { dialerContent() }
+                        if (open) {
+                            val onCollapse: () -> Unit = { scope.launch { sheet.partialExpand() } }
+                            BackHandler(onBack = onCollapse)
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .padding(bottom = dockHeight)
+                                    .semantics {
+                                        paneTitle = title
+                                        collapse {
+                                            onCollapse()
+                                            true
+                                        }
+                                    },
+                            ) {
+                                dialerState.SaveableStateProvider("keypad") { dialerContent() }
+                            }
+                        } else {
+                            DialerSheetHandle(peek, title) { scope.launch { sheet.expand() } }
                         }
                     }
                 },
                 content = content,
             )
-            bottomBar()
         }
     }
 }
 
 @Composable
-private fun DialerSheetHandle(height: Dp) {
+private fun DialerSheetHandle(height: Dp, label: String, onExpand: () -> Unit) {
     Column(
-        modifier = Modifier.fillMaxWidth().height(height),
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(height)
+            .clickable(role = Role.Button, onClick = onExpand)
+            .semantics {
+                expand {
+                    onExpand()
+                    true
+                }
+            },
         horizontalAlignment = Alignment.CenterHorizontally,
         verticalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterVertically),
     ) {
@@ -111,12 +154,7 @@ private fun DialerSheetHandle(height: Dp) {
             horizontalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Icon(Icons.Rounded.Dialpad, contentDescription = null, modifier = Modifier.size(20.dp))
-            Text(
-                text = stringResource(R.string.dialer_keypad_title),
-                style = MaterialTheme.typography.titleSmall,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
+            Text(label, style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
 }

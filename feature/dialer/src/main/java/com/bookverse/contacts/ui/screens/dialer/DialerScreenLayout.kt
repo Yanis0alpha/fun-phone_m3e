@@ -64,7 +64,6 @@ import com.bookverse.contacts.feature.dialer.R
 import com.bookverse.contacts.ui.components.NumberKeypad
 import com.bookverse.contacts.ui.theme.AppChrome
 import com.bookverse.contacts.ui.theme.CallAcceptColor
-import com.bookverse.contacts.ui.theme.highestContrastContent
 import com.bookverse.contacts.ui.theme.chromePolicy
 import com.bookverse.contacts.ui.theme.AccentBarStyle
 import com.bookverse.contacts.core.ui.R as CoreUiR
@@ -109,13 +108,46 @@ internal fun DialerScreenLayout(
         val availableHeight = maxHeight
         val fontScale = LocalDensity.current.fontScale
         val keypadSpacing = if (compactHeight) 4.dp else 8.dp
+        val minSheetKey = (44.dp * fontScale).coerceAtLeast(48.dp)
         val compactButtonSize = when {
-            inSheet -> (44.dp * fontScale).coerceAtLeast(if (maxHeight < 400.dp) 48.dp else 56.dp)
+            inSheet -> (maxHeight * 0.14f).coerceIn(minSheetKey, maxOf(76.dp, minSheetKey))
             compactHeight && fontScale < 1.5f -> 52.dp
             else -> null
         }
 
-        val keypad: @Composable (Modifier) -> Unit = { panelModifier ->
+        Column(
+            modifier = Modifier.widthIn(max = 600.dp).fillMaxSize(),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            if (inSheet) {
+                DialerSheetActionGroup(
+                    hasNumber = dialedNumber.isNotEmpty(),
+                    onCall = onCall,
+                    onWhatsApp = onWhatsApp,
+                    onDelete = onDelete,
+                    onLongDelete = onLongDelete,
+                    onAddContact = onAddContact,
+                )
+            } else {
+                DialerResultsArea(
+                    modifier = Modifier.fillMaxWidth().weight(1f),
+                    dialedNumber = dialedNumber,
+                    suggestionEntries = suggestionEntries,
+                    filteredContacts = filteredContacts,
+                    unknownTitle = unknownTitle,
+                    accentColor = accentColor,
+                    textColor = textColor,
+                    loadContactPhoto = loadContactPhoto,
+                    onContactCall = onContactCall,
+                    onAddContact = onAddContact,
+                )
+            }
+            val panelModifier = when {
+                inSheet -> Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())
+                    .padding(horizontal = 16.dp, vertical = 8.dp)
+                compactHeight -> Modifier.fillMaxWidth().heightIn(max = availableHeight).verticalScroll(rememberScrollState())
+                else -> Modifier.fillMaxWidth()
+            }
             DialerControlPanel(
                 modifier = panelModifier,
                 accentColor = accentColor,
@@ -127,7 +159,7 @@ internal fun DialerScreenLayout(
                 vibrationPattern = vibrationPattern,
                 phoneFieldValue = phoneFieldValue,
                 dialedNumber = dialedNumber,
-                numberContext = numberContext,
+                numberContext = if (inSheet) numberContext.copy(contactName = null) else numberContext,
                 onCountryClick = onCountryClick,
                 onMatchedContactClick = onMatchedContactClick,
                 onValueChange = onValueChange,
@@ -143,39 +175,6 @@ internal fun DialerScreenLayout(
                 keypadButtonSize = compactButtonSize,
                 keypadSpacing = keypadSpacing,
             )
-        }
-
-        Column(
-            modifier = Modifier
-                .widthIn(max = 600.dp)
-                .fillMaxWidth()
-                .fillMaxSize(),
-            horizontalAlignment = Alignment.CenterHorizontally,
-        ) {
-            DialerResultsArea(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .weight(1f),
-                keypad = if (inSheet) ({ keypad(Modifier.fillMaxWidth()) }) else null,
-                dialedNumber = dialedNumber,
-                suggestionEntries = suggestionEntries,
-                filteredContacts = filteredContacts,
-                unknownTitle = unknownTitle,
-                accentColor = accentColor,
-                textColor = textColor,
-                loadContactPhoto = loadContactPhoto,
-                onContactCall = onContactCall,
-                onAddContact = onAddContact,
-            )
-            if (!inSheet) {
-                keypad(
-                    if (compactHeight) {
-                        Modifier.fillMaxWidth().heightIn(max = availableHeight).verticalScroll(rememberScrollState())
-                    } else {
-                        Modifier.fillMaxWidth()
-                    },
-                )
-            }
         }
     }
 }
@@ -194,7 +193,6 @@ internal fun DialerResultsArea(
     loadContactPhoto: suspend (Uri) -> Bitmap?,
     onContactCall: (String) -> Unit,
     onAddContact: () -> Unit,
-    keypad: (@Composable () -> Unit)? = null,
 ) {
     val showAddContactCta = dialedNumber.isNotBlank() && dialedNumber.none { it == '*' || it == '#' }
 
@@ -203,7 +201,6 @@ internal fun DialerResultsArea(
         contentPadding = contentPadding,
         verticalArrangement = Arrangement.spacedBy(if (modern) 2.dp else 8.dp),
     ) {
-        if (keypad != null) item(key = "keypad") { keypad() }
         if (dialedNumber.isEmpty()) {
             item(key = "dialer_suggestions_title") {
                 DialerSectionHeading(
@@ -366,21 +363,23 @@ private fun DialerControlPanel(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 val canAddContact = dialedNumber.isNotEmpty()
-                IconButton(
-                    onClick = onAddContact,
-                    enabled = canAddContact,
-                    modifier = Modifier.size(48.dp),
-                ) {
-                    Icon(
-                        imageVector = Icons.Outlined.PersonAddAlt1,
-                        contentDescription = stringResource(R.string.add_contact),
-                        tint = if (canAddContact) {
-                            accentColor
-                        } else {
-                            colorScheme.onSurface.copy(alpha = 0.38f)
-                        },
-                        modifier = Modifier.size(26.dp),
-                    )
+                if (!inSheet) {
+                    IconButton(
+                        onClick = onAddContact,
+                        enabled = canAddContact,
+                        modifier = Modifier.size(48.dp),
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.PersonAddAlt1,
+                            contentDescription = stringResource(R.string.add_contact),
+                            tint = if (canAddContact) {
+                                accentColor
+                            } else {
+                                colorScheme.onSurface.copy(alpha = 0.38f)
+                            },
+                            modifier = Modifier.size(26.dp),
+                        )
+                    }
                 }
 
                 Surface(
@@ -414,16 +413,18 @@ private fun DialerControlPanel(
                     }
                 }
 
-                Box(
-                    modifier = Modifier.size(48.dp),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    DialerDeleteButton(
-                        enabled = canAddContact,
-                        tint = accentColor,
-                        onClick = onDelete,
-                        onLongClick = onLongDelete,
-                    )
+                if (!inSheet) {
+                    Box(
+                        modifier = Modifier.size(48.dp),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        DialerDeleteButton(
+                            enabled = canAddContact,
+                            tint = accentColor,
+                            onClick = onDelete,
+                            onLongClick = onLongDelete,
+                        )
+                    }
                 }
             }
 
@@ -443,32 +444,34 @@ private fun DialerControlPanel(
                 keyContainerColor = if (inSheet) colorScheme.surfaceContainerHighest else null,
             )
 
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                DialerActionButton(
-                    modifier = Modifier.weight(1f),
-                    icon = Icons.Outlined.Whatsapp,
-                    label = stringResource(CoreUiR.string.recent_type_whatsapp),
-                    iconContentDescription = stringResource(CoreUiR.string.whatsapp_action),
-                    containerColor = if (isMinimal) {
-                        colorScheme.surface
-                    } else {
-                        accentColor.copy(alpha = 0.14f)
-                    },
-                    contentColor = colorScheme.onSurface,
-                    onClick = onWhatsApp,
-                )
-                DialerActionButton(
-                    modifier = Modifier.weight(1f),
-                    icon = Icons.Outlined.Call,
-                    label = stringResource(CoreUiR.string.call),
-                    containerColor = CallAcceptColor,
-                    contentColor = if (inSheet) highestContrastContent(CallAcceptColor) else contentColorFor(CallAcceptColor),
-                    onClick = onCall,
-                )
+            if (!inSheet) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    DialerActionButton(
+                        modifier = Modifier.weight(1f),
+                        icon = Icons.Outlined.Whatsapp,
+                        label = stringResource(CoreUiR.string.recent_type_whatsapp),
+                        iconContentDescription = stringResource(CoreUiR.string.whatsapp_action),
+                        containerColor = if (isMinimal) {
+                            colorScheme.surface
+                        } else {
+                            accentColor.copy(alpha = 0.14f)
+                        },
+                        contentColor = colorScheme.onSurface,
+                        onClick = onWhatsApp,
+                    )
+                    DialerActionButton(
+                        modifier = Modifier.weight(1f),
+                        icon = Icons.Outlined.Call,
+                        label = stringResource(CoreUiR.string.call),
+                        containerColor = CallAcceptColor,
+                        contentColor = contentColorFor(CallAcceptColor),
+                        onClick = onCall,
+                    )
+                }
             }
         }
     }

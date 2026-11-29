@@ -42,7 +42,6 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import com.bookverse.contacts.data.model.Contact
 import com.bookverse.contacts.data.model.ContactPhone
 import com.bookverse.contacts.data.model.RecentType
-import com.bookverse.contacts.data.model.historyKey
 import com.bookverse.contacts.settings.Countries
 import com.bookverse.contacts.settings.Country
 import com.bookverse.contacts.ui.components.AppSnackbarHost
@@ -101,10 +100,6 @@ fun DialerScreen(
     val unknownTitle = stringResource(CoreUiR.string.unknown)
     val vibrationDuration by appSettingsViewModel.vibrationDuration.collectAsStateWithLifecycle()
     val vibrationPattern by appSettingsViewModel.vibrationPattern.collectAsStateWithLifecycle()
-    val profileContact = directory.profile.collectAsStateWithLifecycle().value
-    val localRecents by directory.localOperations.collectAsStateWithLifecycle()
-    val callLogRecents by directory.callLogs.collectAsStateWithLifecycle()
-    val topUsedContacts by directory.topUsedContacts.collectAsStateWithLifecycle(initialValue = emptyList())
     val speedDialContacts by appSettingsViewModel.speedDialContacts.collectAsStateWithLifecycle()
 
     val coroutineScope = rememberCoroutineScope()
@@ -157,38 +152,6 @@ fun DialerScreen(
         }
     }
 
-    val allContacts by directory.contacts.collectAsStateWithLifecycle()
-
-    val smartSuggestions = remember(localRecents, callLogRecents, topUsedContacts) {
-        buildSmartSuggestions(
-            localRecents = localRecents,
-            callLogRecents = callLogRecents,
-            topUsedContacts = topUsedContacts
-        )
-    }
-
-    val suggestionEntries = remember(smartSuggestions) {
-        smartSuggestions.mapNotNull { operation ->
-            val targetNumber = operation.target.ifBlank {
-                operation.contact.phones.firstOrNull()?.number.orEmpty()
-            }
-            targetNumber.takeIf { it.isNotBlank() }?.let {
-                DialerSuggestionEntry(
-                    key = operation.historyKey,
-                    contact = operation.contact,
-                    number = it
-                )
-            }
-        }
-    }
-
-    val contactSearchIndex = remember(allContacts) {
-        buildDialerContactSearchIndex(allContacts)
-    }
-    val filteredContacts = remember(contactSearchIndex, dialedNumber) {
-        filterDialerContacts(contactSearchIndex, dialedNumber)
-    }
-
     fun sanitizeDialerInput(value: String): String {
         return sanitizeDialerText(value)
     }
@@ -199,12 +162,13 @@ fun DialerScreen(
 
     val fullNumber = buildFullNumber(dialedNumber)
     val countryCallingCodeSet = remember(countryCallingCodeDigits) { countryCallingCodeDigits.toSet() }
-    val matchedContactName = remember(fullNumber, allContacts, countryCallingCodeSet) {
-        findExactDialerContact(fullNumber, allContacts, countryCallingCodeSet)?.name
-    }
-    val singleSuggestedContact = filteredContacts.singleOrNull()
-        ?.takeIf { matchedContactName == null }
-    val chipContactName = matchedContactName ?: singleSuggestedContact?.contact?.name
+    val results = if (inSheet) DialerLookupResults.Empty else rememberStandaloneDialerResults(
+        directory = directory,
+        dialedNumber = dialedNumber,
+        fullNumber = fullNumber,
+        countryCodes = countryCallingCodeSet,
+    )
+    val chipContactName = results.chipContactName
     val numberContext = remember(selectedCountry, chipContactName) {
         val country = selectedCountry
         DialerNumberContext(
@@ -335,10 +299,10 @@ fun DialerScreen(
             )
         }
 
-        val existsInContacts = allContacts.any { contact ->
+        val existsInContacts = directory.contacts.value.any { contact ->
             contact.phones.any { matchesCandidate(it.number) }
         }
-        val existsInProfile = profileContact?.phones?.any { matchesCandidate(it.number) } ?: false
+        val existsInProfile = directory.profile.value?.phones?.any { matchesCandidate(it.number) } ?: false
 
         return NumberExistenceResult(existsInContacts, existsInProfile)
     }
@@ -396,7 +360,7 @@ fun DialerScreen(
         }
     }
 
-    LaunchedEffect(Unit) {
+    LaunchedEffect(dataStore) {
         val storedNumber = runCatching {
             dataStore.data.firstOrNull()?.get(LAST_DIALED_NUMBER_KEY)
         }.getOrNull()
@@ -404,8 +368,6 @@ fun DialerScreen(
         if (!storedNumber.isNullOrBlank()) {
             lastDialedNumber = sanitizeDialerInput(storedNumber)
         }
-
-        directory.fetchAllRecentOperations()
     }
 
     LaunchedEffect(phoneNumber) {
@@ -455,7 +417,7 @@ fun DialerScreen(
         onCallPhoneNumber(context, number)
     }
     val onMatchedContactClick: () -> Unit = {
-        val suggested = singleSuggestedContact
+        val suggested = results.singleSuggestedContact
         if (suggested != null) {
             onContactCall(suggested.primaryPhone)
         } else {
@@ -526,8 +488,8 @@ fun DialerScreen(
                 topInset = paddingValues.calculateTopPadding(),
                 bottomInset = (keypadSheetHeight - paddingValues.calculateBottomPadding()).coerceAtLeast(0.dp),
                 dialedNumber = dialedNumber,
-                suggestionEntries = suggestionEntries,
-                filteredContacts = filteredContacts,
+                suggestionEntries = results.suggestions,
+                filteredContacts = results.filteredContacts,
                 unknownTitle = unknownTitle,
                 accentColor = accentColor,
                 textColor = textColor,
@@ -554,8 +516,8 @@ fun DialerScreen(
                 numberContext = numberContext,
                 onCountryClick = { showCountryModal = true },
                 onMatchedContactClick = onMatchedContactClick,
-                suggestionEntries = suggestionEntries,
-                filteredContacts = filteredContacts,
+                suggestionEntries = results.suggestions,
+                filteredContacts = results.filteredContacts,
                 unknownTitle = unknownTitle,
                 onValueChange = onDialerValueChange,
                 registerEditText = { dialerEditTextRef.value = it },

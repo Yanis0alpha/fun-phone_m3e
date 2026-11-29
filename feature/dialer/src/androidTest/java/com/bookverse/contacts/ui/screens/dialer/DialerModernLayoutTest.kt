@@ -46,7 +46,7 @@ class DialerModernLayoutTest {
 
         val minimumPixels = with(composeRule.density) { 48.dp.toPx() }
         val actions = composeRule.onAllNodes(hasClickAction()).fetchSemanticsNodes()
-        assertEquals(4, actions.size)
+        assertEquals(12 + 4, actions.size)
         actions.forEach { node ->
             assertTrue(
                 "Dialer action is narrower than 48dp: ${node.boundsInRoot}",
@@ -172,7 +172,7 @@ class DialerModernLayoutTest {
                     "Maria Fernanda",
                 ),
             )
-        assertEquals(4, composeRule.onAllNodes(hasClickAction()).fetchSemanticsNodes().size)
+        assertEquals(12 + 4, composeRule.onAllNodes(hasClickAction()).fetchSemanticsNodes().size)
     }
 
     @Test
