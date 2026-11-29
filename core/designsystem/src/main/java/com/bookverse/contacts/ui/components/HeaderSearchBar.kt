@@ -33,7 +33,7 @@ internal fun HeaderSearchBar(modifier: Modifier = Modifier, inputField: @Composa
         shape = CircleShape,
         colors = SearchBarDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
         tonalElevation = 0.dp,
-        shadowElevation = 2.dp,
+        shadowElevation = 0.dp,
         content = {},
     )
 }

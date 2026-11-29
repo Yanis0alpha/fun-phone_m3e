@@ -92,7 +92,6 @@
     <string name="select_birthday">Select birthday</string>
     <string name="ringtone">Ringtone</string>
     <string name="select_ringtone">Select ringtone</string>
-    <string name="send_sms">Send SMS</string>
     <string name="send_email">Send email</string>
     <string name="add_profile_success">Profile created successfully</string>
     <string name="add_contact_error">Error adding contact</string>

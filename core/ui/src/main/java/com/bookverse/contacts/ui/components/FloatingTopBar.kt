@@ -2,6 +2,7 @@ package com.bookverse.contacts.ui.components
 
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.border
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -85,53 +86,57 @@ internal fun FloatingTopBar(
         val maxActions = (width - if (onBackClick == null) 136.dp else 184.dp).coerceAtLeast(48.dp)
         Column(Modifier.width(width)) {
             Spacer(Modifier.height(range * expansion))
-            Box(Modifier.fillMaxWidth().shadow(4.dp, MaterialTheme.shapes.extraLarge, clip = true)) {
+            val frame = MaterialTheme.shapes.large
+            Box(Modifier.fillMaxWidth().shadow(4.dp, frame, clip = true).border(1.dp, scheme.outlineVariant, frame)) {
                 val fill = if (modern && LocalBackdropAllowed.current) {
                     Modifier.appBackdropSurface(color = container)
                 } else {
                     Modifier.background(container)
                 }
                 Box(Modifier.matchParentSize().then(fill))
-                TopAppBar(
-                    modifier = Modifier.padding(start = if (onBackClick == null) 12.dp else 2.dp, end = 4.dp),
-                    windowInsets = WindowInsets(0, 0, 0, 0),
-                    expandedHeight = 56.dp,
-                    scrollBehavior = if (modern || searchContent != null) null else scrollBehavior,
-                    colors = topBarColors(style),
-                    navigationIcon = {
-                        if (onBackClick != null) FilledTonalIconButton(
-                            onClick = onBackClick,
-                            colors = IconButtonDefaults.filledTonalIconButtonColors(
-                                containerColor = scheme.surfaceContainerHighest, contentColor = scheme.onSurface,
-                            ),
-                        ) { Icon(navigationIcon, navigationLabel) }
-                    },
-                    title = {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Text(
-                                title, Modifier.weight(1f, fill = false).semantics { heading() },
-                                style = if (style == AccentBarStyle.MINIMAL) {
-                                    typography.titleMedium
-                                } else {
-                                    lerp(typography.titleLarge, typography.headlineLarge, expansion)
-                                },
-                                fontWeight = FontWeight.SemiBold,
-                                maxLines = 1, overflow = TextOverflow.Ellipsis,
-                            )
-                            if (count != null) {
-                                Spacer(Modifier.width(6.dp))
-                                CountBadge(count, scheme.surfaceContainerHigh, scheme.onSurfaceVariant, onCountClick)
+                Column {
+                    TopAppBar(
+                        modifier = Modifier.padding(start = if (onBackClick == null) 12.dp else 2.dp, end = 4.dp),
+                        windowInsets = WindowInsets(0, 0, 0, 0),
+                        expandedHeight = 56.dp,
+                        scrollBehavior = if (modern || searchContent != null) null else scrollBehavior,
+                        colors = topBarColors(style),
+                        navigationIcon = {
+                            if (onBackClick != null) FilledTonalIconButton(
+                                onClick = onBackClick,
+                                colors = IconButtonDefaults.filledTonalIconButtonColors(
+                                    containerColor = scheme.surfaceContainerHighest, contentColor = scheme.onSurface,
+                                ),
+                            ) { Icon(navigationIcon, navigationLabel) }
+                        },
+                        title = {
+                            Row(verticalAlignment = Alignment.CenterVertically) {
+                                Text(
+                                    title, Modifier.weight(1f, fill = false).semantics { heading() },
+                                    style = if (style == AccentBarStyle.MINIMAL) {
+                                        typography.titleMedium
+                                    } else {
+                                        lerp(typography.titleLarge, typography.headlineLarge, expansion)
+                                    },
+                                    fontWeight = FontWeight.SemiBold,
+                                    maxLines = 1, overflow = TextOverflow.Ellipsis,
+                                )
+                                if (count != null) {
+                                    Spacer(Modifier.width(6.dp))
+                                    CountBadge(count, scheme.surfaceContainerHigh, scheme.onSurfaceVariant, onCountClick)
+                                }
                             }
+                        },
+                        actions = {
+                            if (actions != null) HeaderButtonGroup(Modifier.widthIn(max = maxActions), actions)
+                        },
+                    )
+                    if (searchContent != null || searchAction != null) {
+                        Box(Modifier.fillMaxWidth().padding(start = 8.dp, end = 8.dp, top = 2.dp, bottom = 8.dp)) {
+                            if (searchContent != null) searchContent() else searchAction?.let { AppBarSearchEntry(it) }
                         }
-                    },
-                    actions = {
-                        if (actions != null) HeaderButtonGroup(Modifier.widthIn(max = maxActions), actions)
-                    },
-                )
-            }
-            if (searchContent != null || searchAction != null) {
-                Spacer(Modifier.height(6.dp))
-                if (searchContent != null) searchContent() else searchAction?.let { AppBarSearchEntry(it) }
+                    }
+                }
             }
         }
     }

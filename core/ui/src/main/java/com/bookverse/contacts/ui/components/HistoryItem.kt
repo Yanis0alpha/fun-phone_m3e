@@ -1,11 +1,11 @@
 package com.bookverse.contacts.ui.components
 
-import com.bookverse.contacts.utils.ContactDisplay
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -21,11 +21,13 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -33,7 +35,9 @@ import com.bookverse.contacts.core.ui.R
 import com.bookverse.contacts.data.model.RecentOperation
 import com.bookverse.contacts.data.model.RecentType
 import com.bookverse.contacts.settings.LocaleController
+import com.bookverse.contacts.utils.ContactDisplay
 import com.bookverse.contacts.utils.ContactDisplay.toRelativeDate
+import com.bookverse.contacts.utils.isActionablePhoneNumber
 import java.text.SimpleDateFormat
 import java.util.Date
 
@@ -46,7 +50,8 @@ fun HistoryItem(
     onEditBeforeDial: ((String) -> Unit)? = null
 ) {
     val context = LocalContext.current
-    val timeFormat = SimpleDateFormat("HH:mm", LocaleController.effectiveLocale(context))
+    val locale = LocaleController.effectiveLocale(context)
+    val timeFormat = remember(locale) { SimpleDateFormat("HH:mm", locale) }
     val (icon, label) = when (operation.type) {
         RecentType.WHATSAPP_OPEN -> Icons.Default.Whatsapp to stringResource(R.string.recent_type_whatsapp)
         RecentType.CALL_SENT -> Icons.AutoMirrored.Filled.CallMade to stringResource(R.string.recent_type_call_sent)
@@ -63,10 +68,11 @@ fun HistoryItem(
         RecentType.CALL_UNKNOWN -> Icons.Default.DeviceUnknown to stringResource(R.string.recent_type_call_unknown)
     }
 
+    val rowAction = if (onEditBeforeDial != null && operation.target.isActionablePhoneNumber()) {
+        Modifier.clickable(role = Role.Button, onClickLabel = stringResource(R.string.edit_number_before_call)) { onEditBeforeDial(operation.target) }
+    } else Modifier
     Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(vertical = 8.dp),
+        modifier = Modifier.fillMaxWidth().then(rowAction).heightIn(min = 48.dp).padding(vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Column(modifier = Modifier.weight(1f), horizontalAlignment = Alignment.Start) {
@@ -79,7 +85,7 @@ fun HistoryItem(
                 Spacer(modifier = Modifier.width(4.dp))
                 Icon(
                     imageVector = icon,
-                    contentDescription = label,
+                    contentDescription = null,
                     tint = secondaryTextColor,
                     modifier = Modifier.size(16.dp)
                 )
@@ -89,11 +95,6 @@ fun HistoryItem(
                 text = operation.target,
                 color = secondaryTextColor,
                 fontSize = 14.sp,
-                modifier = if (onEditBeforeDial != null) {
-                    Modifier.clickable { onEditBeforeDial(operation.target) }
-                } else {
-                    Modifier
-                }
             )
         }
         Column(modifier = Modifier.weight(1f), horizontalAlignment = Alignment.End) {

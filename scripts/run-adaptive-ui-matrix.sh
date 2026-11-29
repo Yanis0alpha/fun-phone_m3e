@@ -73,13 +73,14 @@ app_test_classes="com.bookverse.contacts.ui.screens.settings.OnboardingRestorati
 app_test_classes+=",com.bookverse.contacts.ui.navigation.MainTabNavigationBarTest"
 app_test_classes+=",com.bookverse.contacts.ui.navigation.MainDialerSheetTest"
 app_test_classes+=",com.bookverse.contacts.ui.components.ModernChromeTest#floatingSecondaryHeaderGroupsActionsWithoutMergingTheirTargets"
+app_test_classes+=",com.bookverse.contacts.ui.components.ModernChromeTest#theRectangularFrameContinuesAlongsideTheIdleAndEditableSearchField"
 app_test_classes+=",com.bookverse.contacts.ui.screens.tools.ToolsPresetSelectorTest"
 app_test_classes+=",com.bookverse.contacts.ui.AccessibilityCoreContractTest"
 
 suites=(
   "$test_package|$app_package|$app_test_classes"
-  "com.bookverse.contacts.core.ui.test|com.bookverse.contacts.core.ui.test|com.bookverse.contacts.ui.auth.PasswordAuthDialogsTest"
-  "com.bookverse.contacts.feature.dialer.test|com.bookverse.contacts.feature.dialer.test|com.bookverse.contacts.ui.screens.dialer.DialerNumberEditorTest,com.bookverse.contacts.ui.screens.dialer.DialerSheetRevealTest"
+  "com.bookverse.contacts.core.ui.test|com.bookverse.contacts.core.ui.test|com.bookverse.contacts.ui.auth.PasswordAuthDialogsTest,com.bookverse.contacts.ui.components.ContactActionSheetTest"
+  "com.bookverse.contacts.feature.dialer.test|com.bookverse.contacts.feature.dialer.test|com.bookverse.contacts.ui.screens.dialer.DialerNumberEditorTest,com.bookverse.contacts.ui.screens.dialer.DialerSheetRevealTest,com.bookverse.contacts.ui.screens.history.HistoryDayGridTest"
   "com.bookverse.contacts.feature.settings.test|com.bookverse.contacts.feature.settings.test|com.bookverse.contacts.ui.screens.settings.OnboardingFlowScreenTest,com.bookverse.contacts.ui.screens.settings.BlockedNumbersDialogsTest,com.bookverse.contacts.ui.screens.settings.SettingsComponentsTest"
 )
 

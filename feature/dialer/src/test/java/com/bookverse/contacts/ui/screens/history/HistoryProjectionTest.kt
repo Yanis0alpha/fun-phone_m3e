@@ -128,6 +128,23 @@ class HistoryProjectionTest {
         assertEquals(listOf(11L), allIds.callLogIds)
     }
 
+    @Test
+    fun sheetUsesTheSameIdentityAsTheDayGridAndNeverIncludesAnotherDayOrNumber() {
+        val latest = recent(1, "", 205, phone = "5550100").let { it.copy(contact = it.contact.copy(phones = emptyList())) }
+        val earlier = recent(2, "", 204, phone = "555-0100", type = RecentType.CALL_SENT)
+        val previousDay = recent(3, "", 105, phone = "5550100")
+        val other = recent(4, "", 203, phone = "5550200")
+        val saved = recent(5, "5550100", 202, phone = "5550100")
+        val withheld = recent(6, "", 201, phone = "-1")
+        val secondWithheld = recent(7, "", 200, phone = "-1")
+        val day: (Long) -> String = { (it / 100).toString() }
+        val view = buildHistoryProjection(listOf(previousDay, other, saved, earlier), listOf(latest, withheld, secondWithheld), null, formatDate = day)
+        assertEquals(listOf(latest, other, saved, withheld, secondWithheld), view.groupedOperations.getValue("2"))
+        assertEquals(listOf("5550100"), latest.displayContact().phones.map { it.number })
+        assertEquals(listOf(latest, earlier), operationsForHistoryEntry(view.allRecents, latest, day))
+        assertEquals(listOf(withheld), operationsForHistoryEntry(view.allRecents, withheld, day))
+    }
+
     private fun recent(
         id: Long,
         contactId: String,

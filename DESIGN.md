@@ -57,9 +57,10 @@ flowchart TD
     Main --> Contacts[Contactos]
     Main --> History[Historial]
     Main --> Tools[Herramientas]
-    Favorites --> Detail[Detalle de contacto]
-    Contacts --> Detail
-    History --> Detail
+    Favorites --> Identity[Hoja de contacto o número]
+    Contacts --> Identity
+    History --> Identity
+    Identity --> Detail[Detalle de contacto guardado]
     Main --> Dialer[Hoja persistente del marcador]
     Tools --> Productivity[Notas · Gastos · Pomodoro]
     Tools --> Protected[Contraseñas · contenido protegido]
@@ -210,7 +211,8 @@ sea realmente común.
 ### Barras y acciones
 
 - Usar `MainTopBar` en las pestañas y `SecondaryTopBar` en destinos con regreso.
-- Las barras comunes flotan bajo el área segura, con margen horizontal, esquinas amplias y sombra.
+- Un marco rectangular flotante con esquinas redondeadas, contorno y sombra contiene el título, las
+  acciones y, cuando procede, la búsqueda. Respeta el área segura y deja margen a ambos lados.
   Las acciones relacionadas forman un grupo horizontal conectado (huecos de 2 dp) con un target
   de 48 dp por botón; si falta ancho, el grupo permite desplazarse sin borrar el título ni ocultar Atrás.
   Seleccionar contactos o llamadas usa el mismo encabezado compacto con Cancelar, Seleccionar todo y Borrar.
@@ -253,11 +255,24 @@ lista filtrada y sin duplicados.
   columnas independientes. Cada grupo vertical tiene esquinas exteriores de 24 dp e interiores
   de 4 dp: primera fila redonda arriba, última abajo, interiores casi planas y fila única redonda.
   La búsqueda conserva las categorías y recalcula las esquinas sólo con las opciones visibles.
+- Historial usa la misma geometría de grupos. Las fechas ocupan todo el ancho; las llamadas se
+  distribuyen en columnas según el espacio y la escala de texto. Cada columna redondea su propia
+  primera y última fila aunque la última línea esté incompleta.
+- Las pestañas y las hojas de identidad tienen un fondo de siluetas tonales estáticas. La semilla
+  del destino mantiene su posición al recomponer. Las fotos y sus iniciales comparten una máscara
+  por identidad (círculo, arco, guijarro, cuadrado suave, trébol o galleta), sin modificar la foto.
+  El fondo no se extiende a editores, destinos protegidos o llamadas.
 - Los grids deben responder al ancho disponible; el número configurable de columnas nunca puede
   producir targets ilegibles o inaccesibles.
 
 ### Diálogos, sheets y feedback
 
+- Un toque en un contacto de la agenda o de favoritos abre `ContactActionSheet`; desde allí se abre
+  la ficha completa. Los accesos directos a la ficha y al perfil siguen siendo directos. Historial
+  abre la misma hoja para el contacto o número de ese día. La identidad y los botones conectados
+  comparten una cápsula; en pantallas estrechas, los botones pasan debajo del nombre sin salir de ella.
+  Con varios números se elige uno en la misma hoja; sin número no se habilitan llamadas o chats.
+  Tocar una entrada del historial de la hoja permite editar el número antes de marcar.
 - Un diálogo se reserva para decisiones bloqueantes, autenticación o confirmación de riesgo.
 - Un snackbar comunica resultados recuperables o confirmaciones breves.
 - No apilar diálogos. Cerrar o resolver la superficie actual antes de presentar la siguiente.
@@ -402,7 +417,7 @@ arrastrar la propia barra no cambia su altura. Cada estilo conserva sus offsets 
 El título, contador, Atrás y acciones comparten una fila que baja al expandirse; no quedan iconos
 aislados junto a la barra de estado. La tipografía interpola sus roles sin duplicar el título.
 Las pantallas con búsqueda declaran `AppBarSearchAction`: los tres estilos muestran una barra
-Material 3 (`DockedSearchBar`) separada bajo el título flotante. Tanto la entrada como el campo
+Material 3 (`DockedSearchBar`) bajo el título, dentro del mismo marco flotante. Tanto la entrada como el campo
 editable muestran una lupa en una forma tonal redondeada; no es un segundo botón. El área mínima
 es de 56 dp y crece con la fuente. El destino conserva la consulta, el foco y los resultados en su
 contenido, sin abrir otro panel. Moderno compacta el encabezado al buscar y recupera su expansión

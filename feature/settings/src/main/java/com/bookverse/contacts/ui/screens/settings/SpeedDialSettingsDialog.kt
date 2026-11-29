@@ -2,6 +2,8 @@ package com.bookverse.contacts.ui.screens.settings
 
 import android.graphics.Bitmap
 import android.net.Uri
+import com.bookverse.contacts.ui.components.appearanceKey
+import com.bookverse.contacts.ui.components.expressiveShape
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -366,14 +368,14 @@ private fun ContactPickerItem(
                     contentDescription = null,
                     modifier = Modifier
                         .size(40.dp)
-                        .clip(CircleShape),
+                        .clip(expressiveShape(contact.appearanceKey)),
                     contentScale = ContentScale.Crop
                 )
             } else {
                 Box(
                     modifier = Modifier
                         .size(40.dp)
-                        .clip(CircleShape)
+                        .clip(expressiveShape(contact.appearanceKey))
                         .background(accentColor.copy(alpha = 0.15f)),
                     contentAlignment = Alignment.Center
                 ) {

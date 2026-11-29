@@ -1,24 +1,17 @@
 package com.bookverse.contacts.ui.screens.history
 
-import com.bookverse.contacts.ui.components.ContactAvatarText
-import com.bookverse.contacts.utils.ContactDisplay
-import com.bookverse.contacts.utils.PhoneActionLauncher
 import android.telephony.PhoneNumberUtils
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.CallMade
 import androidx.compose.material.icons.automirrored.filled.CallMissed
@@ -27,7 +20,6 @@ import androidx.compose.material.icons.automirrored.filled.CallReceived
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.DeviceUnknown
 import androidx.compose.material.icons.filled.HideSource
-import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.Whatsapp
 import androidx.compose.material.icons.outlined.Call
 import androidx.compose.material3.Icon
@@ -38,11 +30,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.asImageBitmap
-import androidx.compose.ui.graphics.luminance
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -51,8 +39,10 @@ import androidx.compose.ui.unit.dp
 import com.bookverse.contacts.data.model.RecentOperation
 import com.bookverse.contacts.data.model.RecentType
 import com.bookverse.contacts.settings.LocaleController
+import com.bookverse.contacts.ui.components.ExpressiveContactAvatar
 import com.bookverse.contacts.ui.components.getPhoneTypeLabel
-import com.bookverse.contacts.utils.contactInitials
+import com.bookverse.contacts.utils.PhoneActionLauncher
+import com.bookverse.contacts.utils.isActionablePhoneNumber
 import java.text.SimpleDateFormat
 import java.util.Date
 import com.bookverse.contacts.core.ui.R as CoreUiR
@@ -69,9 +59,11 @@ fun RecentOperationItem(
     callHistory: CallHistoryDirectory,
     secondaryTextColor: Color,
     phoneActions: PhoneActionLauncher,
+    selectionActive: Boolean = false,
 ) {
     val context = LocalContext.current
-    val timeFormat = SimpleDateFormat("HH:mm", LocaleController.effectiveLocale(context))
+    val locale = LocaleController.effectiveLocale(context)
+    val timeFormat = remember(locale) { SimpleDateFormat("HH:mm", locale) }
     val hasSavedContact = operation.contact.id.isNotBlank()
     val contactName = if (hasSavedContact) {
         operation.contact.name.ifBlank { stringResource(CoreUiR.string.unknown) }
@@ -94,8 +86,11 @@ fun RecentOperationItem(
             operation.contact.phones.firstOrNull()?.number.orEmpty()
         }
     }
-    val errorColor = MaterialTheme.colorScheme.error
-    val selectionColor = if (isSelected) MaterialTheme.colorScheme.secondaryContainer else Color.Transparent
+    val scheme = MaterialTheme.colorScheme
+    val rowText = if (isSelected) scheme.onPrimaryContainer else textColor
+    val supporting = if (isSelected) scheme.onPrimaryContainer else secondaryTextColor
+    val errorColor = scheme.error
+    val selectionColor = if (isSelected) scheme.primaryContainer else Color.Transparent
 
     Row(
         modifier = Modifier
@@ -108,18 +103,16 @@ fun RecentOperationItem(
             .padding(start = 16.dp, end = 8.dp, top = 10.dp, bottom = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        RecentOperationAvatar(
-            operation = operation,
-            hasSavedContact = hasSavedContact,
-            isSelected = isSelected,
-            accentColor = accentColor,
-            callHistory = callHistory,
-        )
+        if (isSelected) {
+            Icon(Icons.Default.CheckCircle, null, Modifier.size(HistoryAvatarSize), tint = accentColor)
+        } else {
+            ExpressiveContactAvatar(remember(operation) { operation.displayContact() }, callHistory::loadContactPhoto, Modifier.size(HistoryAvatarSize))
+        }
         Spacer(modifier = Modifier.width(16.dp))
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = contactName,
-                color = if (isMissed) errorColor else textColor,
+                color = if (isMissed && !isSelected) errorColor else rowText,
                 style = MaterialTheme.typography.titleMedium,
                 fontWeight = FontWeight.SemiBold,
                 maxLines = 1,
@@ -130,13 +123,13 @@ fun RecentOperationItem(
                 Icon(
                     imageVector = typeIcon,
                     contentDescription = typeLabel,
-                    tint = if (isMissed) errorColor else secondaryTextColor,
+                    tint = if (isMissed && !isSelected) errorColor else supporting,
                     modifier = Modifier.size(16.dp),
                 )
                 Spacer(modifier = Modifier.width(6.dp))
                 Text(
                     text = phoneTypeLabel,
-                    color = secondaryTextColor,
+                    color = supporting,
                     style = MaterialTheme.typography.bodyMedium,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -147,17 +140,13 @@ fun RecentOperationItem(
         Spacer(modifier = Modifier.width(12.dp))
         Text(
             text = timeLabel,
-            color = secondaryTextColor,
+            color = supporting,
             style = MaterialTheme.typography.labelLarge,
             maxLines = 1,
         )
         IconButton(
-            onClick = {
-                if (phoneNumber.isNotBlank()) {
-                    phoneActions.callPhoneNumber(context, phoneNumber)
-                }
-            },
-            enabled = phoneNumber.isNotBlank(),
+            onClick = { phoneActions.callPhoneNumber(context, phoneNumber) },
+            enabled = !selectionActive && phoneNumber.isActionablePhoneNumber(),
             modifier = Modifier.size(48.dp),
         ) {
             Icon(
@@ -166,76 +155,6 @@ fun RecentOperationItem(
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(22.dp),
             )
-        }
-    }
-}
-
-@Composable
-private fun RecentOperationAvatar(
-    operation: RecentOperation,
-    hasSavedContact: Boolean,
-    isSelected: Boolean,
-    accentColor: Color,
-    callHistory: CallHistoryDirectory,
-) {
-    Box(
-        modifier = Modifier
-            .size(HistoryAvatarSize)
-            .clip(CircleShape),
-        contentAlignment = Alignment.Center,
-    ) {
-        if (isSelected) {
-            Icon(
-                imageVector = Icons.Default.CheckCircle,
-                contentDescription = null,
-                tint = accentColor,
-                modifier = Modifier.fillMaxSize(),
-            )
-            return@Box
-        }
-        val photoUri = operation.contact.photoUri
-        val bitmap = remember(photoUri) {
-            photoUri?.let(callHistory::uriToBitmap)
-        }
-        val initials = remember(operation.contact.name) { operation.contact.name.contactInitials() }
-        when {
-            bitmap != null -> Image(
-                bitmap = bitmap.asImageBitmap(),
-                contentDescription = null,
-                modifier = Modifier.fillMaxSize(),
-                contentScale = ContentScale.Crop,
-            )
-
-            hasSavedContact && initials != null -> {
-                val avatarColor = ContactDisplay.getRandomColor(operation.contact.name)
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(avatarColor),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    ContactAvatarText(
-                        text = initials,
-                        color = if (avatarColor.luminance() > 0.5f) Color.Black else Color.White,
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold,
-                    )
-                }
-            }
-
-            else -> Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(MaterialTheme.colorScheme.surfaceVariant),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    imageVector = Icons.Default.Person,
-                    contentDescription = null,
-                    modifier = Modifier.size(24.dp),
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
         }
     }
 }

@@ -279,9 +279,10 @@ repository/data boundaries across feature and core Gradle modules.
 - Adaptive layouts with responsive typography scales.
 
 ### 6.2 Key Screens & States
-- **Main Tabs**: Bottom nav + pager for Favorites, Contacts, Recents, optional Extras, and Settings.
+- **Main Tabs**: Bottom nav + pager for Favorites, Contacts, Recents, optional Extras, and Settings. All tabs have subtle static background shapes; the shared floating header frames title and search together.
 - **Favorites Grid**: Configurable columns, reorder drag handles, widget sync indicator.
-- **Contact List & Detail**: Alphabet scrollbar, action chips (call, message, QR, share, block), tags, duplicates and recycle bin, photo controls via Coil/uCrop.
+- **Contact List & Detail**: A tap in Contacts or Favorites opens a Material identity sheet with grouped call, SMS, WhatsApp and full-card actions. A long press in Contacts still selects. Portraits and initials share a stable shape per contact.
+- **History**: Responsive, date-grouped call tiles. Tapping an entry shows the name or unsaved number and its actions in one pill, with that day’s activity beneath it. Editing a number and confirmed deletion keep their existing scope.
 - **Dialer & Call Flow**: Compose incoming/in-call UI, keypad, banners, ongoing notification handling, phone status view.
 - **Notes Hub**: List with lock badges, folders, tags, note editor, checklist, recording modal, reminder sheet, recycle bin.
 - **Password Vault**: Search bar, folders, list, create/edit sheet, generator, TOTP codes, masked toggles, copy/share feedback, recycle bin.

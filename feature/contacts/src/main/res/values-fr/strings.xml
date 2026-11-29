@@ -92,7 +92,6 @@
     <string name="select_birthday">Choisir un anniversaire</string>
     <string name="ringtone">Sonnerie</string>
     <string name="select_ringtone">Choisir la sonnerie</string>
-    <string name="send_sms">Envoyer un SMS</string>
     <string name="send_email">Envoyer un e-mail</string>
     <string name="add_profile_success">Profil créé avec succès</string>
     <string name="add_contact_error">Erreur lors de l\'ajout du contact</string>

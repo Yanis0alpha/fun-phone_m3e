@@ -92,7 +92,6 @@
     <string name="select_birthday">Geburtstag auswählen</string>
     <string name="ringtone">Klingelton</string>
     <string name="select_ringtone">Klingelton wählen</string>
-    <string name="send_sms">SMS senden</string>
     <string name="send_email">E-Mail senden</string>
     <string name="add_profile_success">Profil erfolgreich erstellt</string>
     <string name="add_contact_error">Fehler beim Hinzufügen des Kontakts</string>

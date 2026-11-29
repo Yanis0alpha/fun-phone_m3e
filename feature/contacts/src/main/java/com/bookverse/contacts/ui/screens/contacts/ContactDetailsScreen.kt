@@ -6,6 +6,7 @@ import com.bookverse.contacts.utils.PhoneActionLauncher
 import com.bookverse.contacts.ui.theme.SecondaryTextAlpha
 import android.graphics.Bitmap
 import android.media.RingtoneManager
+import com.bookverse.contacts.ui.components.appearanceKey
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -302,7 +303,7 @@ fun ContactDetailsScreen(
                 expandable = true,
                 title = stringResource(R.string.contact_details_title),
                 onBackClick = {
-                    if (showFullImage) showFullImage = false; else onBackClick()
+                    if (showFullImage) showFullImage = false else onBackClick()
                 },
                 actions = {
                     IconAction(
@@ -420,6 +421,7 @@ fun ContactDetailsScreen(
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
                         ContactDetailsAvatar(
+                            appearanceKey = contact.appearanceKey,
                             photo = photoBitmap,
                             initials = contact.avatarLabel(),
                             fallbackColor = ContactDisplay.getRandomColor(contact.name),
@@ -465,7 +467,7 @@ fun ContactDetailsScreen(
                             ContactQuickAction(
                                 icon = messageIcon,
                                 label = stringResource(R.string.contact_action_message),
-                                contentDescription = stringResource(R.string.send_sms),
+                                contentDescription = stringResource(CoreUiR.string.send_sms),
                                 modifier = Modifier.weight(1f),
                                 onClick = {
                                     runPhoneAction { phoneActions.openSmsApp(context, it) }
@@ -524,7 +526,7 @@ fun ContactDetailsScreen(
                                         ) {
                                             Icon(
                                                 painter = messageIcon,
-                                                contentDescription = stringResource(R.string.send_sms),
+                                                contentDescription = stringResource(CoreUiR.string.send_sms),
                                                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                             )
                                         }

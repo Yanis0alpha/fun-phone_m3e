@@ -1,5 +1,7 @@
 package com.bookverse.contacts.ui.screens.settings
 
+import com.bookverse.contacts.ui.components.GroupRowGap
+import com.bookverse.contacts.ui.components.connectedRowShape
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.expandVertically
@@ -52,7 +54,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.bookverse.contacts.feature.settings.R
-import com.bookverse.contacts.ui.theme.AppChrome
 
 @Immutable
 internal data class SettingsToggleModel(
@@ -78,12 +79,6 @@ internal data class SettingsSectionModel(
     val description: String,
     val items: List<SettingsItemModel>,
 )
-
-internal fun settingsRowShape(index: Int, lastIndex: Int): RoundedCornerShape {
-    val top = if (index == 0) AppChrome.groupCorner else 4.dp
-    val bottom = if (index == lastIndex) AppChrome.groupCorner else 4.dp
-    return RoundedCornerShape(topStart = top, topEnd = top, bottomStart = bottom, bottomEnd = bottom)
-}
 
 @Composable
 internal fun SettingsSectionCard(
@@ -131,10 +126,10 @@ internal fun SettingsSectionCard(
             enter = expandVertically() + fadeIn(),
             exit = shrinkVertically() + fadeOut(),
         ) {
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(GroupRowGap)) {
                 section.items.forEachIndexed { index, item ->
                     key(item.key) {
-                        SettingsPreferenceRow(item, settingsRowShape(index, section.items.lastIndex), onSearchResultSelected)
+                        SettingsPreferenceRow(item, connectedRowShape(index, section.items.lastIndex), onSearchResultSelected)
                     }
                 }
             }
@@ -145,7 +140,7 @@ internal fun SettingsSectionCard(
 @Composable
 internal fun SettingsPreferenceRow(
     item: SettingsItemModel,
-    shape: RoundedCornerShape = settingsRowShape(0, 0),
+    shape: RoundedCornerShape = connectedRowShape(0, 0),
     afterAction: (() -> Unit)? = null,
 ) {
     val toggle = item.toggle

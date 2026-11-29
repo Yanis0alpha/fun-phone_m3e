@@ -7,6 +7,7 @@ import com.bookverse.contacts.ui.theme.SecondaryTextAlpha
 import android.graphics.Bitmap
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
+import com.bookverse.contacts.ui.components.appearanceKey
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -295,6 +296,7 @@ fun ProfileScreen(
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
                         ContactDetailsAvatar(
+                            appearanceKey = contact.appearanceKey,
                             photo = photoBitmap,
                             initials = contact.avatarLabel(),
                             fallbackColor = ContactDisplay.getRandomColor(contact.name),

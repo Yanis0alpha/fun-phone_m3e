@@ -74,6 +74,9 @@
 
     <string name="unknown">Unbekannt</string>
 
+    <string name="send_sms">SMS senden</string>
+    <string name="open_contact_card">Kontaktdetails öffnen</string>
+    <string name="edit_number_before_call">Nummer vor dem Anruf bearbeiten</string>
     <string name="select_phone_number">Nummer auswählen</string>
 
     <string name="importing_contacts">Kontakte werden importiert…</string>

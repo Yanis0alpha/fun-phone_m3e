@@ -88,6 +88,9 @@
     <string name="unknown">Unknown</string>
 
     <!-- Phone number selection dialog -->
+    <string name="send_sms">Send SMS</string>
+    <string name="open_contact_card">Open contact details</string>
+    <string name="edit_number_before_call">Edit number before calling</string>
     <string name="select_phone_number">Select Number</string>
 
     <!-- New strings for loader and import -->

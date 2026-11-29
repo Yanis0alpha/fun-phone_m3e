@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="send_sms">Enviar SMS</string>
     <string name="send_email">Enviar correo</string>
     <string name="add_profile_success">Perfil creado correctamente</string>
     <string name="add_contact_error">Error al añadir contacto</string>

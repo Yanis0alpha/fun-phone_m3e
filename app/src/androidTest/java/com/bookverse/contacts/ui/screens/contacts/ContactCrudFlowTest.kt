@@ -1,7 +1,5 @@
 package com.bookverse.contacts.ui.screens.contacts
 
-import com.bookverse.contacts.utils.PhoneActions
-import com.bookverse.contacts.ui.screens.dialer.DialerScreen
 import android.Manifest
 import android.content.ContentUris
 import android.graphics.Bitmap
@@ -11,18 +9,25 @@ import android.graphics.Color
 import android.graphics.Paint
 import android.os.Build
 import android.provider.ContactsContract
-import androidx.core.net.toUri
+import androidx.compose.foundation.lazy.grid.rememberLazyGridState
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsEnabled
 import androidx.compose.ui.test.assertTextContains
+import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasSetTextAction
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
+import androidx.core.net.toUri
+import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModelProvider
 import androidx.test.platform.app.InstrumentationRegistry
 import com.bookverse.contacts.App
@@ -30,23 +35,34 @@ import com.bookverse.contacts.core.ui.R
 import com.bookverse.contacts.data.model.Contact
 import com.bookverse.contacts.data.model.ContactAccount
 import com.bookverse.contacts.data.model.ContactPhone
+import com.bookverse.contacts.integration.NotesViewModelFactory
 import com.bookverse.contacts.testing.ComposeTestContent
 import com.bookverse.contacts.testing.ComposeTestHostActivity
+import com.bookverse.contacts.ui.navigation.MainTabsScaffold
+import com.bookverse.contacts.ui.navigation.NavigationItem
+import com.bookverse.contacts.ui.navigation.mainNavigationTabs
+import com.bookverse.contacts.ui.screens.dialer.DialerScreen
 import com.bookverse.contacts.ui.viewmodel.AppSettingsViewModel
 import com.bookverse.contacts.ui.viewmodel.ContactSaveResult
+import com.bookverse.contacts.ui.viewmodel.ContactTagViewModel
 import com.bookverse.contacts.ui.viewmodel.ContactsViewModel
+import com.bookverse.contacts.ui.viewmodel.NavigationViewModel
+import com.bookverse.contacts.ui.viewmodel.NotesViewModel
+import com.bookverse.contacts.utils.PhoneActions
 import contacts.core.entities.PhoneEntity
-import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNotEquals
-import org.junit.Assert.assertNotNull
-import org.junit.Assert.assertTrue
-import org.junit.Rule
-import org.junit.Test
-import org.junit.Assume.assumeTrue
 import java.io.File
 import java.io.FileOutputStream
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicReference
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNotEquals
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeTrue
+import org.junit.Rule
+import org.junit.Test
+import com.bookverse.contacts.feature.contacts.R as ContactsR
 
 class ContactCrudFlowTest {
     @get:Rule
@@ -111,12 +127,12 @@ class ContactCrudFlowTest {
             composeRule.waitUntil(timeoutMillis = 15_000) {
                 contactsViewModel.findContactById(createdId.toString()) != null
             }
-            val persisted = contactsViewModel.findContactById(createdId.toString())
-            assertNotNull(persisted)
+            val persisted = requireNotNull(contactsViewModel.findContactById(createdId.toString()))
+            verifyDirectorySheet(persisted, contactsViewModel, settingsViewModel)
 
             val updatedContact = AtomicReference<Contact>()
             showUpdateForm(
-                contact = persisted!!,
+                contact = persisted,
                 settingsViewModel = settingsViewModel,
                 contactsViewModel = contactsViewModel,
                 onSaved = updatedContact::set,
@@ -283,6 +299,39 @@ class ContactCrudFlowTest {
                 }
             }
         }
+    }
+
+    private fun verifyDirectorySheet(contact: Contact, directory: ContactsViewModel, settings: AppSettingsViewModel) {
+        val opened = AtomicReference<Contact>()
+        composeRule.runOnUiThread {
+            val activity = composeRule.activity
+            val tags = ViewModelProvider(activity, (activity.application as App).container.contactTagViewModelFactory)[ContactTagViewModel::class.java]
+            val notes = ViewModelProvider(activity, NotesViewModelFactory(activity))[NotesViewModel::class.java]
+            val nav = NavigationViewModel(SavedStateHandle())
+            val tabs = mainNavigationTabs()
+            ComposeTestContent.show {
+                MaterialTheme {
+                    MainTabsScaffold(
+                        pagerState = rememberPagerState(initialPage = tabs.indexOf(NavigationItem.Contacts)) { tabs.size },
+                        navigationViewModel = nav, mainTabs = tabs, favoritesGridState = rememberLazyGridState(),
+                        contactsListState = rememberLazyListState(), historyGridState = rememberLazyGridState(), extrasListState = rememberLazyListState(),
+                        onFontChange = null, notesViewModel = notes, contactsViewModel = directory, contactTagViewModel = tags,
+                        appSettingsViewModel = settings, profileContact = null, isLimitedMode = true,
+                        onSelectContact = opened::set, onOpenFavoritesOrder = {}, onNavigateToProfile = {}, onCreateContact = {},
+                        onDialerPhoneNumberChange = {}, dialerNumber = "", onAddDialedContact = { _, _ -> },
+                    )
+                }
+            }
+        }
+        val search = composeRule.activity.getString(ContactsR.string.search_contacts)
+        composeRule.onNodeWithText(search).performClick()
+        composeRule.onNode(hasSetTextAction() and hasContentDescription(search)).performTextInput(contact.name)
+        composeRule.onNode(hasText(contact.name) and hasClickAction() and !hasSetTextAction()).performClick()
+        val details = composeRule.onNodeWithContentDescription(composeRule.activity.getString(R.string.open_contact_card))
+        details.assertIsDisplayed()
+        composeRule.runOnIdle { assertNull(opened.get()) }
+        details.performClick()
+        composeRule.runOnIdle { assertEquals(contact.id, opened.get()?.id) }
     }
 
     private fun showUpdateForm(

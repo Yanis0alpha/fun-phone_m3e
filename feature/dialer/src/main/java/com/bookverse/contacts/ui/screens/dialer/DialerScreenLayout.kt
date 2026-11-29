@@ -3,6 +3,8 @@ package com.bookverse.contacts.ui.screens.dialer
 import com.bookverse.contacts.utils.ContactDisplay
 import android.graphics.Bitmap
 import android.net.Uri
+import com.bookverse.contacts.ui.components.appearanceKey
+import com.bookverse.contacts.ui.components.expressiveShape
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -773,7 +775,7 @@ private fun ContactAvatar(
                     CoreUiR.string.contact_photo_description,
                     contact.name,
                 ),
-                modifier = modifier.clip(CircleShape),
+                modifier = modifier.clip(expressiveShape(contact.appearanceKey)),
                 contentScale = ContentScale.Crop,
             )
             return
@@ -782,7 +784,7 @@ private fun ContactAvatar(
 
     Box(
         modifier = modifier
-            .clip(CircleShape)
+            .clip(expressiveShape(contact.appearanceKey))
             .background(placeholderColor),
         contentAlignment = Alignment.Center,
     ) {

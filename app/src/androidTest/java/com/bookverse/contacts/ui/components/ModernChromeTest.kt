@@ -1,5 +1,6 @@
 package com.bookverse.contacts.ui.components
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.fillMaxSize
@@ -8,6 +9,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.lightColorScheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarState
 import androidx.compose.material.icons.Icons
@@ -20,6 +23,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toPixelMap
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -271,6 +277,37 @@ class ModernChromeTest {
         assertEquals(with(compose.density) { 2.dp.toPx() }, b.left - a.right, 1f)
         first.performClick()
         compose.runOnIdle { assertEquals(1, clicks) }
+    }
+
+    @Test
+    fun theRectangularFrameContinuesAlongsideTheIdleAndEditableSearchField() {
+        var editing by mutableStateOf(false)
+        compose.setContent {
+            MaterialTheme(colorScheme = lightColorScheme(surfaceContainer = Color.Yellow, surfaceContainerHigh = Color.DarkGray)) {
+                Box(Modifier.width(340.dp).background(Color.Blue).testTag("header-capture")) {
+                    MainTopBar(
+                        title = "Directory",
+                        searchAction = AppBarSearchAction("Find a contact", { editing = true }),
+                        titleContent = if (editing) ({
+                            TopBarSearchField("", {}, "Find a contact", remember { FocusRequester() }, { editing = false }, "Close")
+                        }) else null,
+                    )
+                }
+            }
+        }
+        val root = compose.onNodeWithTag("header-capture")
+        val origin = root.fetchSemanticsNode().boundsInRoot.topLeft
+        fun assertGutterIsFrame(bounds: androidx.compose.ui.geometry.Rect) {
+            val image = root.captureToImage().toPixelMap()
+            val x = (bounds.left - origin.x - with(compose.density) { 5.dp.toPx() }).toInt()
+            val y = (bounds.center.y - origin.y).toInt()
+            val color = image[x, y]
+            assertTrue("The search gutter belongs to the header frame", color.red > 0.88f && color.green > 0.88f && color.blue < 0.12f)
+        }
+        val idle = compose.onNodeWithText("Find a contact")
+        assertGutterIsFrame(idle.fetchSemanticsNode().boundsInRoot)
+        idle.performClick()
+        assertGutterIsFrame(compose.onNode(hasSetTextAction()).fetchSemanticsNode().boundsInRoot)
     }
 
     private fun showList(expandable: Boolean, search: Boolean = false, searchEntry: Boolean = false, onState: (TopAppBarState) -> Unit) {

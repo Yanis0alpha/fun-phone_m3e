@@ -1,5 +1,6 @@
 package com.bookverse.contacts.ui.screens.settings
 
+import com.bookverse.contacts.ui.components.connectedRowShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.unit.dp
 import androidx.compose.material.icons.Icons
@@ -76,9 +77,9 @@ class SettingsPreferencePolicyTest {
 
     @Test
     fun connectedRowCornersFollowTheActualNumberOfResults() {
-        assertEquals(RoundedCornerShape(24.dp), settingsRowShape(0, 0))
-        assertEquals(RoundedCornerShape(24.dp, 24.dp, 4.dp, 4.dp), settingsRowShape(0, 2))
-        assertEquals(RoundedCornerShape(4.dp), settingsRowShape(1, 2))
-        assertEquals(RoundedCornerShape(4.dp, 4.dp, 24.dp, 24.dp), settingsRowShape(2, 2))
+        assertEquals(RoundedCornerShape(24.dp), connectedRowShape(0, 0))
+        assertEquals(RoundedCornerShape(24.dp, 24.dp, 4.dp, 4.dp), connectedRowShape(0, 2))
+        assertEquals(RoundedCornerShape(4.dp), connectedRowShape(1, 2))
+        assertEquals(RoundedCornerShape(4.dp, 4.dp, 24.dp, 24.dp), connectedRowShape(2, 2))
     }
 }

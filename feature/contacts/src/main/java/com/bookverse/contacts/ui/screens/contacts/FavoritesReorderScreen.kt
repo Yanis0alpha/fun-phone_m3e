@@ -209,9 +209,7 @@ fun FavoritesReorderScreen(
                         FavoriteContactItem(
                             contact = contact,
                             onContactClick = {},
-                            textColor = MaterialTheme.colorScheme.onBackground,
                             contactsViewModel = contactsViewModel,
-                            columns = columns,
                             shape = cardShape,
                             cardShapeMode = cardShapeMode,
                             modifier = Modifier

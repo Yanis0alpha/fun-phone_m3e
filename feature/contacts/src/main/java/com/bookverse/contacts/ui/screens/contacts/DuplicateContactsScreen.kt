@@ -1,6 +1,8 @@
 package com.bookverse.contacts.ui.screens.contacts
 
 import androidx.activity.compose.BackHandler
+import com.bookverse.contacts.ui.components.appearanceKey
+import com.bookverse.contacts.ui.components.expressiveShape
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -16,7 +18,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.selection.selectable
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
@@ -434,7 +435,7 @@ private fun ContactRow(
                 contentDescription = null,
                 modifier = Modifier
                     .size(48.dp)
-                    .clip(CircleShape),
+                    .clip(expressiveShape(contact.appearanceKey)),
                 contentScale = ContentScale.Crop,
             )
         } else {
@@ -442,7 +443,7 @@ private fun ContactRow(
             Box(
                 modifier = Modifier
                     .size(48.dp)
-                    .clip(CircleShape)
+                    .clip(expressiveShape(contact.appearanceKey))
                     .background(accentColor.copy(alpha = 0.15f)),
                 contentAlignment = Alignment.Center,
             ) {
@@ -539,7 +540,7 @@ private fun MergeDialog(
                                 contentDescription = null,
                                 modifier = Modifier
                                     .size(40.dp)
-                                    .clip(CircleShape),
+                                    .clip(expressiveShape(contact.appearanceKey)),
                                 contentScale = ContentScale.Crop,
                             )
                         } else {
@@ -547,7 +548,7 @@ private fun MergeDialog(
                             Box(
                                 modifier = Modifier
                                     .size(40.dp)
-                                    .clip(CircleShape)
+                                    .clip(expressiveShape(contact.appearanceKey))
                                     .background(accentColor.copy(alpha = 0.15f)),
                                 contentAlignment = Alignment.Center,
                             ) {

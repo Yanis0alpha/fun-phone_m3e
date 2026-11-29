@@ -308,7 +308,7 @@ fun MainScreen(
 
     val contactsListState = rememberSaveable(saver = LazyListState.Saver) { LazyListState() }
     val favoritesGridState = rememberSaveable(saver = LazyGridState.Saver) { LazyGridState() }
-    val historyListState = rememberSaveable(saver = LazyListState.Saver) { LazyListState() }
+    val historyGridState = rememberSaveable(saver = LazyGridState.Saver) { LazyGridState() }
     val extrasListState = rememberSaveable(saver = LazyListState.Saver) { LazyListState() }
 
     val pagerState = rememberPagerState(
@@ -551,7 +551,7 @@ fun MainScreen(
                                     mainTabs = mainTabs,
                                     favoritesGridState = favoritesGridState,
                                     contactsListState = contactsListState,
-                                    historyListState = historyListState,
+                                    historyGridState = historyGridState,
                                     extrasListState = extrasListState,
                                     onFontChange = onFontChange,
                                     notesViewModel = notesViewModel,

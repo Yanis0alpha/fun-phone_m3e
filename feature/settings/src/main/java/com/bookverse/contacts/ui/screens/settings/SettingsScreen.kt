@@ -654,6 +654,7 @@ fun SettingsScreen(
     BackHandler(enabled = isCurrentPage && searchActive, onBack = ::closeSearch)
 
     Scaffold(
+        backgroundPatternKey = "settings",
         contentWindowInsets = WindowInsets.navigationBars,
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {

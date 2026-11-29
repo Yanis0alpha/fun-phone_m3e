@@ -1,7 +1,12 @@
 package com.bookverse.contacts.ui.screens.history
 
+import com.bookverse.contacts.data.model.Contact
+import com.bookverse.contacts.data.model.ContactPhone
 import com.bookverse.contacts.data.model.RecentOperation
 import com.bookverse.contacts.data.model.RecentType
+import com.bookverse.contacts.data.model.historyKey
+import com.bookverse.contacts.utils.isActionablePhoneNumber
+import com.bookverse.contacts.utils.phoneOptionKey
 
 internal data class HistoryProjection(
     val allRecents: List<RecentOperation>,
@@ -56,9 +61,25 @@ private fun RecentOperation.matchesHistoryQuery(query: String): Boolean {
         )
 }
 
+internal fun RecentOperation.displayContact(): Contact {
+    if (contact.id.isNotBlank() || !target.isActionablePhoneNumber()) return contact
+    if (contact.phones.singleOrNull()?.number == target) return contact
+    return contact.copy(phones = listOf(ContactPhone(target, null)))
+}
+
+internal fun operationsForHistoryEntry(
+    allRecents: List<RecentOperation>,
+    entry: RecentOperation,
+    formatDate: (Long) -> String,
+): List<RecentOperation> {
+    val identity = recentContactIdentity(entry)
+    val day = formatDate(entry.date)
+    return allRecents.filter { recentContactIdentity(it) == identity && formatDate(it.date) == day }
+}
+
 private fun recentContactIdentity(operation: RecentOperation): String {
-    val contact = operation.contact
-    return contact.id.ifEmpty {
-        "unknown_${contact.phones.firstOrNull()?.number.orEmpty()}"
-    }
+    if (operation.contact.id.isNotBlank()) return "contact:${operation.contact.id}"
+    val number = operation.target.takeIf(String::isActionablePhoneNumber)
+        ?: operation.contact.phones.firstOrNull { it.number.isActionablePhoneNumber() }?.number
+    return if (number != null) "number:${number.phoneOptionKey()}" else operation.historyKey
 }

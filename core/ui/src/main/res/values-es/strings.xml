@@ -91,6 +91,9 @@
     <string name="unknown">Desconocido</string>
 
     <!-- Phone number selection dialog -->
+    <string name="send_sms">Enviar SMS</string>
+    <string name="open_contact_card">Ver ficha de contacto</string>
+    <string name="edit_number_before_call">Editar número antes de llamar</string>
     <string name="select_phone_number">Seleccionar Número</string>
 
     <!-- Nuevos strings para loader y éxito de importación -->

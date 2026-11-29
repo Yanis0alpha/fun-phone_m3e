@@ -1,5 +1,6 @@
 package com.bookverse.contacts.ui.screens.settings
 
+import com.bookverse.contacts.ui.components.GroupColumnMinWidth
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -38,7 +39,7 @@ internal fun SettingsCategoryGrid(
     val browseState = rememberLazyStaggeredGridState()
     val state = if (query == null) browseState else key(query) { rememberLazyStaggeredGridState() }
     LazyVerticalStaggeredGrid(
-        columns = StaggeredGridCells.Adaptive(336.dp * LocalDensity.current.fontScale.coerceAtLeast(1f)),
+        columns = StaggeredGridCells.Adaptive(GroupColumnMinWidth * LocalDensity.current.fontScale.coerceAtLeast(1f)),
         modifier = modifier.fillMaxSize(),
         state = state,
         horizontalArrangement = Arrangement.spacedBy(16.dp),

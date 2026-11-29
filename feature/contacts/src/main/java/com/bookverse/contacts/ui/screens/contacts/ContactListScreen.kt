@@ -1,14 +1,12 @@
 package com.bookverse.contacts.ui.screens.contacts
 
-import com.bookverse.contacts.ui.components.ContactAvatarText
+import com.bookverse.contacts.ui.components.ExpressiveContactAvatar
 import com.bookverse.contacts.utils.ContactDisplay
 import android.annotation.SuppressLint
-import android.graphics.Bitmap
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
@@ -54,17 +52,13 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalResources
@@ -101,7 +95,6 @@ import com.bookverse.contacts.settings.LocaleController
 import com.bookverse.contacts.ui.viewmodel.AppSettingsViewModel
 import com.bookverse.contacts.ui.viewmodel.ContactTagViewModel
 import com.bookverse.contacts.ui.viewmodel.ContactsViewModel
-import com.bookverse.contacts.utils.avatarLabel
 import com.composables.icons.lucide.ArrowDownAZ
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Settings
@@ -276,6 +269,7 @@ fun ContactListScreen(
     }
 
     Scaffold(
+        backgroundPatternKey = "contacts",
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         snackbarHost = { AppSnackbarHost(snackbar.hostState) },
@@ -723,11 +717,6 @@ fun ContactItem(
     tags: List<ContactTag> = emptyList(),
 ) {
     val isNumericSearch = searchQuery.isNotEmpty() && searchQuery.all { it.isDigit() }
-    val photoUri = contact.photoUri
-    val bitmap by produceState<Bitmap?>(initialValue = null, key1 = photoUri) {
-        value = photoUri?.let { contactsViewModel.loadContactPhoto(it) }
-    }
-
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -738,54 +727,10 @@ fun ContactItem(
             .padding(horizontal = 16.dp, vertical = listDensity.itemPadding),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Box(
-            modifier = Modifier
-                .size(listDensity.avatarSize)
-                .clip(CircleShape),
-            contentAlignment = Alignment.Center
-        ) {
-            if (isSelected) {
-                Icon(
-                    imageVector = Icons.Default.CheckCircle,
-                    contentDescription = null,
-                    tint = accentColor,
-                    modifier = Modifier.fillMaxSize()
-                )
-            } else {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                    .background(ContactDisplay.getRandomColor(contact.name))
-                ) {
-                    if (photoUri != null) {
-                        val loadedBitmap = bitmap
-                        if (loadedBitmap != null) {
-                            Image(
-                                bitmap = loadedBitmap.asImageBitmap(),
-                                contentDescription = null,
-                                modifier = Modifier.fillMaxSize(),
-                                contentScale = ContentScale.Crop
-                            )
-                        } else {
-                            ContactAvatarText(
-                                text = contact.avatarLabel(),
-                                color = textColor,
-                                fontSize = 20.sp,
-                                fontWeight = FontWeight.Bold,
-                                modifier = Modifier.align(Alignment.Center)
-                            )
-                        }
-                    } else {
-                        ContactAvatarText(
-                            text = contact.avatarLabel(),
-                            color = textColor,
-                            fontSize = 20.sp,
-                            fontWeight = FontWeight.Bold,
-                            modifier = Modifier.align(Alignment.Center)
-                        )
-                    }
-                }
-            }
+        if (isSelected) {
+            Icon(Icons.Default.CheckCircle, contentDescription = null, tint = accentColor, modifier = Modifier.size(listDensity.avatarSize))
+        } else {
+            ExpressiveContactAvatar(contact, contactsViewModel::loadContactPhoto, Modifier.size(listDensity.avatarSize))
         }
 
         Row(
@@ -807,7 +752,7 @@ fun ContactItem(
             } else if (isNumericSearch) {
                 Text(
                     text = ContactDisplay.highlightText(
-                        contact.phones.first().number,
+                        contact.phones.firstOrNull()?.number ?: contact.name,
                         searchQuery,
                         accentColor
                     ),

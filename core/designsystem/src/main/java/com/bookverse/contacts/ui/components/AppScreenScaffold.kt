@@ -39,6 +39,7 @@ fun AppScreenScaffold(
     contentColor: Color = MaterialTheme.colorScheme.onBackground,
     contentWindowInsets: WindowInsets = ScaffoldDefaults.contentWindowInsets,
     contentOverlay: @Composable (PaddingValues) -> Unit = {},
+    backgroundPatternKey: String? = null,
     content: @Composable (PaddingValues) -> Unit,
 ) {
     val modern = LocalAppChromeStyle.current.chromePolicy.backdrop
@@ -64,7 +65,8 @@ fun AppScreenScaffold(
         ) { padding ->
             Box(Modifier.fillMaxSize()) {
                 // Empty list space must sample the screen's base, not the glass tint's fallback.
-                Box(Modifier.fillMaxSize().appBackdropSource().background(containerColor)) { content(padding) }
+                val pattern = if (backgroundPatternKey != null) Modifier.materialShapePattern(backgroundPatternKey) else Modifier
+                Box(Modifier.fillMaxSize().appBackdropSource().background(containerColor).then(pattern)) { content(padding) }
                 contentOverlay(padding)
             }
         }

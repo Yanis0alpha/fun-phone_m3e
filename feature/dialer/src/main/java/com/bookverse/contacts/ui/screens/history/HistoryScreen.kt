@@ -1,9 +1,5 @@
 package com.bookverse.contacts.ui.screens.history
 
-import com.bookverse.contacts.utils.ContactDisplay
-import com.bookverse.contacts.feature.dialer.R
-import com.bookverse.contacts.utils.PhoneActionLauncher
-import com.bookverse.contacts.ui.theme.SecondaryTextAlpha
 import android.Manifest
 import android.content.pm.PackageManager
 import androidx.activity.compose.BackHandler
@@ -13,9 +9,7 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -27,19 +21,14 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.CallMade
 import androidx.compose.material.icons.automirrored.filled.CallMissed
 import androidx.compose.material.icons.automirrored.filled.CallMissedOutgoing
 import androidx.compose.material.icons.automirrored.filled.CallReceived
-import androidx.compose.material.icons.filled.Block
 import androidx.compose.material.icons.filled.Cancel
-import androidx.compose.material.icons.filled.Delete
 import androidx.compose.material.icons.filled.DeviceUnknown
 import androidx.compose.material.icons.filled.FilterList
 import androidx.compose.material.icons.filled.HideSource
@@ -51,20 +40,15 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import com.bookverse.contacts.core.ui.R as CoreUiR
-import com.bookverse.contacts.ui.components.AppScreenScaffold as Scaffold
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
@@ -76,34 +60,33 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalResources
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.content.ContextCompat
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.bookverse.contacts.data.model.Contact
 import com.bookverse.contacts.data.model.RecentType
 import com.bookverse.contacts.data.model.historyKey
+import com.bookverse.contacts.feature.dialer.R
+import com.bookverse.contacts.settings.LocaleController
 import com.bookverse.contacts.ui.components.AppSnackbarHost
 import com.bookverse.contacts.ui.components.ConfirmDialog
-import com.bookverse.contacts.ui.components.FastScroller
-import com.bookverse.contacts.ui.components.HistoryItem
-import com.bookverse.contacts.ui.components.SelectionTopBar
 import com.bookverse.contacts.ui.components.MainTopBar
-import com.bookverse.contacts.ui.components.OptionsDialog
 import com.bookverse.contacts.ui.components.PermissionBanner
+import com.bookverse.contacts.ui.components.SelectionTopBar
 import com.bookverse.contacts.ui.components.SnackbarType
 import com.bookverse.contacts.ui.components.TopBarSearchField
 import com.bookverse.contacts.ui.components.rememberAppSnackbarState
-import com.bookverse.contacts.settings.LocaleController
-import com.bookverse.contacts.utils.ContactDisplay.toRelativeDate
+import com.bookverse.contacts.ui.theme.SecondaryTextAlpha
+import com.bookverse.contacts.utils.PhoneActionLauncher
 import com.bookverse.contacts.utils.SecondaryScreen
-import kotlinx.coroutines.flow.distinctUntilChanged
 import java.text.SimpleDateFormat
 import java.util.Date
+import kotlinx.coroutines.flow.distinctUntilChanged
+import com.bookverse.contacts.core.ui.R as CoreUiR
+import com.bookverse.contacts.ui.components.AppScreenScaffold as Scaffold
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -114,7 +97,7 @@ fun HistoryScreen(
     onDialerPhoneNumberChange: (String) -> Unit,
     onContactClick: ((Contact) -> Unit)? = null,
     isLimitedMode: Boolean = false,
-    listState: LazyListState
+    gridState: LazyGridState
 ) {
     val context = LocalContext.current
     val resources = LocalResources.current
@@ -131,7 +114,7 @@ fun HistoryScreen(
     val selectedOperations by callHistory.selectedRecentOperations.collectAsStateWithLifecycle()
     val accentColor = MaterialTheme.colorScheme.primary
     val locale = LocaleController.effectiveLocale(context)
-    val dateFormat = SimpleDateFormat("EEE dd/MM/yyyy", locale)
+    val dateFormat = remember(locale) { SimpleDateFormat("EEE dd/MM/yyyy", locale) }
     val callLogPermissions =
         arrayOf(Manifest.permission.READ_CALL_LOG, Manifest.permission.WRITE_CALL_LOG)
 
@@ -162,10 +145,10 @@ fun HistoryScreen(
         }
     }
 
-    LaunchedEffect(listState, hasMoreCallLogs, isLoadingMoreCallLogs, hasCallLogPermissions) {
+    LaunchedEffect(gridState, hasMoreCallLogs, isLoadingMoreCallLogs, hasCallLogPermissions) {
         if (!hasCallLogPermissions) return@LaunchedEffect
         snapshotFlow {
-            val layoutInfo = listState.layoutInfo
+            val layoutInfo = gridState.layoutInfo
             val totalItems = layoutInfo.totalItemsCount
             val lastVisible = layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: -1
             totalItems to lastVisible
@@ -231,7 +214,7 @@ fun HistoryScreen(
         }
     }
 
-    val historyProjection = remember(localOperations, callLogs, selectedFilter, searchQuery) {
+    val historyProjection = remember(localOperations, callLogs, selectedFilter, searchQuery, dateFormat) {
         buildHistoryProjection(
             localOperations = localOperations,
             callLogs = callLogs,
@@ -245,19 +228,12 @@ fun HistoryScreen(
     val groupedOperations = historyProjection.groupedOperations
 
     var showDeleteConfirm by remember { mutableStateOf(false) }
-    var showDeleteContactRecentsConfirm by remember { mutableStateOf(false) }
     var deleteResultCount by remember { mutableStateOf<Int?>(null) }
     var pendingDeleteCount by remember { mutableIntStateOf(0) }
-    var contactToDeleteRecents by remember { mutableStateOf<Contact?>(null) }
-    var recentContact by remember { mutableStateOf<Contact?>(null) }
-    var showPhoneSelectionDialog by remember { mutableStateOf(false) }
-    var phoneAction by remember { mutableStateOf<(String) -> Unit>({}) }
-
-    val sheetState = rememberModalBottomSheetState()
-    var showBottomSheet by remember { mutableStateOf(false) }
-    var selectedContactId by remember { mutableStateOf("") }
-    var selectedPhoneNumber by remember { mutableStateOf("") }
-    var selectedDate by remember { mutableStateOf("") }
+    var selectedEntryKey by rememberSaveable { mutableStateOf<String?>(null) }
+    val selectedEntry = remember(allRecents, selectedEntryKey) {
+        selectedEntryKey?.let { key -> allRecents.firstOrNull { it.historyKey == key } }
+    }
 
     val snackbar = rememberAppSnackbarState()
     val optimisticBlockStates = remember { mutableStateMapOf<String, Boolean>() }
@@ -303,20 +279,6 @@ fun HistoryScreen(
         }
     }
 
-    val contactOperations =
-        remember(allRecents, selectedContactId, selectedPhoneNumber, selectedDate) {
-            if (selectedContactId.isNotEmpty()) {
-                allRecents.filter { it.contact.id == selectedContactId && dateFormat.format(Date(it.date)) == selectedDate }
-                    .sortedByDescending { it.date }
-            } else if (selectedPhoneNumber.isNotEmpty()) {
-                allRecents.filter {
-                    it.contact.id.isEmpty() && it.contact.phones.firstOrNull()?.number == selectedPhoneNumber && dateFormat.format(
-                        Date(it.date)
-                    ) == selectedDate
-                }.sortedByDescending { it.date }
-            } else emptyList()
-        }
-
     if (showDeleteConfirm) {
         ConfirmDialog(
             onDismiss = { showDeleteConfirm = false },
@@ -327,42 +289,6 @@ fun HistoryScreen(
             },
             title = stringResource(R.string.delete_recents_title),
             message = stringResource(R.string.delete_recents_message),
-            toastMessage = null,
-        )
-    }
-
-    if (showDeleteContactRecentsConfirm && contactToDeleteRecents != null) {
-        val unknown = stringResource(CoreUiR.string.unknown)
-        var title: String
-        var message: String
-
-        if (unknown != contactToDeleteRecents!!.name) {
-            title = stringResource(
-                R.string.delete_contact_recents_title,
-                ContactDisplay.getFirstName(contactToDeleteRecents!!.name)
-            )
-            message = stringResource(
-                R.string.delete_contact_recents_message,
-                ContactDisplay.getFirstName(contactToDeleteRecents!!.name)
-            )
-        } else {
-            title = stringResource(R.string.delete_unknown_recents_title)
-            message = stringResource(R.string.delete_unknown_recents_message)
-        }
-
-        ConfirmDialog(
-            onDismiss = { showDeleteContactRecentsConfirm = false; contactToDeleteRecents = null },
-            onConfirm = {
-                if (contactOperations.isNotEmpty()) {
-                    callHistory.deleteRecentOperations(contactOperations)
-                }
-                showDeleteContactRecentsConfirm = false
-                showBottomSheet = false
-                contactToDeleteRecents = null
-                pendingDeleteCount = contactOperations.size
-            },
-            title = title,
-            message = message,
             toastMessage = null,
         )
     }
@@ -396,6 +322,7 @@ fun HistoryScreen(
     var showTypeCountsSheet by remember { mutableStateOf(false) }
 
     Scaffold(
+        backgroundPatternKey = "history",
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
@@ -548,354 +475,59 @@ fun HistoryScreen(
                     textColor = textColor,
                 )
             } else {
-                val dateSections = remember(groupedOperations, locale) {
-                    var index = 0
-                    groupedOperations.map { (date, operations) ->
-                        val inputFormat = SimpleDateFormat("EEE dd/MM/yyyy", locale)
-                        val outputFormat = SimpleDateFormat("dd/MM/yy", locale)
-                        val d = inputFormat.parse(date)
-                        val section = outputFormat.format(d!!) to index
-                        index += 2 + operations.size
-                        section
-                    }
-                }
-                LazyColumn(
-                        modifier = Modifier.fillMaxSize(),
-                        state = listState,
-                        contentPadding = PaddingValues(top = paddingValues.calculateTopPadding(), bottom = com.bookverse.contacts.ui.components.LocalMainContentBottomPadding.current),
-                    ) {
-                    groupedOperations.forEach { (date, operations) ->
-                        item { Spacer(modifier = Modifier.height(12.dp)) }
-                        item {
+                HistoryDayGrid(
+                    groups = groupedOperations, state = gridState, contentPadding = paddingValues,
+                    footer = if (isLoadingMoreCallLogs || hasMoreCallLogs && !isLimitedMode) ({
+                        Row(
+                            Modifier.fillMaxWidth().padding(vertical = 16.dp),
+                            horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            if (isLoadingMoreCallLogs) {
+                                CircularProgressIndicator(Modifier.size(20.dp), color = accentColor, strokeWidth = 2.dp)
+                                Spacer(Modifier.width(12.dp))
+                            }
                             Text(
-                                text = ContactDisplay.capitalizeFirstLetter(
-                                    date.toRelativeDate(context)
-                                ),
-                                color = secondaryTextColor,
-                                style = MaterialTheme.typography.titleSmall,
-                                fontWeight = FontWeight.SemiBold,
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(start = 28.dp, end = 28.dp, bottom = 8.dp)
-                                    .semantics { heading() },
+                                stringResource(if (isLoadingMoreCallLogs) R.string.history_loading_more else R.string.history_load_more_hint),
+                                style = MaterialTheme.typography.labelMedium, color = secondaryTextColor,
                             )
                         }
-                        itemsIndexed(operations, key = { _, op -> op.historyKey }) { index, op ->
-                            val isSelected = selectedOperations.contains(op.historyKey)
-                            val isFirst = index == 0
-                            val isLast = index == operations.lastIndex
-                            val shape = RoundedCornerShape(
-                                topStart = if (isFirst) 24.dp else 0.dp,
-                                topEnd = if (isFirst) 24.dp else 0.dp,
-                                bottomStart = if (isLast) 24.dp else 0.dp,
-                                bottomEnd = if (isLast) 24.dp else 0.dp
-                            )
-                            Surface(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(horizontal = 16.dp),
-                                shape = shape,
-                                color = MaterialTheme.colorScheme.surface
-                            ) {
-                                Column {
-                                    if (!isFirst) {
-                                        HorizontalDivider(
-                                            modifier = Modifier.padding(start = 76.dp, end = 16.dp),
-                                            thickness = 0.5.dp,
-                                            color = MaterialTheme.colorScheme.outlineVariant,
-                                        )
-                                    }
-                                    RecentOperationItem(
-                                        operation = op,
-                                        textColor = textColor,
-                                        isSelected = isSelected,
-                                        accentColor = accentColor,
-                                        onOperationClick = {
-                                            if (selectedOperations.isNotEmpty()) {
-                                                callHistory.toggleRecentOperationSelection(op)
-                                            } else {
-                                                selectedContactId = op.contact.id
-                                                selectedPhoneNumber =
-                                                    op.contact.phones.firstOrNull()?.number ?: ""
-                                                selectedDate = date
-                                                showBottomSheet = true
-                                            }
-                                        },
-                                        onLongPress = {
-                                            callHistory.toggleRecentOperationSelection(op)
-                                        },
-                                        callHistory = callHistory,
-                                        secondaryTextColor = secondaryTextColor,
-                                        phoneActions = phoneActions,
-                                    )
-                                }
+                    }) else null,
+                ) { op ->
+                    RecentOperationItem(
+                        operation = op, callHistory = callHistory, phoneActions = phoneActions,
+                        textColor = MaterialTheme.colorScheme.onSurface, secondaryTextColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                        accentColor = accentColor, isSelected = op.historyKey in selectedOperations, selectionActive = selectedOperations.isNotEmpty(),
+                        onOperationClick = {
+                            if (selectedOperations.isNotEmpty()) {
+                                callHistory.toggleRecentOperationSelection(op)
+                            } else {
+                                focusManager.clearFocus()
+                                selectedEntryKey = op.historyKey
                             }
-                        }
-                    }
-                    if (isLoadingMoreCallLogs || hasMoreCallLogs) {
-                        item("history_load_more_indicator") {
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(vertical = 16.dp),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                if (isLoadingMoreCallLogs) {
-                                    Row(
-                                        verticalAlignment = Alignment.CenterVertically,
-                                        horizontalArrangement = Arrangement.Center
-                                    ) {
-                                        CircularProgressIndicator(
-                                            modifier = Modifier.size(20.dp),
-                                            color = accentColor,
-                                            strokeWidth = 2.dp
-                                        )
-                                        Spacer(modifier = Modifier.width(12.dp))
-                                        Text(
-                                            text = stringResource(R.string.history_loading_more),
-                                            color = secondaryTextColor,
-                                            fontSize = 12.sp
-                                        )
-                                    }
-                                } else if (hasMoreCallLogs && !isLimitedMode) {
-                                    Text(
-                                        text = stringResource(R.string.history_load_more_hint),
-                                        color = secondaryTextColor,
-                                        fontSize = 12.sp
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
-                if (groupedOperations.size >= 10) {
-                    FastScroller(
-                        listState = listState,
-                        sections = dateSections,
-                        modifier = Modifier
-                            .align(Alignment.CenterEnd)
-                            .padding(end = 8.dp),
-                        accentColor = accentColor,
-                        isDate = true
+                        },
+                        onLongPress = { callHistory.toggleRecentOperationSelection(op) },
                     )
                 }
-
             }
         }
     }
-    if (showBottomSheet) {
-        ModalBottomSheet(
-            onDismissRequest = { showBottomSheet = false },
-            sheetState = sheetState,
-            containerColor = MaterialTheme.colorScheme.surface
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(16.dp)
-            ) {
-                val contact = contactOperations.firstOrNull()?.contact
-
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(bottom = 16.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    Column(modifier = Modifier.weight(0.5f), horizontalAlignment = Alignment.End) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            if (contact != null && onContactClick != null) {
-                                Text(
-                                    text = contact.name,
-                                    fontSize = 20.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = accentColor,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                    modifier = Modifier
-                                        .weight(0.8f)
-                                        .clickable {
-                                            if (contact.id.isNotEmpty()) {
-                                                onContactClick(contact); showBottomSheet = false
-                                            }
-                                        })
-                            } else {
-                                Text(
-                                    text = contact?.name ?: "",
-                                    fontSize = 20.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = textColor,
-                                    modifier = Modifier.weight(1f)
-                                )
-                            }
-                        }
-                    }
-                    if (contact != null) {
-                        val normalizedNumbers =
-                            contact.phones.mapNotNull {
-                                normalizeRecentPhoneNumber(it.number)
-                            }.toSet()
-                        val blockKey = contact.id.takeIf { it.isNotBlank() }
-                            ?: normalizedNumbers.firstOrNull()?.let {
-                                recentDigitsOnly(it) ?: it
-                            }
-                        val overrideState = blockKey?.let { optimisticBlockStates[it] }
-                        val contactFromState = if (contact.id.isNotBlank()) {
-                            contacts.find { it.id == contact.id }
-                        } else {
-                            null
-                        }
-                        val contactBlockedFromData =
-                            (contactFromState?.isBlocked ?: contact.isBlocked) ||
-                                    (normalizedNumbers.isNotEmpty() && blockedNumbers.any { info ->
-                                        val candidate = info.normalizedNumber ?: info.displayNumber
-                                        normalizedNumbers.any { num ->
-                                            recentNumbersMatch(
-                                                num,
-                                                candidate
-                                            )
-                                        }
-                                    })
-                        val contactIsBlocked = overrideState ?: contactBlockedFromData
-                        val blockTint =
-                            if (contactIsBlocked) MaterialTheme.colorScheme.error else accentColor
-
-                        Column(
-                            modifier = Modifier.weight(0.5f),
-                            horizontalAlignment = Alignment.End
-                        ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                IconButton(
-                                    onClick = {
-                                        if (!contact.phones.getOrNull(1)?.number.isNullOrBlank()) {
-                                            phoneAction = { phoneNumber ->
-                                                callHistory.addRecentOperation(
-                                                    contact = contact,
-                                                    type = RecentType.WHATSAPP_OPEN,
-                                                    target = phoneNumber
-                                                )
-                                                phoneActions.openWhatsApp(context, phoneNumber)
-                                            }
-                                            recentContact = contact
-                                            showPhoneSelectionDialog = true
-                                        } else {
-                                            callHistory.addRecentOperation(
-                                                contact = contact,
-                                                type = RecentType.WHATSAPP_OPEN,
-                                                target = contact.phones.first().number
-                                            ); phoneActions.openWhatsApp(
-                                                context,
-                                                contact.phones.first().number
-                                            )
-                                        }
-                                    },
-                                    modifier = Modifier.size(40.dp)
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Default.Whatsapp,
-                                        contentDescription = stringResource(CoreUiR.string.whatsapp_action),
-                                        tint = accentColor,
-                                        modifier = Modifier.size(24.dp)
-                                    )
-                                }
-                                IconButton(
-                                    onClick = {
-                                        if (contactIsBlocked) {
-                                            blockKey?.let { optimisticBlockStates[it] = false }
-                                            if (contact.id.isNotBlank()) {
-                                                callHistory.unblockContact(contact)
-                                            } else {
-                                                val primaryNumber =
-                                                    contact.phones.firstOrNull()?.number
-                                                val normalized =
-                                                    normalizeRecentPhoneNumber(primaryNumber)
-                                                if (normalized != null) {
-                                                    callHistory.unblockNumber(normalized)
-                                                } else {
-                                                    snackbar.show(
-                                                        message = resources.getString(CoreUiR.string.contact_block_no_numbers),
-                                                        type = SnackbarType.Warning
-                                                    )
-                                                }
-                                            }
-                                        } else {
-                                            blockKey?.let { optimisticBlockStates[it] = true }
-                                            callHistory.blockContact(contact)
-                                        }
-                                        showBottomSheet = false
-                                    },
-                                    modifier = Modifier.size(40.dp)
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Default.Block,
-                                        contentDescription = if (contactIsBlocked) {
-                                            stringResource(CoreUiR.string.contact_unblock_action)
-                                        } else {
-                                            stringResource(CoreUiR.string.contact_block_action)
-                                        },
-                                        tint = blockTint,
-                                        modifier = Modifier.size(24.dp)
-                                    )
-                                }
-                                IconButton(
-                                    onClick = {
-                                        contactToDeleteRecents = contact
-                                        showDeleteContactRecentsConfirm = true
-                                    },
-                                    modifier = Modifier.size(40.dp)
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Default.Delete,
-                                        contentDescription = stringResource(CoreUiR.string.delete),
-                                        tint = MaterialTheme.colorScheme.error,
-                                        modifier = Modifier.size(24.dp)
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
-                LazyColumn(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(400.dp)
-                ) {
-                    items(contactOperations, key = { it.historyKey }) { op ->
-                        HistoryItem(
-                            operation = op,
-                            textColor = textColor,
-                            secondaryTextColor = secondaryTextColor,
-                            onEditBeforeDial = {
-                                onDialerPhoneNumberChange(it)
-                                onOpenSecondary(SecondaryScreen.DIALER)
-                                showBottomSheet = false
-                            }
-                        )
-                    }
-                }
-                Spacer(modifier = Modifier.height(16.dp))
-            }
+    if (selectedEntry != null) {
+        val operations = remember(selectedEntry, allRecents, dateFormat) {
+            operationsForHistoryEntry(allRecents, selectedEntry) { dateFormat.format(Date(it)) }
         }
-    }
-    if (showPhoneSelectionDialog) {
-        val phoneOptions = listOf(
-            "#1: ${recentContact!!.phones.getOrNull(0)?.number ?: ""}",
-            "#2: ${recentContact!!.phones.getOrNull(1)?.number ?: ""}"
-        )
-        OptionsDialog(
-            title = stringResource(CoreUiR.string.select_phone_number),
-            options = phoneOptions,
-            onOptionSelected = { index: Int ->
-                when (index) {
-                    0 -> phoneAction(recentContact!!.phones.getOrNull(0)?.number ?: "")
-                    1 -> phoneAction(recentContact!!.phones.getOrNull(1)?.number ?: "")
-                }
-                showPhoneSelectionDialog = false
+        HistoryEntrySheet(
+            entry = selectedEntry, operations = operations, contacts = contacts, blockedNumbers = blockedNumbers,
+            optimisticBlockStates = optimisticBlockStates, directory = callHistory, phoneActions = phoneActions,
+            onDismiss = { selectedEntryKey = null }, onOpenDetails = onContactClick,
+            onEditBeforeDial = { number ->
+                onDialerPhoneNumberChange(number)
+                onOpenSecondary(SecondaryScreen.DIALER)
             },
-            onDismiss = { showPhoneSelectionDialog = false },
+            onDelete = {
+                pendingDeleteCount = operations.size
+                selectedEntryKey = null
+                callHistory.deleteRecentOperations(operations)
+            },
         )
     }
     if (showTypeCountsSheet) {

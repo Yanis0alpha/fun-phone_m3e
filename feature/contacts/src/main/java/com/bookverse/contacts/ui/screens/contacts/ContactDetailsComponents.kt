@@ -1,6 +1,7 @@
 package com.bookverse.contacts.ui.screens.contacts
 
 import android.telephony.PhoneNumberUtils
+import com.bookverse.contacts.ui.components.expressiveShape
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.Image
@@ -86,6 +87,7 @@ internal fun BlockedBadge() {
 
 @Composable
 internal fun ContactDetailsAvatar(
+    appearanceKey: String,
     photo: ImageBitmap?,
     initials: String,
     fallbackColor: Color,
@@ -96,7 +98,7 @@ internal fun ContactDetailsAvatar(
     Box(
         modifier = modifier
             .size(112.dp)
-            .clip(CircleShape)
+            .clip(expressiveShape(appearanceKey))
             .background(fallbackColor),
         contentAlignment = Alignment.Center,
     ) {

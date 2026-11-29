@@ -109,6 +109,7 @@ fun ToolsScreen(
     BackHandler { onBackClick() }
 
     Scaffold(
+        backgroundPatternKey = "tools",
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {

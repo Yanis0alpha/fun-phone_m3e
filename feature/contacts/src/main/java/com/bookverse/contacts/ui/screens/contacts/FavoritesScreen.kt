@@ -1,17 +1,12 @@
 package com.bookverse.contacts.ui.screens.contacts
 
-import com.bookverse.contacts.ui.components.ContactAvatarText
-import com.bookverse.contacts.utils.ContactDisplay
-import android.graphics.Bitmap
-import androidx.compose.foundation.ExperimentalFoundationApi
-import androidx.compose.foundation.Image
+import com.bookverse.contacts.ui.components.ExpressiveContactAvatar
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -53,14 +48,13 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.RadioButtonDefaults
 import com.bookverse.contacts.feature.contacts.R
-import com.bookverse.contacts.core.ui.R as CoreUiR
 import com.bookverse.contacts.ui.components.AppScreenScaffold as Scaffold
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.produceState
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -70,13 +64,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shape
-import androidx.compose.ui.graphics.asImageBitmap
-import com.bookverse.contacts.ui.theme.GradientScrimColor
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -94,7 +84,6 @@ import com.bookverse.contacts.ui.viewmodel.AppSettingsViewModel
 import com.bookverse.contacts.ui.viewmodel.ContactsViewModel
 import com.bookverse.contacts.ui.viewmodel.FavoritesCardShape
 import com.bookverse.contacts.ui.viewmodel.FavoritesSortOrder
-import com.bookverse.contacts.utils.avatarLabel
 import com.bookverse.contacts.utils.initialInfo
 import java.util.Locale
 
@@ -175,6 +164,7 @@ fun FavoritesScreen(
     }
 
     Scaffold(
+        backgroundPatternKey = "favorites",
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
@@ -297,10 +287,7 @@ fun FavoritesScreen(
                             ProfileFavoriteItem(
                                 profileContact = profileContact,
                                 onProfileClick = onNavigateToProfile,
-                                textColor = textColor,
-                                accentColor = accentColor,
                                 contactsViewModel = contactsViewModel,
-                                columns = columns,
                                 shape = cardShape,
                                 cardShapeMode = cardShapeMode,
                             )
@@ -311,9 +298,7 @@ fun FavoritesScreen(
                         FavoriteContactItem(
                             contact = contact,
                             onContactClick = { onContactClick(contact) },
-                            textColor = textColor,
                             contactsViewModel = contactsViewModel,
-                            columns = columns,
                             shape = cardShape,
                             cardShapeMode = cardShapeMode,
                         )
@@ -608,73 +593,17 @@ fun FavoritesScreen(
     }
 }
 
-@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun FavoriteContactItem(
     contact: Contact,
     onContactClick: () -> Unit,
-    textColor: Color,
     contactsViewModel: ContactsViewModel,
-    columns: Int,
     shape: Shape,
     cardShapeMode: FavoritesCardShape,
     modifier: Modifier = Modifier
 ) {
-    val photoUri = contact.photoUri
-    val bitmap by produceState<Bitmap?>(initialValue = null, key1 = photoUri) {
-        value = photoUri?.let { contactsViewModel.loadContactPhoto(it) }
-    }
-
-    Box(
-        modifier = modifier
-            .fillMaxWidth()
-            .aspectRatio(1f)
-            .clip(shape)
-            .clickable(onClick = onContactClick)
-            .background(ContactDisplay.getRandomColor(contact.name)),
-        contentAlignment = Alignment.Center
-    ) {
-        val avatarFontSize = if (columns == 2) 70.sp else 54.sp
-        val avatarTextModifier = if (columns == 2) {
-            Modifier
-        } else {
-            Modifier
-                .align(Alignment.TopCenter)
-                .padding(top = 8.dp)
-        }
-
-        if (photoUri != null) {
-            val loadedBitmap = bitmap
-            if (loadedBitmap != null) {
-                Image(
-                    bitmap = loadedBitmap.asImageBitmap(),
-                    contentDescription = stringResource(R.string.cd_contact_photo),
-                    modifier = Modifier.fillMaxSize(),
-                    contentScale = ContentScale.Crop
-                )
-            } else if (cardShapeMode != FavoritesCardShape.ROUND) {
-                ContactAvatarText(
-                    text = contact.avatarLabel(),
-                    color = textColor,
-                    fontSize = avatarFontSize,
-                    fontWeight = FontWeight.Bold,
-                    modifier = avatarTextModifier
-                )
-            }
-        } else if (cardShapeMode != FavoritesCardShape.ROUND) {
-            ContactAvatarText(
-                text = contact.avatarLabel(),
-                color = textColor,
-                fontSize = avatarFontSize,
-                fontWeight = FontWeight.Bold,
-                modifier = avatarTextModifier
-            )
-        }
-
-        FavoriteNameOverlay(
-            name = contact.name,
-            cardShapeMode = cardShapeMode,
-        )
+    FavoriteTile(contact.name, shape, cardShapeMode, onContactClick, modifier) { avatarModifier ->
+        ExpressiveContactAvatar(contact, contactsViewModel::loadContactPhoto, avatarModifier, MaterialTheme.typography.displaySmall)
     }
 }
 
@@ -682,133 +611,48 @@ fun FavoriteContactItem(
 fun ProfileFavoriteItem(
     profileContact: Contact?,
     onProfileClick: () -> Unit,
-    textColor: Color,
-    accentColor: Color,
     contactsViewModel: ContactsViewModel,
-    columns: Int,
     shape: Shape,
     cardShapeMode: FavoritesCardShape,
-    modifier: Modifier = Modifier
+    modifier: Modifier = Modifier,
 ) {
-    val photoUri = profileContact?.photoUri
-    val bitmap by produceState<Bitmap?>(initialValue = null, key1 = photoUri) {
-        value = photoUri?.let { contactsViewModel.loadContactPhoto(it) }
-    }
-
-    Box(
-        modifier = modifier
-            .fillMaxWidth()
-            .aspectRatio(1f)
-            .clip(shape)
-            .clickable(onClick = onProfileClick)
-            .background(
-                if (profileContact != null) {
-                    ContactDisplay.getRandomColor(profileContact.name)
-                } else {
-                    accentColor.copy(alpha = 0.3f)
-                }
-            ),
-        contentAlignment = Alignment.Center
-    ) {
-        val avatarFontSize = if (columns == 2) 70.sp else 54.sp
-        val avatarTextModifier = if (columns == 2) {
-            Modifier
-        } else {
-            Modifier
-                .align(Alignment.TopCenter)
-                .padding(top = 8.dp)
-        }
-
+    FavoriteTile(stringResource(R.string.my_profile), shape, cardShapeMode, onProfileClick, modifier) { avatarModifier ->
         if (profileContact != null) {
-            if (photoUri != null) {
-                val loadedBitmap = bitmap
-                if (loadedBitmap != null) {
-                    Image(
-                        bitmap = loadedBitmap.asImageBitmap(),
-                        contentDescription = stringResource(R.string.cd_contact_photo),
-                        modifier = Modifier.fillMaxSize(),
-                        contentScale = ContentScale.Crop
-                    )
-                } else {
-                    ContactAvatarText(
-                        text = profileContact.avatarLabel(),
-                        color = textColor,
-                        fontSize = avatarFontSize,
-                        fontWeight = FontWeight.Bold,
-                        modifier = avatarTextModifier
-                    )
-                }
-            } else {
-                val iconSize = if (columns == 2) 80.dp else 60.dp
-                Icon(
-                    imageVector = Icons.Outlined.PersonOutline,
-                    contentDescription = stringResource(CoreUiR.string.profile_item),
-                    modifier = avatarTextModifier.size(iconSize),
-                    tint = accentColor
-                )
-            }
+            ExpressiveContactAvatar(profileContact, contactsViewModel::loadContactPhoto, avatarModifier, MaterialTheme.typography.displaySmall)
         } else {
-            val iconSize = if (columns == 2) 80.dp else 60.dp
-            Icon(
-                imageVector = Icons.Outlined.PersonOutline,
-                contentDescription = stringResource(CoreUiR.string.profile_item),
-                modifier = avatarTextModifier.size(iconSize),
-                tint = accentColor
+            Icon(Icons.Outlined.PersonOutline, null, avatarModifier, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
+@Composable
+private fun FavoriteTile(
+    name: String,
+    shape: Shape,
+    cardShapeMode: FavoritesCardShape,
+    onClick: () -> Unit,
+    modifier: Modifier,
+    portrait: @Composable (Modifier) -> Unit,
+) {
+    val round = cardShapeMode == FavoritesCardShape.ROUND
+    Box(
+        modifier.fillMaxWidth().aspectRatio(1f).clip(shape).clickable(onClick = onClick)
+            .background(MaterialTheme.colorScheme.surfaceContainer),
+        contentAlignment = Alignment.Center,
+    ) {
+        portrait(Modifier.align(Alignment.TopCenter).padding(top = 6.dp).fillMaxWidth(if (round) 0.68f else 0.74f).aspectRatio(1f))
+        Surface(
+            modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = if (round) 12.dp else 6.dp)
+                .fillMaxWidth(if (round) 0.74f else 0.92f),
+            shape = CircleShape, color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        ) {
+            Text(
+                name, Modifier.padding(horizontal = 8.dp, vertical = 3.dp), textAlign = TextAlign.Center,
+                style = MaterialTheme.typography.labelLarge, color = MaterialTheme.colorScheme.onSurface,
+                fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis,
             )
         }
-
-        FavoriteNameOverlay(
-            name = stringResource(R.string.my_profile),
-            cardShapeMode = cardShapeMode,
-        )
     }
-}
-
-@Composable
-private fun BoxScope.FavoriteNameOverlay(
-    name: String,
-    cardShapeMode: FavoritesCardShape,
-) {
-    if (cardShapeMode == FavoritesCardShape.ROUND) {
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(Color.Black.copy(alpha = 0.2f)),
-            contentAlignment = Alignment.Center,
-        ) {
-            FavoriteNameText(name = name, centered = true)
-        }
-    } else {
-        Box(
-            modifier = Modifier
-                .align(Alignment.BottomStart)
-                .fillMaxWidth()
-                .background(
-                    Brush.verticalGradient(
-                        colors = listOf(Color.Transparent, GradientScrimColor)
-                    )
-                )
-                .padding(start = 12.dp, end = 12.dp, bottom = 12.dp, top = 24.dp)
-        ) {
-            FavoriteNameText(name = name, centered = false)
-        }
-    }
-}
-
-@Composable
-private fun FavoriteNameText(
-    name: String,
-    centered: Boolean,
-) {
-    Text(
-        modifier = if (centered) Modifier.padding(horizontal = 24.dp) else Modifier,
-        text = name,
-        fontWeight = FontWeight.Bold,
-        color = Color.White,
-        textAlign = if (centered) TextAlign.Center else TextAlign.Start,
-        maxLines = 2,
-        overflow = TextOverflow.Ellipsis,
-    )
 }
 
 internal fun FavoritesCardShape.toComposeShape(): Shape = when (this) {

@@ -9,10 +9,15 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalFocusManager
 import com.bookverse.contacts.App
 import com.bookverse.contacts.BuildConfig
 import com.bookverse.contacts.data.backup.AppBackupManager
@@ -21,6 +26,7 @@ import com.bookverse.contacts.settings.Country
 import com.bookverse.contacts.ui.components.LocalAppBarRoute
 import com.bookverse.contacts.ui.screens.contacts.ContactListScreen
 import com.bookverse.contacts.ui.screens.contacts.FavoritesScreen
+import com.bookverse.contacts.ui.screens.contacts.SavedContactActionSheet
 import com.bookverse.contacts.ui.screens.dialer.DialerScreen
 import com.bookverse.contacts.ui.screens.history.HistoryScreen
 import com.bookverse.contacts.ui.screens.settings.SettingsScreen
@@ -40,7 +46,7 @@ fun MainTabsScaffold(
     mainTabs: List<NavigationItem>,
     favoritesGridState: LazyGridState,
     contactsListState: LazyListState,
-    historyListState: LazyListState,
+    historyGridState: LazyGridState,
     extrasListState: LazyListState,
     onFontChange: (() -> Unit)?,
     notesViewModel: NotesViewModel,
@@ -58,6 +64,13 @@ fun MainTabsScaffold(
     onAddDialedContact: (String, Country?) -> Unit,
 ) {
     val tabStateHolder = rememberSaveableStateHolder()
+    var quickContactId by rememberSaveable(mainTabs.getOrNull(pagerState.settledPage)?.route) { mutableStateOf<String?>(null) }
+
+    val focus = LocalFocusManager.current
+    val previewContact: (Contact) -> Unit = {
+        focus.clearFocus()
+        quickContactId = it.id
+    }
 
     MainNavigationScaffold(
         bottomBar = {
@@ -93,7 +106,7 @@ fun MainTabsScaffold(
                     when (tab) {
                         NavigationItem.Favorites -> FavoritesScreen(
                             contactsViewModel = contactsViewModel,
-                            onContactClick = { onSelectContact(it) },
+                            onContactClick = previewContact,
                             onOpenFavoritesOrder = onOpenFavoritesOrder,
                             onNavigateToProfile = onNavigateToProfile,
                             appSettingsViewModel = appSettingsViewModel,
@@ -107,7 +120,7 @@ fun MainTabsScaffold(
                         NavigationItem.Contacts -> ContactListScreen(
                             contactsViewModel = contactsViewModel,
                             contactTagViewModel = contactTagViewModel,
-                            onContactClick = { onSelectContact(it) },
+                            onContactClick = previewContact,
                             appSettingsViewModel = appSettingsViewModel,
                             listState = contactsListState,
                             isLimitedMode = isLimitedMode,
@@ -128,7 +141,7 @@ fun MainTabsScaffold(
                                 )
                             },
                             isLimitedMode = isLimitedMode,
-                            listState = historyListState
+                            gridState = historyGridState
                         )
 
                         NavigationItem.Extras -> ToolsScreen(
@@ -170,6 +183,16 @@ fun MainTabsScaffold(
                 }
             }
         }
+    }
+    quickContactId?.let { id ->
+        SavedContactActionSheet(
+            contactId = id, directory = contactsViewModel, phoneActions = PhoneActions,
+            onDismiss = { quickContactId = null }, onOpenDetails = onSelectContact,
+            onEditBeforeDial = { number ->
+                onDialerPhoneNumberChange(number)
+                navigationViewModel.openSecondary(SecondaryScreen.DIALER)
+            },
+        )
     }
 }
 
