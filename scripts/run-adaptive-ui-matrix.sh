@@ -78,7 +78,7 @@ app_test_classes+=",com.bookverse.contacts.ui.AccessibilityCoreContractTest"
 suites=(
   "$test_package|$app_package|$app_test_classes"
   "com.bookverse.contacts.core.ui.test|com.bookverse.contacts.core.ui.test|com.bookverse.contacts.ui.auth.PasswordAuthDialogsTest"
-  "com.bookverse.contacts.feature.dialer.test|com.bookverse.contacts.feature.dialer.test|com.bookverse.contacts.ui.screens.dialer.DialerNumberEditorTest"
+  "com.bookverse.contacts.feature.dialer.test|com.bookverse.contacts.feature.dialer.test|com.bookverse.contacts.ui.screens.dialer.DialerNumberEditorTest,com.bookverse.contacts.ui.screens.dialer.DialerSheetRevealTest"
   "com.bookverse.contacts.feature.settings.test|com.bookverse.contacts.feature.settings.test|com.bookverse.contacts.ui.screens.settings.OnboardingFlowScreenTest,com.bookverse.contacts.ui.screens.settings.BlockedNumbersDialogsTest"
 )
 

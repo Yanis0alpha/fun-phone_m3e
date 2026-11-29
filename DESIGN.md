@@ -409,11 +409,14 @@ respetan la velocidad elegida y la escala de animaciones del sistema.
 
 Las pestañas principales comparten una `NavigationBar` Material 3 flotante en forma de cápsula,
 con márgenes laterales e inferior, sombra y un indicador `primaryContainer`/`onPrimaryContainer`.
-La hoja del marcador (`BottomSheetScaffold`) deja libres las pestañas en las dos posiciones.
-Por encima de la barra muestra un asa al 10 % de la altura de la ventana (mínimo táctil de 48 dp).
-Al tocar el asa o deslizar hacia arriba, el teclado se abre al 70 %, limitado al espacio disponible.
-En lugar del asa aparece un grupo horizontal de cuatro botones conectados: Llamar, WhatsApp,
-Borrar y Añadir contacto. Una pulsación larga en Borrar vacía el número. Las acciones permanecen
+En reposo, el asa del marcador queda **debajo** de la barra, por encima de la navegación del
+sistema. Ocupa el 10 % de la altura disponible (mínimo táctil de 48 dp). Al tocarla o arrastrarla
+hacia arriba, la hoja (`BottomSheetScaffold`) sube **por delante** de las pestañas hasta el 70 %.
+La barra conserva su sitio detrás de la hoja; vuelve a ser interactiva al replegarla.
+El asa se ensancha desde el centro para revelar cuatro botones conectados: Llamar, WhatsApp,
+Borrar y Añadir contacto. La etiqueta se desvanece y el teclado entra justo después de los botones.
+El movimiento sigue el arrastre en ambos sentidos; con las animaciones desactivadas se alterna
+entre ambos aspectos sin interpolación. Una pulsación larga en Borrar vacía el número. Las acciones permanecen
 en el encabezado al desplazar el teclado; en pantallas estrechas el grupo permite desplazamiento
 horizontal sin ocultar las etiquetas. La hoja conserva el selector de país y el editor de número,
 pero no muestra ni consulta sugerencias, coincidencias o contactos recientes. El marcador independiente

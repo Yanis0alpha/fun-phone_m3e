@@ -46,6 +46,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 
@@ -60,31 +61,63 @@ class MainDialerSheetTest {
     private var addedNumber: String? = null
 
     @Test
-    fun swipeBetweenTenAndSeventyPercentWithoutCoveringNavigation() {
+    fun sheetRisesFromBelowTheDockAndCoversItUntilCollapsed() {
         showHome()
         val window = compose.onNodeWithTag("window").fetchSemanticsNode().boundsInRoot
-        val barTop = compose.onNodeWithTag("bar").fetchSemanticsNode().boundsInRoot.top
-        val peek = (window.height * 0.10f).coerceAtLeast(with(compose.density) { 48.dp.toPx() })
-        val expanded = (window.height * 0.70f).coerceAtMost(barTop - window.top)
+        val dock = compose.onNodeWithTag("bar").fetchSemanticsNode().boundsInRoot
+        val grip = handle.fetchSemanticsNode().boundsInRoot
+        val available = grip.bottom - window.top
+        val peek = (available * 0.10f).coerceAtLeast(with(compose.density) { 48.dp.toPx() })
+        val expanded = available * 0.70f
         val travel = expanded - peek
+        assertEquals(peek, grip.height, 2f)
+        assertEquals(dock.bottom, grip.top, 2f)
         label(CoreUiR.string.call).assertDoesNotExist()
-        assertEquals(peek, barTop - handle.fetchSemanticsNode().boundsInRoot.top, 2f)
+        val contactsCenter = label(NavigationItem.Contacts.titleResId).fetchSemanticsNode().boundsInRoot.center
+        val recents = label(NavigationItem.Recents.titleResId)
+        recents.performTouchInput { click() }.assertIsSelected()
 
         handle.performTouchInput { swipe(center, center - Offset(0f, travel)) }
         handle.assertDoesNotExist()
         val bounds = keypad.fetchSemanticsNode().boundsInRoot
-        assertEquals(expanded, barTop - bounds.top, 2f)
-        assertEquals(barTop, bounds.bottom, 2f)
+        assertEquals(expanded, bounds.height, 2f)
+        assertEquals(grip.bottom, bounds.bottom, 2f)
+        assertTrue("The expanded sheet must cover the old tab position", bounds.contains(contactsCenter))
+        recents.assertDoesNotExist()
         compose.onNodeWithText("2").performScrollTo().assertIsDisplayed().performClick()
         label(R.string.add_contact).performScrollTo().performTouchInput { click() }
         compose.runOnIdle { assertEquals("2", addedNumber) }
+        compose.onNodeWithTag("window").performTouchInput { click(contactsCenter - window.topLeft) }
 
-        val tab = label(NavigationItem.Recents.titleResId)
-        tab.assertIsDisplayed().performTouchInput { click() }
-        tab.assertIsSelected()
         label(CoreUiR.string.call).performScrollTo().performTouchInput { swipe(center, center + Offset(0f, travel)) }
         keypad.assertDoesNotExist()
-        assertEquals(peek, barTop - handle.fetchSemanticsNode().boundsInRoot.top, 2f)
+        assertEquals(grip, handle.fetchSemanticsNode().boundsInRoot)
+        recents.assertIsDisplayed().assertIsSelected()
+        label(NavigationItem.Contacts.titleResId).performTouchInput { click() }.assertIsSelected()
+    }
+
+    @Test
+    fun reversingTheDragRestoresTheGripAndDoesNotActivateCoveredControls() {
+        showHome()
+        val window = compose.onNodeWithTag("window")
+        val bounds = window.fetchSemanticsNode().boundsInRoot
+        val grip = handle.fetchSemanticsNode().boundsInRoot
+        val start = grip.center - bounds.topLeft
+        val lift = Offset(0f, (grip.bottom - bounds.top) * 0.18f)
+        window.performTouchInput {
+            down(start)
+            moveTo(start - lift / 2f, delayMillis = 50)
+            moveTo(start - lift, delayMillis = 50)
+        }
+        label(NavigationItem.Contacts.titleResId).assertDoesNotExist()
+        label(CoreUiR.string.call).assertDoesNotExist()
+        window.performTouchInput {
+            moveTo(start, delayMillis = 150)
+            up()
+        }
+        handle.assertIsDisplayed()
+        keypad.assertDoesNotExist()
+        label(NavigationItem.Contacts.titleResId).assertIsSelected()
     }
 
     @Test

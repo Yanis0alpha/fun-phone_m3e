@@ -143,7 +143,9 @@ internal fun DialerScreenLayout(
                 )
             }
             val panelModifier = when {
-                inSheet -> Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState())
+                inSheet -> Modifier.weight(1f).fillMaxWidth()
+                    .revealDialerKeys(LocalDialerSheetMotion.current)
+                    .verticalScroll(rememberScrollState())
                     .padding(horizontal = 16.dp, vertical = 8.dp)
                 compactHeight -> Modifier.fillMaxWidth().heightIn(max = availableHeight).verticalScroll(rememberScrollState())
                 else -> Modifier.fillMaxWidth()

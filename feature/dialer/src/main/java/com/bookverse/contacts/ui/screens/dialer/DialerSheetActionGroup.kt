@@ -52,12 +52,15 @@ internal fun DialerSheetActionGroup(
     val inner = MaterialTheme.shapes.small
     val round = CornerSize(percent = 50)
     BoxWithConstraints(
-        modifier = Modifier.fillMaxWidth().padding(8.dp),
+        modifier = Modifier.fillMaxWidth().padding(ActionGroupPadding),
         contentAlignment = Alignment.Center,
     ) {
         val stacked = maxWidth < 440.dp * LocalDensity.current.fontScale
         Row(
-            modifier = Modifier.horizontalScroll(rememberScrollState()).semantics { isTraversalGroup = true },
+            modifier = Modifier
+                .revealDialerActions(LocalDialerSheetMotion.current, MaterialTheme.colorScheme.outline)
+                .horizontalScroll(rememberScrollState())
+                .semantics { isTraversalGroup = true },
             horizontalArrangement = Arrangement.spacedBy(2.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
