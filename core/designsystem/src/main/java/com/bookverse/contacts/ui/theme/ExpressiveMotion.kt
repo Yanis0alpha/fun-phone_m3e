@@ -1,6 +1,10 @@
 package com.bookverse.contacts.ui.theme
 
 import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.FiniteAnimationSpec
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.spring
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.MotionDurationScale
@@ -26,4 +30,16 @@ object ExpressiveMotion {
 fun expressiveDuration(token: Int, speed: AnimationSpeed = LocalAnimationSpeed.current): Int {
     val scale = rememberCoroutineScope().coroutineContext[MotionDurationScale]?.scaleFactor ?: 1f
     return speed.durationFor(token, scale)
+}
+
+fun <T> expressiveSpring(
+    duration: Int,
+    token: Int,
+    damping: Float = Spring.DampingRatioNoBouncy,
+    stiffness: Float = Spring.StiffnessMediumLow,
+    threshold: T? = null,
+): FiniteAnimationSpec<T> {
+    if (duration == 0) return snap()
+    val rate = token.toFloat() / duration
+    return spring(dampingRatio = damping, stiffness = stiffness * rate * rate, visibilityThreshold = threshold)
 }

@@ -417,18 +417,25 @@ estilos, las semillas nuevas, el color personalizado y la variante oscura.
 `AppScreenScaffold` registra el contenido como fuente. En Moderno solo la pestaña visible alimenta
 el cristal de su encabezado y la navegación inferior; ninguna de las dos barras se captura a sí
 misma. El contenido pasa por debajo de la navegación y reserva al final su altura medida, no una
-constante. El marcador conserva una capa independiente por delante de las pestañas.
+constante. El marcador se dibuja por delante de las pestañas y comparte su fuente, sin formar parte de ella. El contenido llega por debajo tanto del dock como del asa.
 La fuente de captura contiene únicamente el contenido detrás de las barras. Los controles y
 títulos se dibujan fuera del efecto. El contenedor raíz de navegación no captura destinos secundarios.
 La fuente incluye el color base del `Scaffold`: el espacio vacío conserva el fondo real al
 desenfocarse, sin convertirse en el blanco del material de las barras.
 La implementación Haze y Activity se fijan en `gradle/libs.versions.toml`, sin cambiar Kotlin ni BOM.
-Android 12+ usa blur (25 dp en los dos docks) con reducción automática de resolución del fondo; el texto y los
-iconos mantienen su resolución. Ajustes › Efectos de cristal decide cuánto se usa. Automático (por
+La referencia visual es la [rama Expressive de Messages](https://github.com/Yanis0alpha/Messages-m3/tree/d857e9046f6cb130b6ae0556fd8cf93d64c26628).
+En Android 12+ los docks y las hojas usan 25 dp de desenfoque. El título y los controles no se
+filtran. La cabecera principal lleva un 30 % de `surfaceContainerHigh`; la navegación, las cabeceras
+secundarias y las hojas usan por defecto un 60 %. El ajuste de opacidad va del 30 al 95 % de cinco
+en cinco. Las hojas modales modernas tienen esquinas superiores de 32 dp y scrim del 18 %.
+Las tarjetas de Ajustes tienen un control de opacidad independiente y permiten desactivar solo
+su desenfoque: todas leen el mismo fondo precalculado de motivos, nunca otras filas. Los huecos
+entre tarjetas muestran el dibujo nítido. Sin una fuente permitida se usa el material sólido.
+Ajustes › Efectos de cristal decide cuánto se usa. Automático (por
 defecto) da blur y refracción a equipos que declaran clase de rendimiento multimedia 12 o superior;
 en gama media (≥ 6 GB de RAM, unos 5 GB reportados) deja solo el blur, porque la refracción añade
 otra capa por superficie que no cabe a 120 Hz; por debajo usa la superficie sólida. Activados fuerza
-blur y refracción en Android 12+ y Desactivados lo apaga. Android 10–11, ahorro de batería,
+el blur en Android 12+ y habilita la refracción en Android 13+; Desactivados los apaga. Android 10–11, ahorro de batería,
 dispositivos de poca memoria y editores protegidos/cámara/juegos usan siempre una superficie tonal
 sólida. La preferencia es local del dispositivo y no viaja en la copia de ajustes. Notas, la lista de Contraseñas
 y Gastos usan un backdrop por pantalla, igual que las pestañas. Los listeners y capas se liberan al abandonar
@@ -447,7 +454,7 @@ luego el título centrado; en Minimal y Retro se conserva el orden anterior. Tan
 editable muestran una lupa en una galleta tonal de seis lóbulos; no es un segundo botón. El área mínima
 es de 56 dp y crece con la fuente. El destino conserva la consulta, el foco y los resultados en su
 contenido, sin abrir otro panel. Moderno compacta el encabezado al buscar y recupera su expansión
-al cerrar. La búsqueda del encabezado no captura el fondo. Los selectores en diálogo conservan
+al cerrar. En Moderno la búsqueda no recaptura el fondo: sobre el vidrio de la cabecera aplica un tinte del 68 %, o del 78 % al recibir foco. Sin vidrio se mantiene opaca. Los selectores en diálogo conservan
 `SearchFieldSurface` y no capturan otras ventanas.
 En ventanas de menos de 480 dp de alto usa la barra compacta para reservar espacio al contenido. La variante compacta
 no consume desplazamientos del formulario. `AppBarStateRegistry` conserva solo offsets de barras
@@ -457,8 +464,13 @@ indicador de la barra de navegación. Las transiciones conservan sus tipos, invi
 respetan la velocidad elegida y la escala de animaciones del sistema.
 En Moderno, al tocar otro destino el contenido baja a 0,88× en 180 ms, el pager salta a la página
 elegida y crece en 280 ms (a velocidad normal). El dock no se escala y el swipe sigue siendo nativo.
-La hoja de bienvenida, la pulsación de grupos y las entradas de estados vacíos comparten tiempos
-y curvas enfatizadas; no se multiplica dos veces la escala Android. OFF o escala cero omiten el
+El título y la sugerencia de búsqueda se escriben por caracteres completos (22 ms por carácter,
+14 ms al borrar). La pestaña activa retoma el texto visible de la anterior, incluso si se cambia de
+destino antes de terminar. TalkBack siempre recibe la etiqueta entera. Los grupos conectados emplean un muelle sin
+rebote, ajustado a la velocidad del usuario. Los iconos de estado vacío entran con opacidad,
+rotación (−8°) y escala (0,72×) sobre un muelle suave; el cambio de altura de una fila de Ajustes
+usa el muelle sin rebote. La bienvenida conserva su curva enfatizada. La escala Android no se
+multiplica dos veces. OFF o escala cero omiten el
 movimiento sin quitar las acciones. Las llamadas, editores y pantallas protegidas no usan la
 nueva transición de directorio.
 
@@ -481,10 +493,19 @@ pero no muestra ni consulta sugerencias, coincidencias o contactos recientes. El
 sí conserva sus resultados. Deslizar hacia abajo o pulsar Atrás repliega la hoja sin cambiar de
 pestaña ni borrar el número. La hoja no se superpone a los editores, al onboarding ni a las llamadas.
 
-`LiquidGlassSurface` reutiliza el backdrop con blur de 10 dp, reflejos direccionales y sombra discreta.
-Los reflejos se concentran en dos zonas opuestas y desaparecen entre ellas; nunca dibujan un aro
-uniforme ni un segundo círculo interior. Los FAB de creación y las búsquedas comparten este material. Las topbars
-usan su variante de ancho completo, con blur de 16 dp y un reflejo tenue en el borde inferior.
+Cada tecla tiene una cápsula en reposo. Al apoyar el dedo, su perímetro se interpola hasta una
+silueta Material propia de la tecla (p. ej., 3: trébol de ocho hojas; 5: sol). Al soltar o cancelar
+vuelve desde el punto alcanzado. Un toque más breve que un fotograma recibe un pulso visual sin
+diferir la escritura. Los números, las letras y el buzón no se deforman. El rectángulo táctil de
+al menos 48 dp no cambia. OFF o escala de sistema cero cambian de estado sin interpolación.
+La vibración, el toque, la pulsación larga y el inicio/fin de DTMF no dependen de un frame. El
+mismo componente sirve en la hoja, en el marcador independiente y durante una llamada; en esta
+última nunca se activa la captura de fondo.
+
+`LiquidGlassSurface` reutiliza el desenfoque de 25 dp para los FAB y el panel independiente, con
+reflejos direccionales y sombra discreta. Los reflejos se concentran en dos zonas opuestas; nunca
+dibujan un aro uniforme ni un segundo círculo interior. Las cabeceras secundarias usan esquinas
+inferiores de 28 dp y el mismo material neutro que las hojas.
 El cristal flotante claro usa `surfaceContainerHigh` con menos tinte y una absorción tonal amplia;
 la reflexión y el volumen siguen siendo visibles sobre fondos uniformes, incluso blancos. Ese
 acabado se aplica también al fallback sólido y mantiene los controles fuera de la capa óptica.

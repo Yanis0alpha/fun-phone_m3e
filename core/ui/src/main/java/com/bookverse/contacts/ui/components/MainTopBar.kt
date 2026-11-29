@@ -24,7 +24,7 @@ fun MainTopBar(
     FloatingTopBar(
         title = title, count = count, onCountClick = onCountClick,
         scrollBehavior = scrollBehavior, expandable = true,
-        searchContent = titleContent, searchAction = searchAction, actions = actions,
+        topLevel = true, searchContent = titleContent, searchAction = searchAction, actions = actions,
     )
 }
 

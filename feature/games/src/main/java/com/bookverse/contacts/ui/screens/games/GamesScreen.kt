@@ -48,7 +48,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
+import com.bookverse.contacts.ui.components.ExpressiveModalSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.VerticalDivider
@@ -341,7 +341,7 @@ private fun GamesInfoSheet(
     LaunchedEffect(sheet) {
         sheetScrollState.scrollTo(0)
     }
-    ModalBottomSheet(
+    ExpressiveModalSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
         containerColor = MaterialTheme.colorScheme.surface

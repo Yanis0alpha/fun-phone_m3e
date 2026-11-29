@@ -21,7 +21,6 @@ import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.contentColorFor
@@ -64,7 +63,7 @@ fun ConfirmDialog(
     val actionShape = if (isRetro) RoundedCornerShape(999.dp) else RoundedCornerShape(16.dp)
     val resolvedConfirmLabel = confirmButtonLabel ?: stringResource(R.string.delete)
 
-    ModalBottomSheet(
+    ExpressiveModalSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
         containerColor = colorScheme.surface,

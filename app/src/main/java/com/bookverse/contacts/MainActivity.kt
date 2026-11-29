@@ -287,6 +287,7 @@ class MainActivity : LocalizedAppCompatActivity() {
                 val fontFamily = remember(fontType) { Fonts.getFontFamily(fontType) }
                 val fontScale by settingsViewModel.fontScale.collectAsStateWithLifecycle()
                 val glassEffects by settingsViewModel.glassEffects.collectAsStateWithLifecycle()
+                val glassAppearance by settingsViewModel.glassAppearance.collectAsStateWithLifecycle()
                 ThemeRevealHost(
                     target = themeMode to darkModeStyle,
                     durationMs = themeRevealDurationMs(animationSpeed.durationMs),
@@ -300,6 +301,7 @@ class MainActivity : LocalizedAppCompatActivity() {
                         darkModeStyle = appearance.second,
                         accentBarStyle = accentBarStyle,
                         glassEffects = glassEffects,
+                        glassAppearance = glassAppearance,
                     ) {
                         val backgroundColor = MaterialTheme.colorScheme.background
                         val isIncomingCall = secondaryScreen == SecondaryScreen.INCOMING_CALL

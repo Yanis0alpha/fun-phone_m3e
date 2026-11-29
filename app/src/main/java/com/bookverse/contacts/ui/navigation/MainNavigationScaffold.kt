@@ -14,6 +14,8 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.BottomSheetScaffold
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
@@ -29,12 +31,17 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.focus.focusProperties
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
+import com.bookverse.contacts.ui.components.expressiveDockGlass
 import com.bookverse.contacts.ui.screens.dialer.DialerSheetPresentation
+import com.bookverse.contacts.ui.theme.AppChrome
+import com.bookverse.contacts.ui.theme.LocalAppChromeStyle
+import com.bookverse.contacts.ui.theme.chromePolicy
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -45,6 +52,9 @@ internal fun MainNavigationScaffold(
     modifier: Modifier = Modifier,
     content: @Composable (PaddingValues) -> Unit,
 ) {
+    val modern = LocalAppChromeStyle.current.chromePolicy.backdrop
+    val scheme = MaterialTheme.colorScheme
+    val sheetColor = if (modern) scheme.surface else scheme.surfaceContainerLow
     val sheet = rememberStandardBottomSheetState(initialValue = SheetValue.PartiallyExpanded, skipHiddenState = true)
     val scaffold = rememberBottomSheetScaffoldState(bottomSheetState = sheet)
     val scope = rememberCoroutineScope()
@@ -78,12 +88,14 @@ internal fun MainNavigationScaffold(
             modifier = Modifier.fillMaxSize().clipToBounds(),
             scaffoldState = scaffold,
             containerColor = MaterialTheme.colorScheme.background,
-            sheetContainerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+            sheetContainerColor = Color.Transparent,
+            sheetContentColor = scheme.onSurface,
+            sheetShape = if (modern) RoundedCornerShape(topStart = AppChrome.sheetCorner, topEnd = AppChrome.sheetCorner) else BottomSheetDefaults.ExpandedShape,
             sheetPeekHeight = peek,
             sheetDragHandle = null,
             sheetContent = {
                 DialerSheetPresentation(
-                    modifier = Modifier.height(expanded),
+                    modifier = Modifier.height(expanded).expressiveDockGlass(sheetColor),
                     peekHeight = peek,
                     expansion = expansion,
                     onExpand = { scope.launch { sheet.expand() } },
@@ -92,9 +104,12 @@ internal fun MainNavigationScaffold(
                 )
             },
         ) { sheetPadding ->
+            val abovePeek = Modifier.padding(sheetPadding).consumeWindowInsets(sheetPadding)
             Scaffold(
-                modifier = Modifier.fillMaxSize().padding(sheetPadding).consumeWindowInsets(sheetPadding),
-                bottomBar = { DockBehindDialer(expansion, bottomBar) },
+                modifier = Modifier.fillMaxSize().then(if (modern) Modifier else abovePeek),
+                bottomBar = {
+                    Box(if (modern) abovePeek else Modifier) { DockBehindDialer(expansion, bottomBar) }
+                },
                 contentWindowInsets = WindowInsets(0, 0, 0, 0),
                 content = content,
             )

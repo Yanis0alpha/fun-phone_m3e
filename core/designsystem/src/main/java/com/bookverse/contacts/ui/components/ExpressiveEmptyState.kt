@@ -1,7 +1,7 @@
 package com.bookverse.contacts.ui.components
 
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.Spring
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -32,6 +32,7 @@ import com.bookverse.contacts.ui.theme.AccentBarStyle
 import com.bookverse.contacts.ui.theme.ExpressiveMotion
 import com.bookverse.contacts.ui.theme.LocalAppChromeStyle
 import com.bookverse.contacts.ui.theme.expressiveDuration
+import com.bookverse.contacts.ui.theme.expressiveSpring
 
 @Composable
 fun Modifier.emptyTabViewport(top: Dp): Modifier = fillMaxSize()
@@ -49,7 +50,8 @@ fun ExpressiveEmptyState(
     val duration = if (LocalAppChromeStyle.current == AccentBarStyle.MODERN) expressiveDuration(ExpressiveMotion.Travel) else 0
     val entry = remember(icon) { Animatable(if (duration > 0) 0f else 1f) }
     LaunchedEffect(entry, duration) {
-        if (duration > 0) entry.animateTo(1f, tween(duration, easing = ExpressiveMotion.enter)) else entry.snapTo(1f)
+        if (duration == 0) entry.snapTo(1f)
+        else entry.animateTo(1f, expressiveSpring(duration, ExpressiveMotion.Travel, Spring.DampingRatioMediumBouncy, Spring.StiffnessLow))
     }
     Column(
         modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 16.dp),
@@ -59,9 +61,10 @@ fun ExpressiveEmptyState(
         Box(
             Modifier.size(96.dp).graphicsLayer {
                 val progress = entry.value
-                scaleX = 0.8f + 0.2f * progress
+                alpha = progress.coerceIn(0f, 1f)
+                scaleX = 0.72f + 0.28f * progress
                 scaleY = scaleX
-                rotationZ = -12f * (1f - progress)
+                rotationZ = -8f * (1f - progress)
             }.background(scheme.primaryContainer, expressiveShape(icon.name)),
             contentAlignment = Alignment.Center,
         ) { Icon(icon, null, Modifier.size(40.dp), tint = scheme.onPrimaryContainer) }

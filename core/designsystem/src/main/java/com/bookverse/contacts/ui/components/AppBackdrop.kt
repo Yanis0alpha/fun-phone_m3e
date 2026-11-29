@@ -9,6 +9,7 @@ import android.os.PowerManager
 import androidx.compose.foundation.background
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -17,17 +18,17 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import com.bookverse.contacts.settings.GlassEffects
 import com.bookverse.contacts.settings.GlassLevel
 import com.bookverse.contacts.ui.theme.AppChrome
 import com.bookverse.contacts.ui.theme.LocalAppChromeStyle
+import com.bookverse.contacts.ui.theme.LocalGlassAppearance
 import com.bookverse.contacts.ui.theme.LocalGlassEffects
 import com.bookverse.contacts.ui.theme.chromePolicy
 import dev.chrisbanes.haze.ExperimentalHazeApi
@@ -42,6 +43,11 @@ val LocalAppBackdrop = staticCompositionLocalOf<HazeState?> { null }
 val LocalBackdropAllowed = staticCompositionLocalOf { true }
 
 @Composable
+internal fun hasLiveBackdrop(state: HazeState? = LocalAppBackdrop.current) =
+    LocalAppChromeStyle.current.chromePolicy.backdrop && LocalBackdropAllowed.current &&
+        LocalGlassEffects.current != GlassEffects.OFF && state?.areas?.isNotEmpty() == true
+
+@Composable
 internal fun rememberGlassLevel(): GlassLevel {
     val context = LocalContext.current.applicationContext
     val glassEffects = LocalGlassEffects.current
@@ -50,6 +56,7 @@ internal fun rememberGlassLevel(): GlassLevel {
 
 @Composable
 fun rememberAppBackdrop(): HazeState? {
+    if (!LocalBackdropAllowed.current || LocalGlassEffects.current == GlassEffects.OFF || rememberGlassLevel() == GlassLevel.NONE) return null
     val context = LocalContext.current.applicationContext
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     var visible by remember(lifecycle) { mutableStateOf(lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) }
@@ -75,15 +82,20 @@ fun rememberAppBackdrop(): HazeState? {
         )
         onDispose { context.unregisterReceiver(receiver) }
     }
-    val capable = rememberGlassLevel() != GlassLevel.NONE
-    val allowed = visible && LocalBackdropAllowed.current && capable && !lowMemory && !powerSave
+    val allowed = visible && !lowMemory && !powerSave
     // Dropping the state detaches source nodes when hidden or when the route disallows capture.
     return remember(allowed) { if (allowed) HazeState(initialBlurEnabled = true) else null }
 }
 
 @Composable
+fun ScreenBackdropHost(content: @Composable () -> Unit) {
+    val backdrop = if (LocalAppChromeStyle.current.chromePolicy.backdrop) rememberAppBackdrop() else null
+    CompositionLocalProvider(LocalAppBackdrop provides backdrop, LocalBackdropAllowed provides (backdrop != null), content = content)
+}
+
+@Composable
 fun Modifier.appBackdropSource(): Modifier {
-    if (!LocalBackdropAllowed.current) return this
+    if (!LocalBackdropAllowed.current || LocalGlassEffects.current == GlassEffects.OFF) return this
     val state = LocalAppBackdrop.current ?: return this
     return hazeSource(state)
 }
@@ -92,11 +104,11 @@ fun Modifier.appBackdropSource(): Modifier {
 @Composable
 fun Modifier.appBackdropSurface(
     color: Color = MaterialTheme.colorScheme.background,
-    tintAlpha: Float = 0.86f,
+    tintAlpha: Float = LocalGlassAppearance.current.surfaceAlpha,
     blurRadius: Dp = AppChrome.blurRadius,
+    state: HazeState? = LocalAppBackdrop.current,
 ): Modifier {
-    if (!LocalBackdropAllowed.current) return background(color)
-    val state = LocalAppBackdrop.current ?: return background(color)
+    if (state == null || !hasLiveBackdrop(state)) return background(color)
     val style = remember(color, tintAlpha, blurRadius) {
         HazeStyle(
             backgroundColor = color,
@@ -106,14 +118,15 @@ fun Modifier.appBackdropSurface(
             fallbackTint = HazeTint(color),
         )
     }
-    return hazeEffect(state, style) {
+    return background(color).hazeEffect(state, style) {
         // Only the already-blurred backdrop is downsampled; foreground text stays full resolution.
         inputScale = HazeInputScale.Auto
     }
 }
 
 @Composable
-fun Modifier.expressiveDockGlass(color: Color): Modifier =
-    if (LocalAppChromeStyle.current.chromePolicy.backdrop) {
-        appBackdropSurface(color = color, tintAlpha = if (color.luminance() < 0.5f) 0.80f else 0.56f, blurRadius = 25.dp)
-    } else background(color)
+fun glassControlTint(color: Color): Color = if (hasLiveBackdrop()) color.copy(alpha = LocalGlassAppearance.current.surfaceAlpha) else color
+
+@Composable
+fun Modifier.expressiveDockGlass(color: Color, tintAlpha: Float = LocalGlassAppearance.current.surfaceAlpha): Modifier =
+    if (LocalAppChromeStyle.current.chromePolicy.backdrop) appBackdropSurface(color, tintAlpha) else background(color)

@@ -22,7 +22,8 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
-import com.bookverse.contacts.settings.AnimationSpeed.Companion.LocalAnimationSpeed
+import com.bookverse.contacts.ui.theme.ExpressiveMotion
+import com.bookverse.contacts.ui.theme.expressiveDuration
 import com.bookverse.contacts.ui.theme.AppChrome
 
 @Composable
@@ -36,7 +37,7 @@ fun ModernFloatingActionButton(
     val pressed by interaction.collectIsPressedAsState()
     val scale by animateFloatAsState(
         if (pressed) 0.94f else 1f,
-        animationSpec = tween(LocalAnimationSpeed.current.durationMs.coerceAtMost(160)),
+        animationSpec = tween(expressiveDuration(ExpressiveMotion.Press), easing = ExpressiveMotion.emphasized),
         label = "Glass action press",
     )
     LiquidGlassSurface(

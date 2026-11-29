@@ -46,9 +46,11 @@ import androidx.compose.ui.text.lerp
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.bookverse.contacts.core.ui.R
-import com.bookverse.contacts.settings.AnimationSpeed.Companion.LocalAnimationSpeed
+import com.bookverse.contacts.ui.theme.ExpressiveMotion
+import com.bookverse.contacts.ui.theme.expressiveDuration
 import com.bookverse.contacts.ui.theme.AccentBarStyle
 import com.bookverse.contacts.ui.theme.AppChrome
+import com.bookverse.contacts.ui.theme.LocalGlassAppearance
 import com.bookverse.contacts.ui.theme.LocalAppChromeStyle
 import com.composables.icons.lucide.ArrowLeft
 import com.composables.icons.lucide.Lucide
@@ -59,6 +61,7 @@ internal fun FloatingTopBar(
     title: String,
     scrollBehavior: TopAppBarScrollBehavior?,
     expandable: Boolean,
+    topLevel: Boolean = false,
     onBackClick: (() -> Unit)? = null,
     navigationIcon: ImageVector = Lucide.ArrowLeft,
     navigationLabel: String = stringResource(R.string.back),
@@ -76,21 +79,24 @@ internal fun FloatingTopBar(
     SideEffect { if (canExpand) scrollBehavior?.state?.heightOffsetLimit = limit }
     val searchTransition by animateFloatAsState(
         targetValue = if (searchContent == null) 1f else 0f,
-        animationSpec = tween(LocalAnimationSpeed.current.durationMs.coerceAtMost(250)),
+        animationSpec = tween(expressiveDuration(ExpressiveMotion.ShortTravel), easing = ExpressiveMotion.emphasized),
         label = "Search header expansion",
     )
     val expansion = if (canExpand) (1f - (scrollBehavior?.state?.collapsedFraction ?: 1f)) * searchTransition else 0f
     val scheme = MaterialTheme.colorScheme
     val typography = MaterialTheme.typography
-    val dockShape = if (modern) RoundedCornerShape(bottomStart = AppChrome.sheetCorner, bottomEnd = AppChrome.sheetCorner) else MaterialTheme.shapes.large
+    val corner = if (topLevel) AppChrome.sheetCorner else AppChrome.secondaryHeaderCorner
+    val dockShape = if (modern) RoundedCornerShape(bottomStart = corner, bottomEnd = corner) else MaterialTheme.shapes.large
     val dockSpace = if (modern) Modifier else Modifier.windowInsetsPadding(TopAppBarDefaults.windowInsets)
         .padding(horizontal = 12.dp, vertical = 6.dp).widthIn(max = 840.dp)
     val intake = if (modern) Modifier.windowInsetsPadding(TopAppBarDefaults.windowInsets) else Modifier
-    val fill = if (modern) Modifier.expressiveDockGlass(floatingBarColor(style)) else Modifier.background(floatingBarColor(style))
+    val fill = if (modern) {
+        Modifier.expressiveDockGlass(scheme.surfaceContainerHigh, if (topLevel) AppChrome.headerTint else LocalGlassAppearance.current.surfaceAlpha)
+    } else Modifier.background(floatingBarColor(style))
     Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
         Box(
             dockSpace.fillMaxWidth().shadow(if (modern) 8.dp else 4.dp, dockShape, clip = true)
-                .border(1.dp, scheme.outlineVariant, dockShape).pointerInput(Unit) {},
+                .then(if (modern) Modifier else Modifier.border(1.dp, scheme.outlineVariant, dockShape)).pointerInput(Unit) {},
             contentAlignment = Alignment.TopCenter,
         ) {
             Box(Modifier.matchParentSize().then(fill))
@@ -107,13 +113,15 @@ internal fun FloatingTopBar(
                 }
                 val headline: @Composable () -> Unit = {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(
-                            title, Modifier.weight(1f, fill = false).semantics { heading() },
-                            style = when (style) {
-                                AccentBarStyle.MODERN -> lerp(typography.headlineSmall, typography.headlineLarge, expansion)
-                                AccentBarStyle.MINIMAL -> typography.titleMedium
-                                AccentBarStyle.RETRO -> typography.titleLarge
-                            },
+                        val titleStyle = when (style) {
+                            AccentBarStyle.MODERN -> lerp(typography.headlineSmall, typography.headlineLarge, expansion)
+                            AccentBarStyle.MINIMAL -> typography.titleMedium
+                            AccentBarStyle.RETRO -> typography.titleLarge
+                        }
+                        if (modern && topLevel) {
+                            DockText(title, titleStyle, Modifier.weight(1f, fill = false), title = true)
+                        } else Text(
+                            title, Modifier.weight(1f, fill = false).semantics { heading() }, style = titleStyle,
                             fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis,
                         )
                         if (count != null) {

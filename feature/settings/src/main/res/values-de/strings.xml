@@ -205,7 +205,10 @@
     <string name="animation_speed_faster">Schneller</string>
     <string name="list_density_increase">Mehr Abstand</string>
     <string name="glass_effects">Glaseffekte</string>
-    <string name="glass_effects_description">Unschärfe und Lichtbrechung in den Leisten des Modern-Stils. Automatisch passt sie an die Leistung deines Geräts an.</string>
+    <string name="glass_effects_description">Unschärfe und Tönung moderner Oberflächen. Die Automatik passt sich deinem Gerät an.</string>
+    <string name="glass_surface_opacity">Deckkraft der Oberflächen</string>
+    <string name="glass_card_opacity">Deckkraft der Einstellungskarten</string>
+    <string name="glass_card_blur">Hintergrund der Einstellungskarten weichzeichnen</string>
     <string name="glass_effects_auto">Automatisch</string>
     <string name="glass_effects_on">An</string>
     <string name="glass_effects_off">Aus</string>

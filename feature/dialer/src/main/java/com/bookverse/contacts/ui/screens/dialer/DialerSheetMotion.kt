@@ -1,6 +1,5 @@
 package com.bookverse.contacts.ui.screens.dialer
 
-import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
@@ -13,6 +12,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.util.lerp
+import com.bookverse.contacts.ui.theme.ExpressiveMotion
 
 internal val GripWidth = 32.dp
 internal val GripHeight = 4.dp
@@ -32,7 +32,7 @@ internal class DialerSheetMotion(
     private fun phase(start: Float, end: Float): Float {
         val progress = expansion()
         if (!animate) return if (progress < 0.5f) 0f else 1f
-        return FastOutSlowInEasing.transform(((progress - start) / (end - start)).coerceIn(0f, 1f))
+        return ExpressiveMotion.emphasized.transform(((progress - start) / (end - start)).coerceIn(0f, 1f))
     }
 }
 

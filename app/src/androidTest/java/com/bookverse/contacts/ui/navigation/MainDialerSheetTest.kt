@@ -7,19 +7,26 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsSelected
+import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.click
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
@@ -30,6 +37,17 @@ import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
 import androidx.compose.ui.unit.dp
 import com.bookverse.contacts.core.ui.R as CoreUiR
+import androidx.test.filters.SdkSuppress
+import com.bookverse.contacts.settings.GlassAppearance
+import com.bookverse.contacts.settings.GlassEffects
+import com.bookverse.contacts.ui.components.LocalAppBackdrop
+import com.bookverse.contacts.ui.components.LocalBackdropAllowed
+import com.bookverse.contacts.ui.components.appBackdropSource
+import com.bookverse.contacts.ui.theme.AccentBarStyle
+import com.bookverse.contacts.ui.theme.LocalAppChromeStyle
+import com.bookverse.contacts.ui.theme.LocalGlassAppearance
+import com.bookverse.contacts.ui.theme.LocalGlassEffects
+import dev.chrisbanes.haze.HazeState
 import com.bookverse.contacts.data.model.Contact
 import com.bookverse.contacts.data.model.ContactPhone
 import com.bookverse.contacts.data.model.ContactUsageStats
@@ -149,31 +167,108 @@ class MainDialerSheetTest {
         compose.runOnIdle { assertNull(addedNumber) }
     }
 
-    private fun showHome(initialNumber: String = "") {
+    @Test
+    @SdkSuppress(minSdkVersion = 31)
+    fun expandedKeypadBlursTheLiveTabAndTurnsSolidWithoutMovingAKey() {
+        var paint by mutableStateOf(Color.Red)
+        var stripes by mutableStateOf(false)
+        var allowed by mutableStateOf(true)
+        var opacity by mutableIntStateOf(60)
+        var effects by mutableStateOf(GlassEffects.ON)
+        showHome(
+            glass = true, allowCapture = { allowed }, opacity = { opacity }, effects = { effects },
+            page = { tab ->
+                Box(Modifier.fillMaxSize().appBackdropSource().drawBehind {
+                    drawRect(if (tab == NavigationItem.Recents) Color.Blue else paint)
+                    if (stripes) {
+                        val stripe = 4.dp.toPx()
+                        var y = 0f
+                        while (y < size.height) {
+                            drawRect(Color.Blue, Offset(0f, y), Size(size.width, stripe))
+                            y += 2 * stripe
+                        }
+                    }
+                })
+            },
+        )
+        fun peekFill() = handle.captureToImage().toPixelMap().let { it[it.width / 12, it.height / 2] }
+        val contacts = peekFill()
+        label(NavigationItem.Recents.titleResId).performClick().assertIsSelected()
+        val recents = peekFill()
+        assertTrue(contacts.red > recents.red + 0.15f && recents.blue > contacts.blue + 0.15f)
+        label(NavigationItem.Contacts.titleResId).performClick().assertIsSelected()
+        handle.performClick()
+        val key = compose.onNodeWithText("2").performScrollTo()
+        val bounds = key.fetchSemanticsNode().boundsInRoot
+        val panel = keypad.fetchSemanticsNode().boundsInRoot
+        val x = (bounds.left - panel.left - with(compose.density) { 2.dp.toPx() }).toInt()
+        val y = (bounds.center.y - panel.top).toInt()
+        fun segment() = keypad.captureToImage().toPixelMap().let { image ->
+            val radius = with(compose.density) { 8.dp.roundToPx() }
+            (y - radius..y + radius).map { image[x, it] }
+        }
+        val red = segment().first()
+        compose.runOnIdle { paint = Color.Blue }
+        val blue = segment().first()
+        assertTrue(red.red > blue.red + 0.15f && blue.blue > red.blue + 0.15f)
+        compose.runOnIdle { opacity = 95 }
+        val muted = segment().first()
+        compose.runOnIdle { paint = Color.Red }
+        assertTrue(segment().first().red - muted.red < red.red - blue.red - 0.1f)
+        compose.runOnIdle { opacity = 60; stripes = true }
+        val blurred = segment()
+        assertTrue("Narrow stripes should mix rather than show through a plain alpha layer", blurred.maxOf { it.red } - blurred.minOf { it.red } < 0.10f)
+        compose.runOnIdle { allowed = false }
+        val solid = segment()
+        compose.runOnIdle { paint = Color.Green; stripes = false; opacity = 30 }
+        assertEquals(solid, segment())
+        compose.runOnIdle { effects = GlassEffects.OFF; allowed = true }
+        assertEquals(solid, segment())
+        compose.runOnIdle { paint = Color.Red }
+        assertEquals(solid, segment())
+        assertEquals(bounds, key.fetchSemanticsNode().boundsInRoot)
+    }
+
+    private fun showHome(
+        initialNumber: String = "",
+        glass: Boolean = false,
+        allowCapture: () -> Boolean = { false },
+        opacity: () -> Int = { 60 },
+        effects: () -> GlassEffects = { GlassEffects.AUTO },
+        page: (@Composable (NavigationItem) -> Unit)? = null,
+    ) {
         compose.runOnUiThread {
             ComposeTestContent.show {
                 var draft by remember { mutableStateOf(initialNumber) }
                 val tabs = mainNavigationTabs()
                 var selectedPage by remember { mutableIntStateOf(tabs.indexOf(NavigationItem.Contacts)) }
                 MaterialTheme {
-                    MainNavigationScaffold(
-                        modifier = Modifier.testTag("window"),
-                        bottomBar = {
-                            Box(Modifier.testTag("bar")) {
-                                MainTabNavigationBar(tabs, selectedPage) { selectedPage = tabs.indexOf(it) }
-                            }
-                        },
-                        dialerContent = {
-                            DialerScreen(
-                                onBack = null,
-                                directory = SheetDirectory,
-                                phoneNumber = draft,
-                                onPhoneNumberChange = { draft = it },
-                                onAddContactClick = { number, _ -> addedNumber = number },
-                                phoneActions = NoOutgoingActions,
-                            )
-                        },
-                    ) { padding -> Box(Modifier.fillMaxSize().padding(padding)) }
+                    CompositionLocalProvider(
+                        LocalAppChromeStyle provides if (glass) AccentBarStyle.MODERN else AccentBarStyle.MINIMAL,
+                        LocalAppBackdrop provides if (glass) remember { HazeState(initialBlurEnabled = true) } else null,
+                        LocalBackdropAllowed provides allowCapture(),
+                        LocalGlassAppearance provides GlassAppearance(surfacePercent = opacity()),
+                        LocalGlassEffects provides effects(),
+                    ) {
+                        MainNavigationScaffold(
+                            modifier = Modifier.testTag("window"),
+                            bottomBar = {
+                                Box(Modifier.testTag("bar")) {
+                                    MainTabNavigationBar(tabs, selectedPage) { selectedPage = tabs.indexOf(it) }
+                                }
+                            },
+                            dialerContent = {
+                                DialerScreen(
+                                    onBack = null,
+                                    directory = SheetDirectory,
+                                    phoneNumber = draft,
+                                    onPhoneNumberChange = { draft = it },
+                                    onAddContactClick = { number, _ -> addedNumber = number },
+                                    phoneActions = NoOutgoingActions,
+                                )
+                            },
+                        ) { padding -> if (page != null) page(tabs[selectedPage]) else Box(Modifier.fillMaxSize().padding(padding)) }
+                    }
                 }
             }
         }

@@ -93,7 +93,7 @@ fun DialerScreen(
     val accentBarStyle by appSettingsViewModel.accentBarStyle.collectAsStateWithLifecycle()
     val dtmfTonesEnabled by appSettingsViewModel.dtmfTonesEnabled.collectAsStateWithLifecycle()
     val inSheet = onBack == null
-    val backgroundColor = if (inSheet) MaterialTheme.colorScheme.surfaceContainerLow else MaterialTheme.colorScheme.background
+    val backgroundColor = MaterialTheme.colorScheme.background
     val textColor = MaterialTheme.colorScheme.onBackground
     val dataStore = remember(context) { AppDataStore.getDataStore(context) }
     var lastDialedNumber by remember { mutableStateOf<String?>(null) }
@@ -502,7 +502,7 @@ fun DialerScreen(
                 inSheet = inSheet,
                 modifier = Modifier
                     .fillMaxSize()
-                    .background(backgroundColor)
+                    .then(if (inSheet) Modifier else Modifier.background(backgroundColor))
                     .padding(paddingValues),
                 accentColor = accentColor,
                 textColor = textColor,

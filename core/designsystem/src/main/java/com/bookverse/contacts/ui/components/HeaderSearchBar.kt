@@ -19,19 +19,24 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
+import com.bookverse.contacts.ui.theme.AppChrome
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Search
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-internal fun HeaderSearchBar(modifier: Modifier = Modifier, inputField: @Composable () -> Unit) {
+internal fun HeaderSearchBar(modifier: Modifier = Modifier, focused: Boolean = false, inputField: @Composable () -> Unit) {
+    val scheme = MaterialTheme.colorScheme
+    val container = if (hasLiveBackdrop()) {
+        scheme.surfaceContainerHighest.copy(alpha = if (focused) AppChrome.focusedSearchTint else AppChrome.searchTint)
+    } else scheme.surfaceContainerHigh
     DockedSearchBar(
         inputField = inputField,
         expanded = false,
         onExpandedChange = {},
         modifier = modifier.fillMaxWidth(),
         shape = CircleShape,
-        colors = SearchBarDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
+        colors = SearchBarDefaults.colors(containerColor = container),
         tonalElevation = 0.dp,
         shadowElevation = 0.dp,
         content = {},

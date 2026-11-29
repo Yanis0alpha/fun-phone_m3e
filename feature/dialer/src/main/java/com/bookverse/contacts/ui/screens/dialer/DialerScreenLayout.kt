@@ -63,6 +63,7 @@ import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.unit.dp
 import com.bookverse.contacts.data.model.Contact
 import com.bookverse.contacts.feature.dialer.R
+import com.bookverse.contacts.ui.components.glassControlTint
 import com.bookverse.contacts.ui.components.NumberKeypad
 import com.bookverse.contacts.ui.theme.AppChrome
 import com.bookverse.contacts.ui.theme.CallAcceptColor
@@ -333,7 +334,7 @@ private fun DialerControlPanel(
     Surface(
         modifier = modifier,
         shape = if (inSheet) RectangleShape else panelShape,
-        color = if (inSheet) colorScheme.surfaceContainerLow else colorScheme.surface,
+        color = if (inSheet) Color.Transparent else colorScheme.surface,
         contentColor = colorScheme.onSurface,
         tonalElevation = if (isMinimal) 0.dp else 2.dp,
         border = if (inSheet) null else panelBorder,
@@ -445,7 +446,7 @@ private fun DialerControlPanel(
                 dtmfTonesEnabled = dtmfTonesEnabled,
                 buttonSize = keypadButtonSize,
                 keySpacing = keypadSpacing,
-                keyContainerColor = if (inSheet) colorScheme.surfaceContainerHighest else null,
+                keyContainerColor = if (inSheet) glassControlTint(colorScheme.surfaceContainerHighest) else null,
             )
 
             if (!inSheet) {

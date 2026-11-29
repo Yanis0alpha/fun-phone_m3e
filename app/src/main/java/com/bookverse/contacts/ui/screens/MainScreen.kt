@@ -73,6 +73,7 @@ import com.bookverse.contacts.settings.Fonts
 import com.bookverse.contacts.settings.TransitionType
 import com.bookverse.contacts.ui.auth.PasswordAuthDialogs
 import com.bookverse.contacts.ui.auth.rememberPasswordAuthState
+import com.bookverse.contacts.ui.components.ScreenBackdropHost
 import com.bookverse.contacts.ui.components.CallStateBanner
 import com.bookverse.contacts.ui.components.StatusBarProtection
 import com.bookverse.contacts.ui.navigation.HomeShortcutDestination
@@ -604,43 +605,47 @@ fun MainScreen(
                                     passwordAuthState = passwordAuthState,
                                     onLock = { passwordsViewModel.lock() },
                                     onCancel = { navigationViewModel.closeSecondary() },
-                                ) { SecondaryScreenContent(
-                                    passwordBackupActions = passwordBackupActions,
-                                    screen = screen,
-                                    navigationViewModel = navigationViewModel,
-                                    appSettingsViewModel = appSettingsViewModel,
-                                    themeMode = themeMode,
-                                    contactsViewModel = contactsViewModel,
-                                    callContactLookup = callContactLookup,
-                                    holidaysViewModel = holidaysViewModel,
-                                    qrHistoryViewModel = qrHistoryViewModel,
-                                    notesViewModel = notesViewModel,
-                                    passwordsViewModel = passwordsViewModel,
-                                    expensesViewModel = expensesViewModel,
-                                    pomodoroViewModel = pomodoroViewModel,
-                                    contactTagViewModel = contactTagViewModel,
-                                    selectedContact = selectedContact,
-                                    onSelectedContactChange = { selectedContact = it; selectedContactId = it?.id },
-                                    contactBeingEdited = contactBeingEdited,
-                                    onContactBeingEditedChange = { contactBeingEdited = it; editedContactId = it?.id },
-                                    addContactPhone = addContactPhone,
-                                    onAddContactPhoneChange = { addContactPhone = it },
-                                    addContactCountry = addContactCountry,
-                                    onAddContactCountryChange = { addContactCountry = it },
-                                    dialerPhoneNumber = dialerPhoneNumber,
-                                    onDialerPhoneNumberChange = navigationViewModel::setDialerNumber,
-                                    editNoteData = editNoteData,
-                                    onEditNoteDataChange = { editNoteData = it; editorNoteId = it?.first?.id?.takeIf { id -> id > 0 } },
-                                    editReminderData = editReminderData,
-                                    onEditReminderDataChange = { editReminderData = it; editorNoteId = it?.first?.id?.takeIf { id -> id > 0 } },
-                                    editRecordingData = editRecordingData,
-                                    onEditRecordingDataChange = { editRecordingData = it; editorNoteId = it?.first?.id?.takeIf { id -> id > 0 } },
-                                    pendingIncomingId = pendingIncomingId,
-                                    pendingInCallId = pendingInCallId,
-                                    pendingInCallNumber = pendingInCallNumber,
-                                    selectedPasswordId = selectedPasswordId,
-                                    onSelectedPasswordIdChange = { selectedPasswordId = it },
-                                ) } }
+                                ) {
+                                    ScreenBackdropHost {
+                                        SecondaryScreenContent(
+                                            passwordBackupActions = passwordBackupActions,
+                                            screen = screen,
+                                            navigationViewModel = navigationViewModel,
+                                            appSettingsViewModel = appSettingsViewModel,
+                                            themeMode = themeMode,
+                                            contactsViewModel = contactsViewModel,
+                                            callContactLookup = callContactLookup,
+                                            holidaysViewModel = holidaysViewModel,
+                                            qrHistoryViewModel = qrHistoryViewModel,
+                                            notesViewModel = notesViewModel,
+                                            passwordsViewModel = passwordsViewModel,
+                                            expensesViewModel = expensesViewModel,
+                                            pomodoroViewModel = pomodoroViewModel,
+                                            contactTagViewModel = contactTagViewModel,
+                                            selectedContact = selectedContact,
+                                            onSelectedContactChange = { selectedContact = it; selectedContactId = it?.id },
+                                            contactBeingEdited = contactBeingEdited,
+                                            onContactBeingEditedChange = { contactBeingEdited = it; editedContactId = it?.id },
+                                            addContactPhone = addContactPhone,
+                                            onAddContactPhoneChange = { addContactPhone = it },
+                                            addContactCountry = addContactCountry,
+                                            onAddContactCountryChange = { addContactCountry = it },
+                                            dialerPhoneNumber = dialerPhoneNumber,
+                                            onDialerPhoneNumberChange = navigationViewModel::setDialerNumber,
+                                            editNoteData = editNoteData,
+                                            onEditNoteDataChange = { editNoteData = it; editorNoteId = it?.first?.id?.takeIf { id -> id > 0 } },
+                                            editReminderData = editReminderData,
+                                            onEditReminderDataChange = { editReminderData = it; editorNoteId = it?.first?.id?.takeIf { id -> id > 0 } },
+                                            editRecordingData = editRecordingData,
+                                            onEditRecordingDataChange = { editRecordingData = it; editorNoteId = it?.first?.id?.takeIf { id -> id > 0 } },
+                                            pendingIncomingId = pendingIncomingId,
+                                            pendingInCallId = pendingInCallId,
+                                            pendingInCallNumber = pendingInCallNumber,
+                                            selectedPasswordId = selectedPasswordId,
+                                            onSelectedPasswordIdChange = { selectedPasswordId = it },
+                                        )
+                                    }
+                                } }
                             }
                         }
 

@@ -1,9 +1,5 @@
 package com.bookverse.contacts.ui.components
 
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
-import androidx.compose.foundation.background
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -12,8 +8,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Voicemail
 import androidx.compose.material3.Icon
@@ -21,17 +15,15 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.onClick as accessibilityClick
@@ -43,8 +35,12 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.bookverse.contacts.settings.Fonts
-import com.bookverse.contacts.ui.theme.chromePolicy
 import com.bookverse.contacts.ui.theme.AccentBarStyle
+import com.bookverse.contacts.ui.theme.AppChrome
+import com.bookverse.contacts.ui.theme.ExpressiveMotion
+import com.bookverse.contacts.ui.theme.chromePolicy
+import com.bookverse.contacts.ui.theme.expressiveDuration
+import com.bookverse.contacts.utils.DTMFTonePlayer
 import com.bookverse.contacts.utils.VibrationUtils
 import com.bookverse.contacts.core.ui.R as CoreUiR
 
@@ -55,7 +51,7 @@ fun NumberKeypad(
     modifier: Modifier = Modifier,
     onKeyDown: ((String) -> Unit)? = null,
     onKeyUp: ((String) -> Unit)? = null,
-    onOneLongPress: () -> Unit = {},
+    onOneLongPress: (() -> Unit)? = null,
     onNumberLongPress: ((Int) -> Unit)? = null,
     vibrationDuration: Int = 30,
     vibrationPattern: String = "default",
@@ -74,6 +70,8 @@ fun NumberKeypad(
         listOf("*", "0", "#")
     )
 
+    val pressDuration = expressiveDuration(ExpressiveMotion.Press)
+    val returnDuration = expressiveDuration(ExpressiveMotion.ShortTravel)
     Column(
         modifier = modifier.fillMaxWidth(),
         verticalArrangement = Arrangement.spacedBy(keySpacing)
@@ -121,6 +119,8 @@ fun NumberKeypad(
                         buttonSize = buttonSize,
                         keyContainerColor = keyContainerColor,
                         digitFontWeight = digitFontWeight,
+                        pressDuration = pressDuration,
+                        returnDuration = returnDuration,
                     )
                 }
             }
@@ -145,11 +145,19 @@ private fun RowScope.NumberKeypadButton(
     buttonSize: Dp?,
     keyContainerColor: Color?,
     digitFontWeight: FontWeight,
+    pressDuration: Int,
+    returnDuration: Int,
 ) {
-    var isPressed by remember { mutableStateOf(false) }
-    val textColor = MaterialTheme.colorScheme.onBackground
+    val scope = rememberCoroutineScope()
+    val feedback = remember(scope) { DialKeyFeedback(scope) }
+    val scheme = MaterialTheme.colorScheme
+    val textColor = scheme.onSurface
     val context = LocalContext.current
-    val resolvedButtonSize = buttonSize ?: if (Fonts.needsLargeButton(fontType)) 70.dp else 60.dp
+    val large = Fonts.needsLargeButton(fontType)
+    val digitSize = if (large) 24.sp else 28.sp
+    val legendSize = if (large) 10.sp else 12.sp
+    val requestedHeight = buttonSize ?: if (large) 70.dp else 60.dp
+    val keyHeight = maxOf(requestedHeight, AppChrome.touchTarget, 44.dp * LocalDensity.current.fontScale)
 
     val currentOnClick by rememberUpdatedState(onClick)
     val currentOnKeyDown by rememberUpdatedState(onKeyDown)
@@ -159,42 +167,27 @@ private fun RowScope.NumberKeypadButton(
     val currentVibrationPattern by rememberUpdatedState(vibrationPattern)
     val currentDtmfEnabled by rememberUpdatedState(dtmfTonesEnabled)
 
-    val scale by animateFloatAsState(
-        targetValue = if (isPressed) 0.9f else 1f,
-        animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessLow),
-        label = "keypad_button_scale"
-    )
-
-    val isMinimal = accentBarStyle.chromePolicy.neutralControls
-    val buttonShape = CircleShape
-    val backgroundColor = if (isMinimal) {
-        if (isPressed) accentColor.copy(alpha = 0.5f) else keyContainerColor ?: Color.Transparent
-    } else {
-        if (isPressed) accentColor else accentColor.copy(alpha = 0.2f)
-    }
-
-    val sizeModifier = if (isMinimal) {
-        Modifier.size(resolvedButtonSize)
-    } else {
-        Modifier.height(resolvedButtonSize)
-    }
+    val currentPressDuration by rememberUpdatedState(pressDuration)
+    val currentReturnDuration by rememberUpdatedState(returnDuration)
+    val idleColor = keyContainerColor ?: if (accentBarStyle.chromePolicy.neutralControls) {
+        scheme.surfaceContainerHighest
+    } else accentColor.copy(alpha = 0.2f)
 
     Box(
         modifier = Modifier
             .weight(1f)
-            .then(sizeModifier)
-            .clip(buttonShape)
-            .background(backgroundColor, shape = buttonShape)
-            .graphicsLayer(
-                scaleX = scale,
-                scaleY = scale
-            )
+            .height(keyHeight)
+            .dialKeyContour(text, idleColor, scheme.primaryContainer) { feedback.progress(pressDuration > 0) }
             .semantics(mergeDescendants = true) {
                 role = Role.Button
                 accessibilityClick {
                     currentOnKeyDown?.invoke()
-                    currentOnClick()
-                    currentOnKeyUp?.invoke()
+                    try {
+                        currentOnClick()
+                    } finally {
+                        currentOnKeyUp?.invoke()
+                    }
+                    feedback.release(currentReturnDuration, completed = true)
                     true
                 }
                 if (onLongPress != null) {
@@ -204,20 +197,19 @@ private fun RowScope.NumberKeypadButton(
                     }
                 }
             }
-            .pointerInput(Unit) {
+            .pointerInput(text, onLongPress != null) {
                 detectTapGestures(
                     onPress = {
-                        isPressed = true
-                        VibrationUtils.vibrate(context, currentVibrationDuration, currentVibrationPattern)
-                        if (currentDtmfEnabled == "enabled") {
-                            com.bookverse.contacts.utils.DTMFTonePlayer.playTone(text)
-                        }
+                        feedback.press(currentPressDuration)
+                        var released = false
                         currentOnKeyDown?.invoke()
                         try {
-                            tryAwaitRelease()
+                            VibrationUtils.vibrate(context, currentVibrationDuration, currentVibrationPattern)
+                            if (currentDtmfEnabled == "enabled") DTMFTonePlayer.playTone(text)
+                            released = tryAwaitRelease()
                         } finally {
                             currentOnKeyUp?.invoke()
-                            isPressed = false
+                            feedback.release(currentReturnDuration, completed = released)
                         }
                     },
                     onTap = { currentOnClick() },
@@ -237,24 +229,26 @@ private fun RowScope.NumberKeypadButton(
         ) {
             Text(
                 text = text,
-                fontSize = if (Fonts.needsLargeButton(fontType)) 24.sp else 28.sp,
+                fontSize = digitSize,
                 fontWeight = digitFontWeight,
                 color = textColor,
-                lineHeight = 1.sp
+                maxLines = 1,
+                lineHeight = digitSize,
             )
             if (text == "1") {
                 Icon(
                     imageVector = Icons.Default.Voicemail,
                     contentDescription = stringResource(CoreUiR.string.voicemail),
-                    tint = textColor.copy(alpha = 0.7f),
-                    modifier = Modifier.height(if (Fonts.needsLargeButton(fontType)) 14.dp else 18.dp)
+                    tint = scheme.onSurfaceVariant,
+                    modifier = Modifier.height(if (large) 14.dp else 18.dp)
                 )
             } else if (subText.isNotEmpty()) {
                 Text(
                     text = subText,
-                    fontSize = if (Fonts.needsLargeButton(fontType)) 10.sp else 12.sp,
-                    color = textColor.copy(alpha = 0.7f),
-                    lineHeight = 1.sp
+                    fontSize = legendSize,
+                    color = scheme.onSurfaceVariant,
+                    maxLines = 1,
+                    lineHeight = legendSize,
                 )
             }
         }

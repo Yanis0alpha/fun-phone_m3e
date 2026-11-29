@@ -7,6 +7,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import com.bookverse.contacts.settings.AnimationSpeed
+import com.bookverse.contacts.settings.GlassAppearance
 import com.bookverse.contacts.settings.GlassEffects
 import com.bookverse.contacts.settings.ListDensity
 import com.bookverse.contacts.settings.TransitionType
@@ -49,6 +50,7 @@ internal data class SettingsPreferenceSheetState(
     val fontScale: Float,
     val listDensity: ListDensity,
     val glassEffects: GlassEffects,
+    val glassAppearance: GlassAppearance,
     val languageOptions: List<AppLanguage>,
     val availableColors: Map<String, Color>,
     val vibrationDurations: List<Int>,
@@ -73,6 +75,7 @@ internal fun SettingsPreferenceSheets(
     onFontScaleSelected: (Float) -> Unit,
     onListDensitySelected: (ListDensity) -> Unit,
     onGlassEffectsSelected: (GlassEffects) -> Unit,
+    onGlassAppearanceSelected: (GlassAppearance) -> Unit,
     onStartupScreenSelected: (String) -> Unit,
     onCallAnswerStyleSelected: (String) -> Unit,
     onThemeModeSelected: (ThemeMode) -> Unit,
@@ -152,14 +155,12 @@ internal fun SettingsPreferenceSheets(
             onDismiss = onDismiss,
         )
 
-        SettingsPreferenceSheet.GLASS_EFFECTS -> SettingsSelectionSheet(
-            title = stringResource(R.string.glass_effects),
-            options = GlassEffects.entries,
-            selectedOption = state.glassEffects,
-            onSelected = onGlassEffectsSelected,
+        SettingsPreferenceSheet.GLASS_EFFECTS -> GlassPreferenceSheet(
+            mode = state.glassEffects,
+            appearance = state.glassAppearance,
+            onMode = onGlassEffectsSelected,
+            onAppearance = onGlassAppearanceSelected,
             onDismiss = onDismiss,
-            optionKey = GlassEffects::name,
-            optionLabel = { effects -> stringResource(glassEffectsLabelRes(effects)) },
         )
 
         SettingsPreferenceSheet.STARTUP_SCREEN -> SettingsSelectionSheet(

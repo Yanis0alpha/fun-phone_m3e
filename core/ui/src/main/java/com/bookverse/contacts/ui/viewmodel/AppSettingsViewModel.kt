@@ -17,6 +17,7 @@ import com.bookverse.contacts.diagnostics.DiagnosticLog
 import com.bookverse.contacts.domain.contacts.ContactSortOrder
 import com.bookverse.contacts.domain.expenses.ExpenseCurrency
 import com.bookverse.contacts.domain.expenses.ExpenseCurrencyProvider
+import com.bookverse.contacts.settings.GlassAppearance
 import com.bookverse.contacts.settings.GlassEffects
 import com.bookverse.contacts.settings.AnimationSpeed
 import com.bookverse.contacts.settings.AppDataStore
@@ -162,6 +163,9 @@ class AppSettingsViewModel(
     private val speedDialKey = stringPreferencesKey("speed_dial_contacts")
     private val fontScaleKey = stringPreferencesKey("font_scale")
     private val listDensityKey = stringPreferencesKey("list_density")
+    private val surfaceOpacityKey = intPreferencesKey("glass_surface_opacity")
+    private val cardOpacityKey = intPreferencesKey("glass_settings_card_opacity")
+    private val cardBlurKey = booleanPreferencesKey("glass_settings_card_blur")
     private val glassEffectsKey = stringPreferencesKey("glass_effects")
     private val birthdayReminderPromptShownKey =
         booleanPreferencesKey("birthday_reminder_prompt_shown")
@@ -280,6 +284,9 @@ class AppSettingsViewModel(
 
     private val _listDensity = MutableStateFlow(ListDensity.NORMAL)
     val listDensity: StateFlow<ListDensity> = _listDensity.asStateFlow()
+
+    private val _glassAppearance = MutableStateFlow(GlassAppearance())
+    val glassAppearance = _glassAppearance.asStateFlow()
 
     private val _glassEffects = MutableStateFlow(GlassEffects.AUTO)
     val glassEffects: StateFlow<GlassEffects> = _glassEffects.asStateFlow()
@@ -428,6 +435,22 @@ class AppSettingsViewModel(
                 prefs[listDensityKey] = density.name
             }
             _listDensity.value = density
+        }
+    }
+
+    fun setGlassAppearance(context: Context, value: GlassAppearance) {
+        val appearance = value.copy(
+            surfacePercent = GlassAppearance.normalize(value.surfacePercent),
+            cardPercent = GlassAppearance.normalize(value.cardPercent),
+        )
+        if (_glassAppearance.value == appearance) return
+        _glassAppearance.value = appearance
+        viewModelScope.launch {
+            settingsStore.dataStore(context).edit { prefs ->
+                prefs[surfaceOpacityKey] = appearance.surfacePercent
+                prefs[cardOpacityKey] = appearance.cardPercent
+                prefs[cardBlurKey] = appearance.blurCards
+            }
         }
     }
 
@@ -860,6 +883,11 @@ class AppSettingsViewModel(
             _fontScale.value = prefs[fontScaleKey]?.toFloatOrNull() ?: 1.0f
             _listDensity.value = ListDensity.fromName(prefs[listDensityKey])
             _glassEffects.value = GlassEffects.fromName(prefs[glassEffectsKey])
+            _glassAppearance.value = GlassAppearance(
+                GlassAppearance.normalize(prefs[surfaceOpacityKey] ?: GlassAppearance.DefaultPercent),
+                GlassAppearance.normalize(prefs[cardOpacityKey] ?: GlassAppearance.DefaultPercent),
+                prefs[cardBlurKey] ?: true,
+            )
             _contactSortOrder.value = ContactSortOrder.fromName(prefs[contactSortOrderKey])
             _callAnswerStyle.value = prefs[callAnswerStyleKey] ?: "swipe"
             _dtmfTonesEnabled.value = prefs[dtmfTonesEnabledKey] ?: "disabled"

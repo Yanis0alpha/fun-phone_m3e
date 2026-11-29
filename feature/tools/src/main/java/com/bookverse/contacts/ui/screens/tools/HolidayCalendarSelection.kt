@@ -23,7 +23,7 @@ import androidx.compose.material3.CheckboxDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
+import com.bookverse.contacts.ui.components.ExpressiveModalSheet
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
@@ -102,12 +102,11 @@ internal fun CalendarSelectorSheet(
         uniqueCalendars.groupBy { it.accountName.ifBlank { it.accountType } }
     }
 
-    ModalBottomSheet(
+    ExpressiveModalSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         containerColor = MaterialTheme.colorScheme.surface,
-        contentColor = MaterialTheme.colorScheme.onSurface,
-        scrimColor = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.32f),
+        legacyScrimColor = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.32f),
         dragHandle = {
             Box(
                 modifier = Modifier

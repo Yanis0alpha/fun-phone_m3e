@@ -159,7 +159,7 @@ repository/data boundaries across feature and core Gradle modules.
 - **GE-004**: Pomodoro timer backed by a foreground `PomodoroService` so sessions survive leaving the screen.
 
 ### 3.8 Personalization & Settings (PS)
-- **PS-001**: Settings allow selecting the visual style (Modern, Minimal, Retro), accent colors, fonts, text size, theme mode (dark/light/system), accent bar style, glass effects, and animation speed.
+- **PS-001**: Settings allow selecting the visual style (Modern, Minimal, Retro), accent colors, fonts, text size, theme mode (dark/light/system), accent bar style, glass effects, and animation speed. Modern glass tint is adjustable from 30–95% (60% by default); Settings cards have independent opacity and backdrop blur controls.
 - **PS-002**: Let users configure transition types (slide, fade, elastic, etc.) and vibration duration/pattern used throughout the UI.
 - **PS-003**: Manage password manager enablement, required auth method (biometric vs. PIN), and saved PIN hash.
 - **PS-004**: Store default account for new contacts, favorites column count/order, tool visibility/order, home shortcuts, default dialer consent flag, and call screening preferences via DataStore.
@@ -285,7 +285,7 @@ repository/data boundaries across feature and core Gradle modules.
 - **Favorites Grid**: Configurable columns, reorder drag handles, widget sync indicator.
 - **Contact List & Detail**: A tap in Contacts or Favorites opens a Material identity sheet with grouped call, SMS, WhatsApp and full-card actions. A long press in Contacts still selects. Portraits and initials share a stable shape per contact.
 - **History**: Responsive, date-grouped call tiles. Tapping an entry shows the name or unsaved number and its actions in one pill, with that day’s activity beneath it. Editing a number and confirmed deletion keep their existing scope.
-- **Dialer & Call Flow**: Compose incoming/in-call UI, keypad, banners, ongoing notification handling, phone status view.
+- **Dialer & Call Flow**: Incoming and in-call screens, banners, ongoing notifications and phone status retain their call handling. The main keypad sheet samples the visible tab in Modern style. The shared dial pad morphs each pressed capsule into a Material silhouette and back on release or cancellation, without moving labels or hit targets. Dial input, voicemail, speed dial and in-call DTMF never wait for the animation. Call screens stay opaque.
 - **Notes Hub**: List with lock badges, folders, tags, note editor, checklist, recording modal, reminder sheet, recycle bin.
 - **Password Vault**: Search bar, folders, list, create/edit sheet, generator, TOTP codes, masked toggles, copy/share feedback, recycle bin.
 - **Voice Utilities**: Dictation waveform, transcripts, voice picker dropdown, clipboard/share actions.

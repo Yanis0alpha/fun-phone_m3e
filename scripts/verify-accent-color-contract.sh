@@ -72,10 +72,13 @@ search_surface=$(ui_file components/SearchFieldSurface.kt)
 glass_surface=$(ui_file components/LiquidGlassSurface.kt)
 search_action=$(ui_file components/AppBarSearchAction.kt)
 header_search=$(ui_file components/HeaderSearchBar.kt)
-grep -Fq 'HeaderSearchBar(modifier)' "$search_field" &&
+grep -Fq 'HeaderSearchBar(modifier, focused = focused)' "$search_field" &&
   grep -Fq 'HeaderSearchBar {' "$search_action" &&
   grep -Fq 'DockedSearchBar(' "$header_search" &&
-  grep -Fq 'SearchBarDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)' "$header_search" &&
+  grep -Fq 'SearchBarDefaults.colors(containerColor = container)' "$header_search" &&
+  grep -Fq 'val container = if (hasLiveBackdrop())' "$header_search" &&
+  grep -Fq 'scheme.surfaceContainerHighest.copy(alpha = if (focused)' "$header_search" &&
+  grep -Fq 'AppChrome.focusedSearchTint else AppChrome.searchTint' "$header_search" &&
   grep -Fq 'heightIn(min = SearchBarDefaults.InputFieldHeight)' "$header_search" &&
   grep -Fq 'MaterialTheme.colorScheme.primaryContainer' "$header_search" &&
   grep -Fq 'MaterialTheme.colorScheme.onPrimaryContainer' "$header_search" &&

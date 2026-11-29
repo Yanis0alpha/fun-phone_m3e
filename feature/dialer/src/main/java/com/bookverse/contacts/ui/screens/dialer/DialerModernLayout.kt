@@ -69,9 +69,9 @@ import androidx.compose.ui.unit.max
 import androidx.compose.ui.unit.min
 import androidx.compose.ui.unit.sp
 import com.bookverse.contacts.feature.dialer.R
-import com.bookverse.contacts.settings.AnimationSpeed.Companion.LocalAnimationSpeed
+import com.bookverse.contacts.ui.theme.ExpressiveMotion
+import com.bookverse.contacts.ui.theme.expressiveDuration
 import com.bookverse.contacts.ui.components.LiquidGlassShape
-import com.bookverse.contacts.ui.components.LocalAppBackdrop
 import com.bookverse.contacts.ui.components.LiquidGlassSurface
 import com.bookverse.contacts.ui.components.NumberKeypad
 import com.bookverse.contacts.ui.theme.AppChrome
@@ -88,7 +88,7 @@ private val NumberRowGap = 6.dp
 private val ActionRowGap = 14.dp
 private val MinKeyHeight = 48.dp
 private val MaxKeyHeight = 68.dp
-private val KeyContentHeight = 42.dp
+private val KeyContentHeight = 44.dp
 private const val MaxNumberFontScale = 1.3f
 
 @Composable
@@ -178,111 +178,109 @@ internal fun DialerModernKeypadSheet(
             alpha = if (colorScheme.surface.luminance() < 0.5f) 0.10f else 0.06f,
         )
 
-        CompositionLocalProvider(LocalAppBackdrop provides null) {
-            LiquidGlassSurface(
+        LiquidGlassSurface(
+            modifier = Modifier
+                .fillMaxWidth()
+                .onSizeChanged { size -> onHeightChanged(with(density) { size.height.toDp() }) }
+                .pointerInput(Unit) {},
+            shape = LiquidGlassShape.SHEET,
+        ) {
+            Column(
                 modifier = Modifier
+                    .align(Alignment.TopCenter)
+                    .widthIn(max = SheetContentMaxWidth)
                     .fillMaxWidth()
-                    .onSizeChanged { size -> onHeightChanged(with(density) { size.height.toDp() }) }
-                    .pointerInput(Unit) {},
-                shape = LiquidGlassShape.SHEET,
+                    .heightIn(max = maxSheetHeight)
+                    .clip(RoundedCornerShape(topStart = AppChrome.sheetCorner, topEnd = AppChrome.sheetCorner))
+                    .verticalScroll(rememberScrollState())
+                    .padding(
+                        start = SheetHorizontalPadding,
+                        end = SheetHorizontalPadding,
+                        top = SheetTopPadding,
+                        bottom = SheetBottomPadding + bottomInset,
+                    ),
+                horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Column(
-                    modifier = Modifier
-                        .align(Alignment.TopCenter)
-                        .widthIn(max = SheetContentMaxWidth)
-                        .fillMaxWidth()
-                        .heightIn(max = maxSheetHeight)
-                        .clip(RoundedCornerShape(topStart = AppChrome.sheetCorner, topEnd = AppChrome.sheetCorner))
-                        .verticalScroll(rememberScrollState())
-                        .padding(
-                            start = SheetHorizontalPadding,
-                            end = SheetHorizontalPadding,
-                            top = SheetTopPadding,
-                            bottom = SheetBottomPadding + bottomInset,
-                        ),
-                    horizontalAlignment = Alignment.CenterHorizontally,
+                DialerNumberContextRow(
+                    context = numberContext,
+                    modifier = Modifier.fillMaxWidth(),
+                    onCountryClick = onCountryClick,
+                    onContactClick = onMatchedContactClick,
+                )
+                DialerModernNumberRow(
+                    accentColor = accentColor,
+                    phoneFieldValue = phoneFieldValue,
+                    dialedNumber = dialedNumber,
+                    onValueChange = onValueChange,
+                    registerEditText = registerEditText,
+                    onAddContact = onAddContact,
+                    onDelete = onDelete,
+                    onLongDelete = onLongDelete,
+                )
+                Spacer(modifier = Modifier.height(NumberRowGap))
+                NumberKeypad(
+                    modifier = Modifier.fillMaxWidth(),
+                    onKeyPressed = onDigit,
+                    onOneLongPress = onOneLongPress,
+                    onNumberLongPress = onNumberLongPress,
+                    vibrationDuration = vibrationDuration,
+                    vibrationPattern = vibrationPattern,
+                    accentColor = accentColor,
+                    fontType = fontType,
+                    accentBarStyle = AccentBarStyle.MODERN,
+                    dtmfTonesEnabled = dtmfTonesEnabled,
+                    buttonSize = keyHeight,
+                    keySpacing = keyGap,
+                    keyContainerColor = keyContainerColor,
+                    digitFontWeight = FontWeight.Medium,
+                )
+                Spacer(modifier = Modifier.height(ActionRowGap))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(keyGap),
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    DialerNumberContextRow(
-                        context = numberContext,
-                        modifier = Modifier.fillMaxWidth(),
-                        onCountryClick = onCountryClick,
-                        onContactClick = onMatchedContactClick,
-                    )
-                    DialerModernNumberRow(
-                        accentColor = accentColor,
-                        phoneFieldValue = phoneFieldValue,
-                        dialedNumber = dialedNumber,
-                        onValueChange = onValueChange,
-                        registerEditText = registerEditText,
-                        onAddContact = onAddContact,
-                        onDelete = onDelete,
-                        onLongDelete = onLongDelete,
-                    )
-                    Spacer(modifier = Modifier.height(NumberRowGap))
-                    NumberKeypad(
-                        modifier = Modifier.fillMaxWidth(),
-                        onKeyPressed = onDigit,
-                        onOneLongPress = onOneLongPress,
-                        onNumberLongPress = onNumberLongPress,
-                        vibrationDuration = vibrationDuration,
-                        vibrationPattern = vibrationPattern,
-                        accentColor = accentColor,
-                        fontType = fontType,
-                        accentBarStyle = AccentBarStyle.MODERN,
-                        dtmfTonesEnabled = dtmfTonesEnabled,
-                        buttonSize = keyHeight,
-                        keySpacing = keyGap,
-                        keyContainerColor = keyContainerColor,
-                        digitFontWeight = FontWeight.Medium,
-                    )
-                    Spacer(modifier = Modifier.height(ActionRowGap))
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(keyGap),
-                        verticalAlignment = Alignment.CenterVertically,
+                    DialerModernPressable(
+                        modifier = Modifier
+                            .width(keyWidth)
+                            .height(keyHeight),
+                        label = stringResource(CoreUiR.string.whatsapp_action),
+                        containerColor = keyContainerColor,
+                        contentColor = colorScheme.onSurface,
+                        onClick = onWhatsApp,
                     ) {
-                        DialerModernPressable(
-                            modifier = Modifier
-                                .width(keyWidth)
-                                .height(keyHeight),
-                            label = stringResource(CoreUiR.string.whatsapp_action),
-                            containerColor = keyContainerColor,
-                            contentColor = colorScheme.onSurface,
-                            onClick = onWhatsApp,
+                        Icon(
+                            imageVector = Icons.Outlined.Whatsapp,
+                            contentDescription = null,
+                            modifier = Modifier.size(26.dp),
+                        )
+                    }
+                    DialerModernPressable(
+                        modifier = Modifier
+                            .weight(1f)
+                            .height(keyHeight),
+                        label = null,
+                        containerColor = CallAcceptColor,
+                        contentColor = contentColorFor(CallAcceptColor),
+                        onClick = onCall,
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 12.dp),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Icon(
-                                imageVector = Icons.Outlined.Whatsapp,
+                                imageVector = Icons.Outlined.Call,
                                 contentDescription = null,
-                                modifier = Modifier.size(26.dp),
+                                modifier = Modifier.size(24.dp),
                             )
-                        }
-                        DialerModernPressable(
-                            modifier = Modifier
-                                .weight(1f)
-                                .height(keyHeight),
-                            label = null,
-                            containerColor = CallAcceptColor,
-                            contentColor = contentColorFor(CallAcceptColor),
-                            onClick = onCall,
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 12.dp),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Outlined.Call,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(24.dp),
-                                )
-                                Text(
-                                    text = stringResource(CoreUiR.string.call),
-                                    style = MaterialTheme.typography.titleMedium,
-                                    fontWeight = FontWeight.SemiBold,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                )
-                            }
+                            Text(
+                                text = stringResource(CoreUiR.string.call),
+                                style = MaterialTheme.typography.titleMedium,
+                                fontWeight = FontWeight.SemiBold,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
                         }
                     }
                 }
@@ -313,7 +311,7 @@ private fun DialerModernNumberRow(
     }
     val sideAlpha by animateFloatAsState(
         targetValue = if (hasNumber) 1f else 0f,
-        animationSpec = tween(LocalAnimationSpeed.current.durationMs.coerceAtMost(180)),
+        animationSpec = tween(expressiveDuration(ExpressiveMotion.Press), easing = ExpressiveMotion.emphasized),
         label = "Dialer number actions",
     )
 
@@ -426,7 +424,7 @@ private fun DialerModernPressable(
     val pressed by interaction.collectIsPressedAsState()
     val scale by animateFloatAsState(
         targetValue = if (pressed) 0.95f else 1f,
-        animationSpec = tween(LocalAnimationSpeed.current.durationMs.coerceAtMost(160)),
+        animationSpec = tween(expressiveDuration(ExpressiveMotion.Press), easing = ExpressiveMotion.emphasized),
         label = "Dialer action press",
     )
     Box(

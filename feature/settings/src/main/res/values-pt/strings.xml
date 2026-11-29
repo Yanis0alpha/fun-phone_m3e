@@ -206,7 +206,10 @@
     <string name="animation_speed_faster">Mais rápida</string>
     <string name="list_density_increase">Mais espaçamento</string>
     <string name="glass_effects">Efeitos de vidro</string>
-    <string name="glass_effects_description">Desfoque e refração nas barras do estilo Moderno. No modo Automático, eles se adaptam ao que o seu aparelho consegue processar.</string>
+    <string name="glass_effects_description">Desfoque e tonalidade das superfícies modernas. O modo automático adapta-se ao dispositivo.</string>
+    <string name="glass_surface_opacity">Opacidade das superfícies</string>
+    <string name="glass_card_opacity">Opacidade dos cartões de configurações</string>
+    <string name="glass_card_blur">Desfocar o fundo dos cartões de configurações</string>
     <string name="glass_effects_auto">Automático</string>
     <string name="glass_effects_on">Ativados</string>
     <string name="glass_effects_off">Desativados</string>

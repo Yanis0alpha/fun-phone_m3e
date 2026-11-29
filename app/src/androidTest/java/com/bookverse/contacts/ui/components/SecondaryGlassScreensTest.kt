@@ -36,6 +36,8 @@ import com.bookverse.contacts.ui.viewmodel.NotesViewModel
 import com.bookverse.contacts.ui.viewmodel.PasswordsViewModel
 import com.bookverse.contacts.ui.theme.ThemeMode
 import com.bookverse.contacts.utils.SecondaryScreen
+import com.bookverse.contacts.settings.GlassAppearance
+import kotlinx.coroutines.runBlocking
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
@@ -53,6 +55,21 @@ class SecondaryGlassScreensTest {
     @Test fun notesScrollBehindTheirGlassHeader() = verify(SecondaryScreen.NOTES, R.string.notes_title)
     @Test fun passwordsScrollBehindTheirGlassHeader() = verify(SecondaryScreen.PASSWORD_LIST, R.string.passwords_title)
     @Test fun expensesScrollBehindTheirGlassHeader() = verify(SecondaryScreen.EXPENSES, ExpensesR.string.expense_manager_title)
+
+    @Test
+    fun cardAndSurfacePreferencesSurviveAViewModelRecreation() {
+        val store = GlassSettingsStore()
+        val initial = AppSettingsViewModel(store)
+        val restored = AppSettingsViewModel(store)
+        compose.runOnUiThread {
+            models.put("initial", initial)
+            models.put("restored", restored)
+            initial.setGlassAppearance(compose.activity, GlassAppearance(43, 93, false))
+        }
+        compose.waitUntil(5_000) { store.data.value.asMap().isNotEmpty() }
+        runBlocking { restored.preloadSettings(compose.activity) }
+        assertEquals(GlassAppearance(45, 95, false), restored.glassAppearance.value)
+    }
 
     private fun verify(screen: SecondaryScreen, title: Int) {
         val settings = AppSettingsViewModel(GlassSettingsStore())

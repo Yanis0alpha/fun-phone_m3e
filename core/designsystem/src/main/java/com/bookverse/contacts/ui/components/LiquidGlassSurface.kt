@@ -36,6 +36,7 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import com.bookverse.contacts.settings.GlassLevel
 import com.bookverse.contacts.ui.theme.AppChrome
+import com.bookverse.contacts.ui.theme.LocalGlassAppearance
 
 enum class LiquidGlassShape { CAPSULE, TOP_BAR, SHEET }
 
@@ -48,8 +49,7 @@ fun LiquidGlassSurface(
 ) {
     val scheme = MaterialTheme.colorScheme
     val dark = scheme.surface.luminance() < 0.5f
-    val backdrop = LocalAppBackdrop.current != null
-    val refraction = backdrop && rememberGlassLevel() == GlassLevel.FULL
+    val refraction = hasLiveBackdrop() && rememberGlassLevel() == GlassLevel.FULL
     val topBar = shape == LiquidGlassShape.TOP_BAR
     val sheet = shape == LiquidGlassShape.SHEET
     val outline = when (shape) {
@@ -71,8 +71,7 @@ fun LiquidGlassSurface(
                 .glassRefraction(enabled = refraction, shape = shape, sheetCornerPx = sheetCornerPx)
                 .appBackdropSurface(
                     color = glassColor,
-                    tintAlpha = if (topBar) 0.80f else if (dark) 0.76f else 0.58f,
-                    blurRadius = if (topBar) 16.dp else 10.dp,
+                    tintAlpha = if (topBar) AppChrome.headerTint else LocalGlassAppearance.current.surfaceAlpha,
                 ),
         )
         Box(

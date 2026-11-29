@@ -237,7 +237,10 @@
     <string name="animation_speed_faster">Faster</string>
     <string name="list_density_increase">More spacing</string>
     <string name="glass_effects">Glass effects</string>
-    <string name="glass_effects_description">Blur and refraction on Modern bars. Automatic adjusts them to what your device can handle.</string>
+    <string name="glass_effects_description">Blur and tint on Modern surfaces. Automatic adapts to your device.</string>
+    <string name="glass_surface_opacity">Surface opacity</string>
+    <string name="glass_card_opacity">Settings card opacity</string>
+    <string name="glass_card_blur">Blur behind settings cards</string>
     <string name="glass_effects_auto">Automatic</string>
     <string name="glass_effects_on">On</string>
     <string name="glass_effects_off">Off</string>

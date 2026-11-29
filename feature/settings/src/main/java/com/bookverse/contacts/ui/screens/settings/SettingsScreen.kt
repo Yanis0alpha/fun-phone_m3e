@@ -158,6 +158,7 @@ fun SettingsScreen(
     val callAnswerStyle by appSettingsViewModel.callAnswerStyle.collectAsStateWithLifecycle()
     val fontScale by appSettingsViewModel.fontScale.collectAsStateWithLifecycle()
     val listDensity by appSettingsViewModel.listDensity.collectAsStateWithLifecycle()
+    val glassAppearance by appSettingsViewModel.glassAppearance.collectAsStateWithLifecycle()
     val glassEffects by appSettingsViewModel.glassEffects.collectAsStateWithLifecycle()
     val dtmfTonesEnabled by appSettingsViewModel.dtmfTonesEnabled.collectAsStateWithLifecycle()
     val immersiveIncomingCallsEnabled by appSettingsViewModel.immersiveIncomingCalls.collectAsStateWithLifecycle()
@@ -655,6 +656,7 @@ fun SettingsScreen(
 
     Scaffold(
         backgroundPatternKey = "settings",
+        cachePatternForCards = true,
         contentWindowInsets = WindowInsets.navigationBars,
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
@@ -744,6 +746,7 @@ fun SettingsScreen(
             fontScale = fontScale,
             listDensity = listDensity,
             glassEffects = glassEffects,
+            glassAppearance = glassAppearance,
             languageOptions = appSettingsViewModel.appLanguageOptions,
             availableColors = appSettingsViewModel.availableColors,
             vibrationDurations = appSettingsViewModel.vibrationDurations,
@@ -779,6 +782,7 @@ fun SettingsScreen(
         onListDensitySelected = { selectedDensity ->
             appSettingsViewModel.setListDensity(context, selectedDensity)
         },
+        onGlassAppearanceSelected = { appSettingsViewModel.setGlassAppearance(context, it) },
         onGlassEffectsSelected = { effects -> appSettingsViewModel.setGlassEffects(context, effects) },
         onStartupScreenSelected = { screen -> appSettingsViewModel.setStartupScreen(context, screen) },
         onCallAnswerStyleSelected = { style ->

@@ -1,7 +1,9 @@
 package com.bookverse.contacts.ui.screens.settings
 
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -50,12 +52,18 @@ import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import com.bookverse.contacts.feature.settings.R
 import com.bookverse.contacts.ui.components.CookiePlate
 import com.bookverse.contacts.ui.components.GroupRowGap
 import com.bookverse.contacts.ui.components.connectedRowShape
-import com.bookverse.contacts.ui.components.expressiveListColor
+import com.bookverse.contacts.ui.components.SettingsCardSurface
+import com.bookverse.contacts.ui.theme.LocalAppChromeStyle
+import com.bookverse.contacts.ui.theme.chromePolicy
+import com.bookverse.contacts.ui.theme.ExpressiveMotion
+import com.bookverse.contacts.ui.theme.expressiveDuration
+import com.bookverse.contacts.ui.theme.expressiveSpring
 
 @Immutable
 internal data class SettingsToggleModel(
@@ -91,7 +99,11 @@ internal fun SettingsSectionCard(
     var userExpanded by rememberSaveable(section.key) { mutableStateOf(true) }
     val searching = onSearchResultSelected != null
     val expanded = searching || userExpanded
-    val arrowRotation by animateFloatAsState(if (expanded) 180f else 0f, label = "settings section arrow")
+    val duration = expressiveDuration(ExpressiveMotion.ShortTravel)
+    val resize = if (duration > 0 && LocalAppChromeStyle.current.chromePolicy.backdrop) {
+        Modifier.animateContentSize(remember(duration) { expressiveSpring<IntSize>(duration, ExpressiveMotion.ShortTravel) })
+    } else Modifier
+    val arrowRotation by animateFloatAsState(if (expanded) 180f else 0f, tween(duration, easing = ExpressiveMotion.emphasized), label = "settings section arrow")
     val actionLabel = stringResource(if (expanded) R.string.collapse else R.string.expand)
     Column(modifier.fillMaxWidth()) {
         val header = if (searching) Modifier else Modifier.clickable(role = Role.Button, onClickLabel = actionLabel) {
@@ -125,13 +137,13 @@ internal fun SettingsSectionCard(
         }
         AnimatedVisibility(
             visible = expanded,
-            enter = expandVertically() + fadeIn(),
-            exit = shrinkVertically() + fadeOut(),
+            enter = expandVertically(tween(duration, easing = ExpressiveMotion.enter)) + fadeIn(tween(duration)),
+            exit = shrinkVertically(tween(duration, easing = ExpressiveMotion.exit)) + fadeOut(tween(duration)),
         ) {
             Column(verticalArrangement = Arrangement.spacedBy(GroupRowGap)) {
                 section.items.forEachIndexed { index, item ->
                     key(item.key) {
-                        SettingsPreferenceRow(item, connectedRowShape(index, section.items.lastIndex), onSearchResultSelected)
+                        SettingsPreferenceRow(item, connectedRowShape(index, section.items.lastIndex), onSearchResultSelected, resize)
                     }
                 }
             }
@@ -144,6 +156,7 @@ internal fun SettingsPreferenceRow(
     item: SettingsItemModel,
     shape: RoundedCornerShape = connectedRowShape(0, 0),
     afterAction: (() -> Unit)? = null,
+    modifier: Modifier = Modifier,
 ) {
     val toggle = item.toggle
     val action = if (toggle == null) {
@@ -157,8 +170,8 @@ internal fun SettingsPreferenceRow(
             afterAction?.invoke()
         }
     }
-    Surface(shape = shape, color = expressiveListColor(), contentColor = MaterialTheme.colorScheme.onSurface) {
-        SettingsItemContent(item = item, modifier = action.heightIn(min = 48.dp), toggle = toggle)
+    SettingsCardSurface(shape) {
+        SettingsItemContent(item = item, modifier = modifier.then(action).heightIn(min = 48.dp), toggle = toggle)
     }
 }
 

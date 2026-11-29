@@ -41,7 +41,7 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
+import com.bookverse.contacts.ui.components.ExpressiveModalSheet
 import com.bookverse.contacts.core.ui.R as CoreUiR
 import com.bookverse.contacts.ui.components.AppScreenScaffold as Scaffold
 import androidx.compose.material3.Text
@@ -928,7 +928,7 @@ private fun HolidayDetailSheet(
     onDismiss: () -> Unit,
 ) {
     val locale = LocaleController.effectiveLocale(LocalContext.current)
-    ModalBottomSheet(
+    ExpressiveModalSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         containerColor = MaterialTheme.colorScheme.surface,

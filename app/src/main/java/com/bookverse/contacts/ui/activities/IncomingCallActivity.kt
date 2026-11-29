@@ -28,6 +28,7 @@ import com.bookverse.contacts.domain.call.IncomingCallKeyPolicy
 import com.bookverse.contacts.service.CallController
 import com.bookverse.contacts.service.DefaultCallRepository
 import com.bookverse.contacts.settings.Fonts
+import com.bookverse.contacts.settings.GlassEffects
 import com.bookverse.contacts.ui.screens.calls.IncomingCallScreen
 import com.bookverse.contacts.ui.theme.ContactsAppTheme
 import com.bookverse.contacts.ui.system.configureTransparentSystemBars
@@ -75,7 +76,6 @@ class IncomingCallActivity : LocalizedAppCompatActivity() {
             val fontType by appSettingsViewModel.fontType.collectAsStateWithLifecycle()
             val fontFamily = androidx.compose.runtime.remember(fontType) { Fonts.getFontFamily(fontType) }
             val fontScale by appSettingsViewModel.fontScale.collectAsStateWithLifecycle()
-            val glassEffects by appSettingsViewModel.glassEffects.collectAsStateWithLifecycle()
 
             ContactsAppTheme(
                 accentSeed = accentSeed,
@@ -84,7 +84,7 @@ class IncomingCallActivity : LocalizedAppCompatActivity() {
                 themeMode = themeMode,
                 darkModeStyle = darkModeStyle,
                 accentBarStyle = accentBarStyle,
-                glassEffects = glassEffects,
+                glassEffects = GlassEffects.OFF,
             ) {
                 val systemBarBackground = MaterialTheme.colorScheme.background
                 androidx.compose.runtime.LaunchedEffect(systemBarBackground) {

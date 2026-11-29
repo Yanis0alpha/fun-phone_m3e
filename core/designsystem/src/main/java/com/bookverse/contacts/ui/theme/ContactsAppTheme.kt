@@ -20,6 +20,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.Density
 import com.bookverse.contacts.settings.AnimationSpeed.Companion.LocalAnimationSpeed
+import com.bookverse.contacts.settings.GlassAppearance
 import com.bookverse.contacts.settings.GlassEffects
 
 val LightTextColor = Color(0xFF161618)
@@ -114,6 +115,7 @@ fun ContactsAppTheme(
     darkModeStyle: DarkModeStyle = DarkModeStyle.AMOLED,
     accentBarStyle: AccentBarStyle = LocalAppChromeStyle.current,
     glassEffects: GlassEffects = LocalGlassEffects.current,
+    glassAppearance: GlassAppearance = LocalGlassAppearance.current,
     content: @Composable () -> Unit
 ) {
     val darkTheme = when (themeMode) {
@@ -180,6 +182,7 @@ fun ContactsAppTheme(
         LocalStatusColors provides if (colorScheme.surface.luminance() < 0.5f) DarkStatusColors else LightStatusColors,
         LocalAppChromeStyle provides accentBarStyle,
         LocalGlassEffects provides glassEffects,
+        LocalGlassAppearance provides glassAppearance,
         LocalDensity provides scaledDensity
     ) {
         MaterialTheme(

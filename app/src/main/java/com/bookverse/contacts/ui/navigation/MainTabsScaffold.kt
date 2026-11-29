@@ -32,11 +32,13 @@ import com.bookverse.contacts.data.backup.AppBackupManager
 import com.bookverse.contacts.data.model.Contact
 import com.bookverse.contacts.settings.Country
 import com.bookverse.contacts.ui.components.LocalAppBackdrop
+import com.bookverse.contacts.ui.components.DockTextState
+import com.bookverse.contacts.ui.components.LocalDockTextState
 import com.bookverse.contacts.ui.components.LocalAppBarRoute
 import com.bookverse.contacts.ui.components.LocalBackdropAllowed
 import com.bookverse.contacts.ui.components.LocalMainContentBottomPadding
 import com.bookverse.contacts.ui.components.materialShapePattern
-import com.bookverse.contacts.ui.components.rememberAppBackdrop
+import com.bookverse.contacts.ui.components.ScreenBackdropHost
 import com.bookverse.contacts.ui.screens.contacts.ContactListScreen
 import com.bookverse.contacts.ui.screens.contacts.FavoritesScreen
 import com.bookverse.contacts.ui.screens.contacts.SavedContactActionSheet
@@ -91,136 +93,138 @@ fun MainTabsScaffold(
     }
 
     val overlayDock = LocalAppChromeStyle.current.chromePolicy.backdrop
-    val allowCapture = LocalBackdropAllowed.current
-    val dockBackdrop = if (overlayDock && allowCapture) rememberAppBackdrop() else null
-    MainNavigationScaffold(
-        bottomBar = {
-            CompositionLocalProvider(LocalAppBackdrop provides dockBackdrop) {
+    val dockText = if (overlayDock) remember { DockTextState() } else null
+    ScreenBackdropHost {
+        val dockBackdrop = LocalAppBackdrop.current
+        MainNavigationScaffold(
+            bottomBar = {
                 MainTabNavigationBar(
                     tabs = mainTabs,
                     selectedPage = pagerState.currentPage,
                     onTabSelected = { navigationViewModel.navigateTo(it.route) },
                 )
-            }
-        },
-        dialerContent = {
-            DialerScreen(
-                onBack = null,
-                appSettingsViewModel = appSettingsViewModel,
-                directory = contactsViewModel,
-                phoneNumber = dialerNumber,
-                onPhoneNumberChange = onDialerPhoneNumberChange,
-                onAddContactClick = onAddDialedContact,
-                phoneActions = PhoneActions,
-            )
-        },
-    ) { innerPadding ->
-        val dockClearance = if (overlayDock) innerPadding.calculateBottomPadding() else 0.dp
-        MainTabPages(
-            pagerState = pagerState, tabs = mainTabs, scale = pageScale,
-            modifier = Modifier.fillMaxSize()
-                .then(if (overlayDock) Modifier else Modifier.padding(innerPadding))
-                .consumeWindowInsets(innerPadding),
-        ) { page ->
-            val tab = mainTabs[page]
-            tabStateHolder.SaveableStateProvider(tab.route) {
-                val sampled = dockBackdrop != null && pagerState.currentPage == page
-                CompositionLocalProvider(
-                    LocalAppBarRoute provides tab.route,
-                    LocalAppBackdrop provides if (sampled) dockBackdrop else null,
-                    LocalBackdropAllowed provides (if (overlayDock) sampled else allowCapture),
-                    LocalMainContentBottomPadding provides dockClearance,
-                ) {
-                    when (tab) {
-                        NavigationItem.Favorites -> FavoritesScreen(
-                            contactsViewModel = contactsViewModel,
-                            onContactClick = previewContact,
-                            onOpenFavoritesOrder = onOpenFavoritesOrder,
-                            onNavigateToProfile = onNavigateToProfile,
-                            appSettingsViewModel = appSettingsViewModel,
-                            profileContact = profileContact,
-                            gridState = favoritesGridState,
-                            isLimitedMode = isLimitedMode,
-                            onReviewPhoneStatus = { navigationViewModel.openSecondary(SecondaryScreen.PHONE_STATUS) },
-                            onChooseTools = { navigationViewModel.openSecondary(SecondaryScreen.TOOLS_ORDER) },
-                        )
+            },
+            dialerContent = {
+                DialerScreen(
+                    onBack = null,
+                    appSettingsViewModel = appSettingsViewModel,
+                    directory = contactsViewModel,
+                    phoneNumber = dialerNumber,
+                    onPhoneNumberChange = onDialerPhoneNumberChange,
+                    onAddContactClick = onAddDialedContact,
+                    phoneActions = PhoneActions,
+                )
+            },
+        ) { innerPadding ->
+            val dockClearance = if (overlayDock) innerPadding.calculateBottomPadding() else 0.dp
+            MainTabPages(
+                pagerState = pagerState, tabs = mainTabs, scale = pageScale,
+                modifier = Modifier.fillMaxSize()
+                    .then(if (overlayDock) Modifier else Modifier.padding(innerPadding))
+                    .consumeWindowInsets(innerPadding),
+            ) { page ->
+                val tab = mainTabs[page]
+                tabStateHolder.SaveableStateProvider(tab.route) {
+                    val selected = pagerState.currentPage == page
+                    val sampled = dockBackdrop != null && selected
+                    CompositionLocalProvider(
+                        LocalAppBarRoute provides tab.route,
+                        LocalDockTextState provides if (selected) dockText else null,
+                        LocalAppBackdrop provides if (sampled) dockBackdrop else null,
+                        LocalBackdropAllowed provides sampled,
+                        LocalMainContentBottomPadding provides dockClearance,
+                    ) {
+                        when (tab) {
+                            NavigationItem.Favorites -> FavoritesScreen(
+                                contactsViewModel = contactsViewModel,
+                                onContactClick = previewContact,
+                                onOpenFavoritesOrder = onOpenFavoritesOrder,
+                                onNavigateToProfile = onNavigateToProfile,
+                                appSettingsViewModel = appSettingsViewModel,
+                                profileContact = profileContact,
+                                gridState = favoritesGridState,
+                                isLimitedMode = isLimitedMode,
+                                onReviewPhoneStatus = { navigationViewModel.openSecondary(SecondaryScreen.PHONE_STATUS) },
+                                onChooseTools = { navigationViewModel.openSecondary(SecondaryScreen.TOOLS_ORDER) },
+                            )
 
-                        NavigationItem.Contacts -> ContactListScreen(
-                            contactsViewModel = contactsViewModel,
-                            contactTagViewModel = contactTagViewModel,
-                            onContactClick = previewContact,
-                            appSettingsViewModel = appSettingsViewModel,
-                            listState = contactsListState,
-                            isLimitedMode = isLimitedMode,
-                            onCreateContact = { onCreateContact() },
-                            onNavigateToSettings = { navigationViewModel.navigateTo(NavigationItem.Settings.route) },
-                            onReviewPhoneStatus = { navigationViewModel.openSecondary(SecondaryScreen.PHONE_STATUS) },
-                            onChooseTools = { navigationViewModel.openSecondary(SecondaryScreen.TOOLS_ORDER) },
-                        )
+                            NavigationItem.Contacts -> ContactListScreen(
+                                contactsViewModel = contactsViewModel,
+                                contactTagViewModel = contactTagViewModel,
+                                onContactClick = previewContact,
+                                appSettingsViewModel = appSettingsViewModel,
+                                listState = contactsListState,
+                                isLimitedMode = isLimitedMode,
+                                onCreateContact = { onCreateContact() },
+                                onNavigateToSettings = { navigationViewModel.navigateTo(NavigationItem.Settings.route) },
+                                onReviewPhoneStatus = { navigationViewModel.openSecondary(SecondaryScreen.PHONE_STATUS) },
+                                onChooseTools = { navigationViewModel.openSecondary(SecondaryScreen.TOOLS_ORDER) },
+                            )
 
-                        NavigationItem.Recents -> HistoryScreen(
-                            callHistory = contactsViewModel,
-                            onOpenSecondary = { navigationViewModel.openSecondary(it) },
-                            phoneActions = PhoneActions,
-                            onDialerPhoneNumberChange = onDialerPhoneNumberChange,
-                            onContactClick = {
-                                if (it.id == profileContact?.id) onNavigateToProfile() else onSelectContact(
-                                    it
-                                )
-                            },
-                            isLimitedMode = isLimitedMode,
-                            gridState = historyGridState
-                        )
+                            NavigationItem.Recents -> HistoryScreen(
+                                callHistory = contactsViewModel,
+                                onOpenSecondary = { navigationViewModel.openSecondary(it) },
+                                phoneActions = PhoneActions,
+                                onDialerPhoneNumberChange = onDialerPhoneNumberChange,
+                                onContactClick = {
+                                    if (it.id == profileContact?.id) onNavigateToProfile() else onSelectContact(
+                                        it
+                                    )
+                                },
+                                isLimitedMode = isLimitedMode,
+                                gridState = historyGridState
+                            )
 
-                        NavigationItem.Extras -> ToolsScreen(
-                            onBackClick = { navigationViewModel.navigateTo(NavigationItem.Favorites.route) },
-                            onNavigateToSettings = { navigationViewModel.navigateTo(NavigationItem.Settings.route) },
-                            onNavigateToGames = { navigationViewModel.openSecondary(SecondaryScreen.GAMES) },
-                            onNavigateToNotes = { navigationViewModel.openSecondary(SecondaryScreen.NOTES) },
-                            onNavigateToQRScanner = { navigationViewModel.openSecondary(SecondaryScreen.QR_SCANNER) },
-                            onNavigateToQRGenerator = { navigationViewModel.openSecondary(SecondaryScreen.QR_GENERATOR) },
-                            onNavigateToPublicHolidays = { navigationViewModel.openSecondary(SecondaryScreen.HOLIDAYS) },
-                            onNavigateToMenstrualCalendar = {
-                                navigationViewModel.openSecondary(
-                                    SecondaryScreen.MENSTRUAL_CALENDAR
-                                )
-                            },
-                            onNavigateToVoiceRecognition = {
-                                navigationViewModel.openSecondary(
-                                    SecondaryScreen.VOICE_RECOGNITION
-                                )
-                            },
-                            appSettingsViewModel = appSettingsViewModel,
-                            onNavigateToPaint = { navigationViewModel.openSecondary(SecondaryScreen.PAINT) },
-                            onNavigateToPasswords = { navigationViewModel.openSecondary(SecondaryScreen.PASSWORD_LIST) },
-                            onNavigateToExpenseManager = { navigationViewModel.openSecondary(SecondaryScreen.EXPENSES) },
-                            onNavigateToToolsReorder = { navigationViewModel.openSecondary(SecondaryScreen.TOOLS_ORDER) },
-                            onNavigateToPomodoro = { navigationViewModel.openSecondary(SecondaryScreen.POMODORO) },
-                            listState = extrasListState
-                        )
+                            NavigationItem.Extras -> ToolsScreen(
+                                onBackClick = { navigationViewModel.navigateTo(NavigationItem.Favorites.route) },
+                                onNavigateToSettings = { navigationViewModel.navigateTo(NavigationItem.Settings.route) },
+                                onNavigateToGames = { navigationViewModel.openSecondary(SecondaryScreen.GAMES) },
+                                onNavigateToNotes = { navigationViewModel.openSecondary(SecondaryScreen.NOTES) },
+                                onNavigateToQRScanner = { navigationViewModel.openSecondary(SecondaryScreen.QR_SCANNER) },
+                                onNavigateToQRGenerator = { navigationViewModel.openSecondary(SecondaryScreen.QR_GENERATOR) },
+                                onNavigateToPublicHolidays = { navigationViewModel.openSecondary(SecondaryScreen.HOLIDAYS) },
+                                onNavigateToMenstrualCalendar = {
+                                    navigationViewModel.openSecondary(
+                                        SecondaryScreen.MENSTRUAL_CALENDAR
+                                    )
+                                },
+                                onNavigateToVoiceRecognition = {
+                                    navigationViewModel.openSecondary(
+                                        SecondaryScreen.VOICE_RECOGNITION
+                                    )
+                                },
+                                appSettingsViewModel = appSettingsViewModel,
+                                onNavigateToPaint = { navigationViewModel.openSecondary(SecondaryScreen.PAINT) },
+                                onNavigateToPasswords = { navigationViewModel.openSecondary(SecondaryScreen.PASSWORD_LIST) },
+                                onNavigateToExpenseManager = { navigationViewModel.openSecondary(SecondaryScreen.EXPENSES) },
+                                onNavigateToToolsReorder = { navigationViewModel.openSecondary(SecondaryScreen.TOOLS_ORDER) },
+                                onNavigateToPomodoro = { navigationViewModel.openSecondary(SecondaryScreen.POMODORO) },
+                                listState = extrasListState
+                            )
 
-                        NavigationItem.Settings -> SettingsTab(
-                            appSettingsViewModel = appSettingsViewModel,
-                            contactsViewModel = contactsViewModel,
-                            notesViewModel = notesViewModel,
-                            onFontChange = onFontChange,
-                            onOpen = navigationViewModel::openSecondary,
-                            isCurrentPage = pagerState.settledPage == page,
-                        )
+                            NavigationItem.Settings -> SettingsTab(
+                                appSettingsViewModel = appSettingsViewModel,
+                                contactsViewModel = contactsViewModel,
+                                notesViewModel = notesViewModel,
+                                onFontChange = onFontChange,
+                                onOpen = navigationViewModel::openSecondary,
+                                isCurrentPage = pagerState.settledPage == page,
+                            )
+                        }
                     }
                 }
             }
         }
-    }
-    quickContactId?.let { id ->
-        SavedContactActionSheet(
-            contactId = id, directory = contactsViewModel, phoneActions = PhoneActions,
-            onDismiss = { quickContactId = null }, onOpenDetails = onSelectContact,
-            onEditBeforeDial = { number ->
-                onDialerPhoneNumberChange(number)
-                navigationViewModel.openSecondary(SecondaryScreen.DIALER)
-            },
-        )
+        quickContactId?.let { id ->
+            SavedContactActionSheet(
+                contactId = id, directory = contactsViewModel, phoneActions = PhoneActions,
+                onDismiss = { quickContactId = null }, onOpenDetails = onSelectContact,
+                onEditBeforeDial = { number ->
+                    onDialerPhoneNumberChange(number)
+                    navigationViewModel.openSecondary(SecondaryScreen.DIALER)
+                },
+            )
+        }
     }
 }
 

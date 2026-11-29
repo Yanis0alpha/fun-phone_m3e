@@ -16,15 +16,18 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarState
 import androidx.compose.material3.lightColorScheme
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.key
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PixelMap
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -58,7 +61,7 @@ import org.junit.Test
 
 @OptIn(ExperimentalMaterial3Api::class)
 class ModernChromeTest {
-    @get:Rule val compose = createComposeRule()
+    @get:Rule val compose = createComposeRule(effectContext = object : MotionDurationScale { override val scaleFactor = 1f })
 
     @Test
     fun destinationHeaderOffsetsSurviveRecreation() {
@@ -280,9 +283,40 @@ class ModernChromeTest {
     }
 
     @Test
+    fun selectedTabErasesTheOldTitleAndAnnouncesTheNewTitleImmediately() {
+        var page by mutableStateOf("MMMMMMMM")
+        compose.setContent {
+            MaterialTheme {
+                CompositionLocalProvider(LocalDockTextState provides remember { DockTextState() }) {
+                    Box(Modifier.width(240.dp).background(Color.White).testTag("printed-title")) {
+                        key(page) { DockText(page, MaterialTheme.typography.headlineMedium, title = true, color = Color.Black) }
+                    }
+                }
+            }
+        }
+        fun ink(): Int {
+            val pixels: PixelMap = compose.onNodeWithTag("printed-title").captureToImage().toPixelMap()
+            return (0 until pixels.width).sumOf { x -> (0 until pixels.height).count { y -> pixels[x, y].red < 0.5f } }
+        }
+        val first = ink()
+        assertTrue(first > 0)
+        compose.mainClock.autoAdvance = false
+        compose.runOnIdle { page = "iiiiiiii" }
+        compose.mainClock.advanceTimeByFrame()
+        compose.onNodeWithText("iiiiiiii").assertExists()
+        val beforeErase = ink()
+        compose.mainClock.advanceTimeBy(80)
+        val erasing = ink()
+        assertTrue(beforeErase > erasing && erasing > 0)
+        compose.mainClock.advanceTimeBy(480)
+        val last = ink()
+        assertTrue(last > 0 && last < first)
+    }
+
+    @Test
     fun modernDockFramesSearchAboveACenteredHeadingAllTheWayToTheEdge() {
         compose.setContent {
-            MaterialTheme(colorScheme = lightColorScheme(surfaceContainer = Color.Yellow)) {
+            MaterialTheme(colorScheme = lightColorScheme(surfaceContainerHigh = Color.Yellow)) {
                 CompositionLocalProvider(
                     com.bookverse.contacts.ui.theme.LocalAppChromeStyle provides AccentBarStyle.MODERN,
                     LocalBackdropAllowed provides false,

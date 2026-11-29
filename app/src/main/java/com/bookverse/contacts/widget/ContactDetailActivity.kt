@@ -103,6 +103,7 @@ class ContactDetailActivity : LocalizedAppCompatActivity() {
             val fontFamily = remember(fontType) { Fonts.getFontFamily(fontType) }
             val fontScale by appSettingsViewModel.fontScale.collectAsStateWithLifecycle()
             val glassEffects by appSettingsViewModel.glassEffects.collectAsStateWithLifecycle()
+            val glassAppearance by appSettingsViewModel.glassAppearance.collectAsStateWithLifecycle()
             ContactsAppTheme(
                 accentSeed = accentSeed,
                 fontFamily = fontFamily,
@@ -111,6 +112,7 @@ class ContactDetailActivity : LocalizedAppCompatActivity() {
                 darkModeStyle = darkModeStyle,
                 accentBarStyle = accentBarStyle,
                 glassEffects = glassEffects,
+                glassAppearance = glassAppearance,
             ) {
                 val background = MaterialTheme.colorScheme.background
                 CompositionLocalProvider(LocalAnimationSpeed provides animationSpeed) {

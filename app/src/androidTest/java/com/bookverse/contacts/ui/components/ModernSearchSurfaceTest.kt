@@ -33,6 +33,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.unit.dp
+import com.bookverse.contacts.ui.theme.AppChrome
 import com.bookverse.contacts.ui.theme.AccentBarStyle
 import com.bookverse.contacts.ui.theme.ContactsAppTheme
 import com.bookverse.contacts.ui.theme.ThemeMode
@@ -58,7 +59,7 @@ class ModernSearchSurfaceTest {
         showSearch(allowBackdrop = true)
         val image = pixels()
         val red = image.surfaceColor()
-        assertEquals(containerColor.toArgb(), red.toArgb())
+        assertTint(AppChrome.searchTint, Color.Red, red)
         fun PixelMap.badgeFill() = this[with(compose.density) { 28.dp.roundToPx() }, height / 2 + with(compose.density) { 13.dp.roundToPx() }]
         assertEquals(badgeColor.toArgb(), image.badgeFill().toArgb())
         val cutaway = with(compose.density) { image[13.dp.roundToPx(), image.height / 2 - 15.dp.roundToPx()] }
@@ -66,17 +67,18 @@ class ModernSearchSurfaceTest {
         assertNotEquals(red, image[0, 0])
         compose.runOnIdle { backdropColor = Color.Blue }
         val blue = pixels().surfaceColor()
-        assertEquals(red, blue)
+        assertTint(AppChrome.searchTint, Color.Blue, blue)
+        assertNotEquals(red, blue)
 
         compose.onNodeWithText("Search synthetic items").performClick()
         compose.onNode(hasSetTextAction()).assertIsFocused().performTextInput("A")
         compose.runOnIdle { assertEquals("A", query) }
         val editing = pixels()
-        assertEquals(blue, editing.surfaceColor())
+        assertTint(AppChrome.focusedSearchTint, Color.Blue, editing.surfaceColor())
         assertEquals(badgeColor.toArgb(), editing.badgeFill().toArgb())
         assertTrue("Typed text must contrast with the search container", editing.containsForegroundColor(textColor))
         compose.runOnIdle { backdropColor = Color.Red }
-        assertEquals(red, pixels().surfaceColor())
+        assertTint(AppChrome.focusedSearchTint, Color.Red, pixels().surfaceColor())
 
         compose.onNodeWithContentDescription("Clear search").performClick()
         compose.runOnIdle { assertEquals("", query); assertTrue(active) }
@@ -123,7 +125,7 @@ class ModernSearchSurfaceTest {
             ContactsAppTheme(themeMode = theme, accentBarStyle = AccentBarStyle.MODERN) {
                 textColor = MaterialTheme.colorScheme.onSurface
                 badgeColor = MaterialTheme.colorScheme.primaryContainer
-                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
+                containerColor = MaterialTheme.colorScheme.surfaceContainerHighest
                 CompositionLocalProvider(
                     LocalAppBackdrop provides remember { HazeState(initialBlurEnabled = true) },
                     LocalBackdropAllowed provides allowBackdrop,
@@ -149,6 +151,13 @@ class ModernSearchSurfaceTest {
                 }
             }
         }
+    }
+
+    private fun assertTint(alpha: Float, background: Color, actual: Color) {
+        val expected = containerColor.copy(alpha = alpha).compositeOver(background)
+        assertEquals(expected.red, actual.red, 0.015f)
+        assertEquals(expected.green, actual.green, 0.015f)
+        assertEquals(expected.blue, actual.blue, 0.015f)
     }
 
     private fun pixels() = compose.onNodeWithTag("search-surface").captureToImage().toPixelMap()

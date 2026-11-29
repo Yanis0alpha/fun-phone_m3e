@@ -7,11 +7,15 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
@@ -19,7 +23,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardCapitalization
-import androidx.compose.ui.text.style.TextOverflow
 import com.composables.icons.lucide.Lucide
 import com.composables.icons.lucide.Search
 import com.composables.icons.lucide.SearchX
@@ -40,7 +43,8 @@ fun TopBarSearchField(
     val keyboard = LocalSoftwareKeyboardController.current
     val scheme = MaterialTheme.colorScheme
     val style = MaterialTheme.typography.bodyLarge
-    HeaderSearchBar(modifier) {
+    var focused by remember { mutableStateOf(false) }
+    HeaderSearchBar(modifier, focused = focused) {
         BasicTextField(
             value = value,
             onValueChange = onValueChange,
@@ -49,7 +53,7 @@ fun TopBarSearchField(
             cursorBrush = SolidColor(scheme.primary),
             keyboardOptions = keyboardOptions,
             keyboardActions = KeyboardActions(onSearch = { keyboard?.hide() }),
-            modifier = Modifier.fillMaxWidth().focusRequester(focusRequester)
+            modifier = Modifier.fillMaxWidth().onFocusChanged { focused = it.isFocused }.focusRequester(focusRequester)
                 .semantics { contentDescription = leadingContentDescription ?: placeholder },
             decorationBox = { inner ->
                 HeaderSearchRow(
@@ -60,9 +64,8 @@ fun TopBarSearchField(
                         }
                     },
                 ) {
-                    if (value.isEmpty()) Text(
+                    if (value.isEmpty()) DockText(
                         placeholder, style = style, color = scheme.onSurfaceVariant,
-                        maxLines = 1, overflow = TextOverflow.Ellipsis,
                     )
                     inner()
                 }

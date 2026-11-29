@@ -1,6 +1,6 @@
 package com.bookverse.contacts.ui.components
 
-import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -24,7 +24,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -32,6 +31,7 @@ import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -41,12 +41,15 @@ import androidx.compose.ui.input.nestedscroll.NestedScrollSource
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.unit.dp
 import com.bookverse.contacts.ui.theme.LocalThemeRevealState
 import com.bookverse.contacts.ui.theme.rememberThemeRevealSurface
+import com.bookverse.contacts.ui.theme.AppChrome
 import com.bookverse.contacts.ui.theme.themeRevealSurface
+import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -74,6 +77,7 @@ fun ButtonSheetScaffold(
             targetValue != SheetValue.Hidden || currentConfirmDismiss()
         },
     )
+    val scope = rememberCoroutineScope()
     val density = LocalDensity.current
     val containerHeight = LocalWindowInfo.current.containerSize.height
     val statusBarTop = WindowInsets.statusBars.getTop(density)
@@ -105,20 +109,17 @@ fun ButtonSheetScaffold(
     val revealState = LocalThemeRevealState.current
     val revealSurface = rememberThemeRevealSurface(revealState)
 
-    ModalBottomSheet(
+    ExpressiveModalSheet(
         onDismissRequest = requestDismiss,
         sheetState = sheetState,
-        sheetGesturesEnabled = true,
-        tonalElevation = 0.dp,
         dragHandle = null,
+        bodyModifier = Modifier.themeRevealSurface(revealState, revealSurface),
         containerColor = sheetColor,
         contentWindowInsets = { WindowInsets(0, 0, 0, 0) },
     ) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .themeRevealSurface(revealState, revealSurface)
-                .background(sheetColor)
                 .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom)),
         ) {
             Column(
@@ -131,11 +132,15 @@ fun ButtonSheetScaffold(
                     .navigationBarsPadding()
                     .padding(horizontal = 20.dp),
             ) {
-                BottomSheetDefaults.DragHandle(
-                    modifier = Modifier
-                        .align(Alignment.CenterHorizontally)
-                        .padding(bottom = 8.dp),
-                )
+                Box(
+                    Modifier.fillMaxWidth().heightIn(min = AppChrome.touchTarget).clickable(role = Role.Button) {
+                        scope.launch {
+                            sheetState.hide()
+                            if (!sheetState.isVisible) currentOnDismiss()
+                        }
+                    },
+                    contentAlignment = Alignment.Center,
+                ) { BottomSheetDefaults.DragHandle() }
                 Surface(
                     modifier = Modifier.fillMaxWidth(),
                     shape = RoundedCornerShape(20.dp),

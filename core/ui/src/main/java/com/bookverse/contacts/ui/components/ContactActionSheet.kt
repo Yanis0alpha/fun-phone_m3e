@@ -30,7 +30,6 @@ import androidx.compose.material.icons.outlined.Call
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -107,7 +106,7 @@ fun ContactActionSheet(
         }
     }
     val scheme = MaterialTheme.colorScheme
-    ModalBottomSheet(
+    ExpressiveModalSheet(
         onDismissRequest = onDismiss,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
         sheetMaxWidth = 840.dp,
@@ -189,13 +188,12 @@ fun ContactActionSheet(
 
 @Composable
 private fun IdentitySheetBody(key: String, content: @Composable BoxWithConstraintsScope.() -> Unit) {
-    val backdrop = if (LocalBackdropAllowed.current && LocalAppChromeStyle.current.chromePolicy.backdrop) rememberAppBackdrop() else null
-    CompositionLocalProvider(LocalAppBackdrop provides backdrop) {
+    val parent = LocalAppBackdrop.current
+    val paper = if (parent == null && LocalBackdropAllowed.current && LocalAppChromeStyle.current.chromePolicy.backdrop) rememberAppBackdrop() else null
+    CompositionLocalProvider(LocalAppBackdrop provides (paper ?: parent)) {
         BoxWithConstraints(Modifier.fillMaxWidth()) {
-            Box(
-                Modifier.matchParentSize().appBackdropSource().background(MaterialTheme.colorScheme.surfaceContainerLow)
-                    .materialShapePattern(key),
-            )
+            val source = if (paper == null) Modifier else Modifier.appBackdropSource().background(MaterialTheme.colorScheme.surfaceContainerLow)
+            Box(Modifier.matchParentSize().then(source).materialShapePattern(key))
             content()
         }
     }

@@ -1,7 +1,6 @@
 package com.bookverse.contacts.ui.components
 
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.runtime.Composable
@@ -22,10 +21,12 @@ import com.bookverse.contacts.ui.theme.AccentBarStyle
 import com.bookverse.contacts.ui.theme.ExpressiveMotion
 import com.bookverse.contacts.ui.theme.LocalAppChromeStyle
 import com.bookverse.contacts.ui.theme.expressiveDuration
+import com.bookverse.contacts.ui.theme.expressiveSpring
 
 internal class SegmentBounds(var center: Float = 0f, var width: Float = 0f)
 
-class ConnectedPressState internal constructor(internal val duration: Int) {
+class ConnectedPressState internal constructor(duration: Int) {
+    internal val response = expressiveSpring(duration, ExpressiveMotion.Press, threshold = 0.001f)
     internal var active by mutableStateOf<SegmentBounds?>(null)
 }
 
@@ -48,7 +49,7 @@ fun Modifier.connectedPress(state: ConnectedPressState?, interaction: MutableInt
     val active = state.active
     val gap = with(LocalDensity.current) { GroupRowGap.toPx() }
     val stretch = segmentStretch(bounds.center, bounds.width, active?.center, active?.width ?: 0f, gap, active === bounds)
-    val widthScale by animateFloatAsState(stretch.scale, tween(state.duration, easing = ExpressiveMotion.emphasized), label = "Connected press")
+    val widthScale by animateFloatAsState(stretch.scale, state.response, label = "Connected press")
     return onGloballyPositioned {
         bounds.width = it.size.width.toFloat()
         bounds.center = it.positionInRoot().x + bounds.width / 2

@@ -1,6 +1,5 @@
 package com.bookverse.contacts.ui.components
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -20,6 +19,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.dp
+import com.bookverse.contacts.settings.GlassEffects
+import com.bookverse.contacts.ui.theme.LocalGlassEffects
+import com.bookverse.contacts.ui.theme.AppChrome
 import com.bookverse.contacts.ui.theme.LocalAppChromeStyle
 import com.bookverse.contacts.ui.theme.chromePolicy
 
@@ -40,10 +42,11 @@ fun AppScreenScaffold(
     contentWindowInsets: WindowInsets = ScaffoldDefaults.contentWindowInsets,
     contentOverlay: @Composable (PaddingValues) -> Unit = {},
     backgroundPatternKey: String? = null,
+    cachePatternForCards: Boolean = false,
     content: @Composable (PaddingValues) -> Unit,
 ) {
     val modern = LocalAppChromeStyle.current.chromePolicy.backdrop
-    val backdrop = if (modern && LocalBackdropAllowed.current) LocalAppBackdrop.current ?: rememberAppBackdrop() else null
+    val backdrop = if (modern && LocalBackdropAllowed.current && LocalGlassEffects.current != GlassEffects.OFF) LocalAppBackdrop.current ?: rememberAppBackdrop() else null
     CompositionLocalProvider(LocalAppBackdrop provides backdrop) {
         Scaffold(
             modifier = modifier,
@@ -51,7 +54,7 @@ fun AppScreenScaffold(
                 Column {
                     topBar()
                     topBarFooter?.let { footer ->
-                        Box(Modifier.fillMaxWidth().appBackdropSurface(tintAlpha = 0.80f)) { footer() }
+                        Box(Modifier.fillMaxWidth().expressiveDockGlass(MaterialTheme.colorScheme.surfaceContainerHigh, AppChrome.headerTint)) { footer() }
                     }
                 }
             },
@@ -64,9 +67,7 @@ fun AppScreenScaffold(
             contentWindowInsets = contentWindowInsets,
         ) { padding ->
             Box(Modifier.fillMaxSize()) {
-                // Empty list space must sample the screen's base, not the glass tint's fallback.
-                val pattern = if (backgroundPatternKey != null) Modifier.materialShapePattern(backgroundPatternKey) else Modifier
-                Box(Modifier.fillMaxSize().appBackdropSource().background(containerColor).then(pattern)) { content(padding) }
+                ScreenPaper(containerColor, backgroundPatternKey, cachePatternForCards) { content(padding) }
                 contentOverlay(padding)
             }
         }

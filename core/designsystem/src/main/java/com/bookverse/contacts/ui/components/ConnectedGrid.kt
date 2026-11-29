@@ -30,5 +30,5 @@ fun expressiveListColor(): Color {
     val scheme = MaterialTheme.colorScheme
     if (!LocalAppChromeStyle.current.chromePolicy.backdrop) return scheme.surfaceContainer
     val paper = lerp(scheme.surfaceContainer, scheme.primaryContainer, 0.24f)
-    return if (LocalBackdropAllowed.current && LocalAppBackdrop.current != null) paper.copy(alpha = 0.84f) else paper
+    return glassControlTint(paper)
 }

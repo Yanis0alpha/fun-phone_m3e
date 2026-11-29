@@ -206,7 +206,10 @@
     <string name="animation_speed_faster">Plus rapide</string>
     <string name="list_density_increase">Plus d\'espacement</string>
     <string name="glass_effects">Effets de verre</string>
-    <string name="glass_effects_description">Flou et réfraction sur les barres du style Moderne. Automatique les adapte aux capacités de votre appareil.</string>
+    <string name="glass_effects_description">Flou et teinte des surfaces du style Moderne. Le mode automatique s’adapte à votre appareil.</string>
+    <string name="glass_surface_opacity">Opacité des surfaces</string>
+    <string name="glass_card_opacity">Opacité des cartes des réglages</string>
+    <string name="glass_card_blur">Flouter le fond des cartes des réglages</string>
     <string name="glass_effects_auto">Automatique</string>
     <string name="glass_effects_on">Activés</string>
     <string name="glass_effects_off">Désactivés</string>
