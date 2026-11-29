@@ -14,21 +14,14 @@ import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
@@ -95,7 +88,7 @@ import com.bookverse.contacts.ui.auth.rememberPasswordAuthState
 import com.bookverse.contacts.ui.components.AppSnackbarHost
 import com.bookverse.contacts.ui.components.LoaderDialog
 import com.bookverse.contacts.ui.components.MessageDialog
-import com.bookverse.contacts.ui.components.SecondaryTopBar
+import com.bookverse.contacts.ui.components.MainTopBar
 import com.bookverse.contacts.ui.components.SnackbarType
 import com.bookverse.contacts.ui.components.TopBarSearchField
 import com.bookverse.contacts.ui.components.rememberAppSnackbarState
@@ -121,7 +114,6 @@ import com.composables.icons.lucide.Mic
 import com.composables.icons.lucide.PiggyBank
 import com.composables.icons.lucide.QrCode
 import com.composables.icons.lucide.ScanQrCode
-import com.composables.icons.lucide.SearchX
 import kotlinx.coroutines.launch
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -132,22 +124,20 @@ import kotlin.math.roundToInt
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(
-    onBackClick: () -> Unit,
     appSettingsViewModel: AppSettingsViewModel,
     appBackupManager: AppBackupManager,
     onFontChange: (() -> Unit)? = null,
     contactsViewModel: ContactsViewModel,
     notesViewModel: NotesViewModel,
-    listState: LazyListState,
     onNavigateToPhoneStatus: () -> Unit = {},
     onNavigateToProfile: () -> Unit = {},
     onNavigateToAbout: () -> Unit = {},
     onNavigateToTagManager: () -> Unit = {},
     onNavigateToDuplicateContacts: () -> Unit = {},
     onNavigateToContactRecycleBin: () -> Unit = {},
-    onNavigateToToolsReorder: () -> Unit = {}
+    onNavigateToToolsReorder: () -> Unit = {},
+    isCurrentPage: Boolean = true,
 ) {
-    val backgroundColor = MaterialTheme.colorScheme.background
     val textColor = MaterialTheme.colorScheme.onBackground
     val secondaryTextColor = textColor.copy(alpha = 0.6f)
     val context = LocalContext.current
@@ -196,8 +186,8 @@ fun SettingsScreen(
     val requestCallScreeningRole = rememberCallScreeningRoleRequest(
         onResult = callSettingsViewModel::refreshDeviceState,
     )
-    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) {
-        callSettingsViewModel.refreshDeviceState()
+    if (isCurrentPage) {
+        LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { callSettingsViewModel.refreshDeviceState() }
     }
     var showJsonPhotoChoiceForSave by remember { mutableStateOf(false) }
     var showJsonPhotoChoiceForShare by remember { mutableStateOf(false) }
@@ -431,14 +421,6 @@ fun SettingsScreen(
 
     val passwordAuthState = rememberPasswordAuthState(appSettingsViewModel)
     var showProtectionBackup by remember { mutableStateOf(false) }
-    ProtectionBackupHost(
-        manager = appBackupManager,
-        visible = showProtectionBackup,
-        onDismiss = { showProtectionBackup = false },
-        appSettingsViewModel = appSettingsViewModel,
-        passwordAuthState = passwordAuthState,
-        onMessage = { message, type -> snackbar.show(message = message, type = type) },
-    )
     val passwordAuthMethod by appSettingsViewModel.passwordAuthMethod.collectAsStateWithLifecycle()
     val passwordManagerEnabled by appSettingsViewModel.passwordManagerEnabled.collectAsStateWithLifecycle()
     val sensitiveSectionsLockEnabled by appSettingsViewModel.sensitiveSectionsLockEnabled.collectAsStateWithLifecycle()
@@ -455,7 +437,13 @@ fun SettingsScreen(
     val focusRequester = remember { FocusRequester() }
     val focusManager = LocalFocusManager.current
 
-    LaunchedEffect(searchActive) { if (searchActive) focusRequester.requestFocus() }
+    LaunchedEffect(searchActive, isCurrentPage) { if (searchActive && isCurrentPage) focusRequester.requestFocus() }
+
+    fun closeSearch() {
+        searchActive = false
+        search = ""
+        focusManager.clearFocus(force = true)
+    }
 
     fun requestSensitiveLockDisable() {
         if (!sensitiveSectionsLockEnabled) return
@@ -660,30 +648,17 @@ fun SettingsScreen(
             onProtectionBackup = { showProtectionBackup = true },
         ),
     )
-    val filteredSettings = filterSettingsItems(settingsSections, search)
 
-    BackHandler {
-        if (showShortcutSheet) {
-            showShortcutSheet = false
-        } else {
-            onBackClick()
-        }
-    }
+    BackHandler(enabled = isCurrentPage && showShortcutSheet) { showShortcutSheet = false }
 
-    BackHandler(enabled = searchActive) {
-        searchActive = false
-        search = ""
-        focusManager.clearFocus(force = true)
-    }
+    BackHandler(enabled = isCurrentPage && searchActive, onBack = ::closeSearch)
 
     Scaffold(
         contentWindowInsets = WindowInsets.navigationBars,
         modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
         topBar = {
-            SecondaryTopBar(
+            MainTopBar(
                 title = stringResource(CoreUiR.string.settings),
-                expandable = true,
-                onBackClick = onBackClick,
                 searchAction = com.bookverse.contacts.ui.components.AppBarSearchAction(
                     stringResource(R.string.search_setting), { searchActive = true },
                 ),
@@ -695,11 +670,7 @@ fun SettingsScreen(
                             onValueChange = { search = it },
                             placeholder = stringResource(R.string.search_setting),
                             focusRequester = focusRequester,
-                            onClose = {
-                                search = ""
-                                focusManager.clearFocus(force = true)
-                                searchActive = false
-                            },
+                            onClose = ::closeSearch,
                             leadingContentDescription = stringResource(R.string.search_setting),
                             clearContentDescription = stringResource(CoreUiR.string.clear),
                         )
@@ -709,117 +680,23 @@ fun SettingsScreen(
         },
         snackbarHost = { AppSnackbarHost(snackbar.hostState) }
     ) { paddingValues ->
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(backgroundColor)
-                .padding(bottom = paddingValues.calculateBottomPadding())
-        ) {
-            LazyColumn(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(backgroundColor)
-                    .padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 0.dp),
-                verticalArrangement = Arrangement.spacedBy(0.dp),
-                contentPadding = PaddingValues(top = paddingValues.calculateTopPadding()),
-                state = listState
-            ) {
-                if (searchActive) {
-                    if (search.isNotBlank() && filteredSettings.isEmpty()) {
-                        item {
-                            Column(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(vertical = 64.dp),
-                                horizontalAlignment = Alignment.CenterHorizontally,
-                            ) {
-                                Icon(
-                                    imageVector = Lucide.SearchX,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(64.dp),
-                                    tint = textColor.copy(alpha = 0.4f),
-                                )
-                                Spacer(modifier = Modifier.height(16.dp))
-                                Text(
-                                    text = stringResource(CoreUiR.string.no_results),
-                                    style = MaterialTheme.typography.bodyLarge,
-                                    color = textColor.copy(alpha = 0.6f),
-                                )
-                            }
-                        }
-                    } else {
-                        item {
-                            Text(
-                                text = stringResource(
-                                    if (search.isBlank()) {
-                                        R.string.all_settings
-                                    } else {
-                                        R.string.settings_results
-                                    },
-                                ),
-                                style = MaterialTheme.typography.titleLarge,
-                                fontWeight = FontWeight.SemiBold,
-                                color = textColor,
-                                modifier = Modifier.padding(vertical = 12.dp),
-                            )
-                        }
-                        items(
-                            items = filteredSettings,
-                            key = SettingsItemModel::key,
-                        ) { setting ->
-                            val searchItem = setting.copy(
-                                onClick = {
-                                    setting.onClick()
-                                    searchActive = false
-                                    search = ""
-                                },
-                                toggle = setting.toggle?.let { toggle ->
-                                    toggle.copy(
-                                        onCheckedChange = { checked ->
-                                            toggle.onCheckedChange(checked)
-                                            searchActive = false
-                                            search = ""
-                                        },
-                                    )
-                                },
-                            )
-                            Surface(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(bottom = 8.dp),
-                                shape = RoundedCornerShape(20.dp),
-                                color = MaterialTheme.colorScheme.surface,
-                                tonalElevation = 0.dp,
-                            ) {
-                                if (searchItem.toggle == null) {
-                                    SettingsItemRow(
-                                        item = searchItem,
-                                    )
-                                } else {
-                                    SettingsToggleItem(
-                                        item = searchItem,
-                                    )
-                                }
-                            }
-                        }
-                    }
-                } else {
-                    items(
-                        items = settingsSections,
-                        key = SettingsSectionModel::key,
-                    ) { section ->
-                        SettingsSectionCard(
-                            section = section,
-                            modifier = Modifier.padding(bottom = 10.dp),
-                        )
-                    }
-                }
-                item {
-                    Spacer(modifier = Modifier.height(8.dp))
-                }
-            }
-        }
+        SettingsCategoryGrid(
+            sections = settingsSections,
+            query = if (searchActive) search else null,
+            contentPadding = paddingValues,
+            onResultSelected = ::closeSearch,
+        )
     }
+    if (!isCurrentPage) return
+
+    ProtectionBackupHost(
+        manager = appBackupManager,
+        visible = showProtectionBackup,
+        onDismiss = { showProtectionBackup = false },
+        appSettingsViewModel = appSettingsViewModel,
+        passwordAuthState = passwordAuthState,
+        onMessage = { message, type -> snackbar.show(message = message, type = type) },
+    )
     if (isImporting) {
         LoaderDialog(
             message = stringResource(CoreUiR.string.importing_contacts),

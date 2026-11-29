@@ -84,6 +84,7 @@ class MainDialerSheetTest {
         assertEquals(grip.bottom, bounds.bottom, 2f)
         assertTrue("The expanded sheet must cover the old tab position", bounds.contains(contactsCenter))
         recents.assertDoesNotExist()
+        label(NavigationItem.Settings.titleResId).assertDoesNotExist()
         compose.onNodeWithText("2").performScrollTo().assertIsDisplayed().performClick()
         label(R.string.add_contact).performScrollTo().performTouchInput { click() }
         compose.runOnIdle { assertEquals("2", addedNumber) }
@@ -93,6 +94,7 @@ class MainDialerSheetTest {
         keypad.assertDoesNotExist()
         assertEquals(grip, handle.fetchSemanticsNode().boundsInRoot)
         recents.assertIsDisplayed().assertIsSelected()
+        label(NavigationItem.Settings.titleResId).assertIsDisplayed()
         label(NavigationItem.Contacts.titleResId).performTouchInput { click() }.assertIsSelected()
     }
 
@@ -151,8 +153,8 @@ class MainDialerSheetTest {
         compose.runOnUiThread {
             ComposeTestContent.show {
                 var draft by remember { mutableStateOf(initialNumber) }
-                var selectedPage by remember { mutableIntStateOf(0) }
-                val tabs = listOf(NavigationItem.Contacts, NavigationItem.Recents)
+                val tabs = mainNavigationTabs()
+                var selectedPage by remember { mutableIntStateOf(tabs.indexOf(NavigationItem.Contacts)) }
                 MaterialTheme {
                     MainNavigationScaffold(
                         modifier = Modifier.testTag("window"),

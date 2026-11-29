@@ -5,6 +5,7 @@ import androidx.compose.material.icons.filled.Apps
 import androidx.compose.material.icons.filled.Contacts
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.History
+import androidx.compose.material.icons.filled.Settings
 import androidx.compose.ui.graphics.vector.ImageVector
 import com.bookverse.contacts.core.ui.R
 
@@ -36,4 +37,18 @@ sealed class NavigationItem(
         titleResId = R.string.tab_extras,
         icon = Icons.Filled.Apps
     )
+
+    data object Settings : NavigationItem(
+        route = "settings",
+        titleResId = R.string.settings,
+        icon = Icons.Filled.Settings,
+    )
+}
+
+internal fun mainNavigationTabs(toolsHidden: Boolean = false): List<NavigationItem> = buildList {
+    add(NavigationItem.Favorites)
+    add(NavigationItem.Contacts)
+    add(NavigationItem.Recents)
+    if (!toolsHidden) add(NavigationItem.Extras)
+    add(NavigationItem.Settings)
 }

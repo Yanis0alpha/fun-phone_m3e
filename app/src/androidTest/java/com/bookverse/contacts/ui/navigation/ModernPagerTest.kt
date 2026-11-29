@@ -48,7 +48,7 @@ class ModernPagerTest {
             ContactsAppTheme(themeMode = ThemeMode.LIGHT, accentSeed = accent, accentBarStyle = AccentBarStyle.MODERN) {
                 Column(Modifier.width(360.dp).testTag("material-bar")) {
                     MainTabNavigationBar(
-                        listOf(NavigationItem.Favorites, NavigationItem.Contacts, NavigationItem.Recents, NavigationItem.Extras),
+                        mainNavigationTabs(),
                         1, {},
                     )
                 }
@@ -77,7 +77,7 @@ class ModernPagerTest {
         var style by mutableStateOf(AccentBarStyle.MODERN)
         var theme by mutableStateOf(ThemeMode.LIGHT)
         var dark by mutableStateOf(DarkModeStyle.AMOLED)
-        val tabs = listOf(NavigationItem.Favorites, NavigationItem.Contacts, NavigationItem.Recents, NavigationItem.Extras)
+        val tabs = mainNavigationTabs()
         compose.setContent {
             ContactsAppTheme(themeMode = theme, darkModeStyle = dark, accentBarStyle = style) {
                 MainTabNavigationBar(tabs, 1, {})
@@ -99,8 +99,9 @@ class ModernPagerTest {
     fun tapThenSwipeKeepsRouteAndIndicatorTogether() {
         val navigation = NavigationViewModel(SavedStateHandle())
         showPager(navigation)
-        compose.onNodeWithText(text(R.string.tab_extras)).performClick()
-        compose.onNodeWithText(text(R.string.tab_extras)).assertIsSelected()
+        compose.onNodeWithText(text(R.string.settings)).performClick()
+        compose.onNodeWithText(text(R.string.settings)).assertIsSelected()
+        compose.runOnIdle { assertEquals(NavigationItem.Settings.route, navigation.uiState.value.mainTabRoute) }
         compose.onNodeWithText(text(R.string.tab_contacts)).performClick()
         compose.onNodeWithTag("pages").performTouchInput { swipeLeft() }
         compose.onNodeWithText(text(R.string.tab_history)).assertIsSelected()
@@ -124,16 +125,34 @@ class ModernPagerTest {
         }
     }
 
-    private fun showPager(navigation: NavigationViewModel) {
-        val tabs = listOf(NavigationItem.Favorites, NavigationItem.Contacts, NavigationItem.Recents, NavigationItem.Extras)
+    @Test
+    fun settingsStaysSelectedWhenToolsIsHiddenAndRestored() {
+        var hidden by mutableStateOf(false)
+        val navigation = NavigationViewModel(SavedStateHandle())
+        showPager(navigation) { hidden }
+        val settings = compose.onNodeWithText(text(R.string.settings))
+        settings.performClick().assertIsSelected()
+        compose.runOnIdle { hidden = true }
+        compose.onNodeWithText(text(R.string.tab_extras)).assertDoesNotExist()
+        settings.assertIsSelected()
+        compose.runOnIdle { assertEquals(3, pagerState.settledPage); hidden = false }
+        settings.assertIsSelected()
+        compose.runOnIdle {
+            assertEquals(4, pagerState.settledPage)
+            assertEquals(NavigationItem.Settings.route, navigation.uiState.value.mainTabRoute)
+        }
+    }
+
+    private fun showPager(navigation: NavigationViewModel, toolsHidden: () -> Boolean = { false }) {
         compose.setContent {
+            val tabs = mainNavigationTabs(toolsHidden())
             val route by navigation.uiState.collectAsState()
             val pager = rememberPagerState(initialPage = 1) { tabs.size }
             pagerState = pager
             MainTabPagerSync(route.currentScreen, pager, tabs.map { it.route }, navigation)
             ContactsAppTheme(themeMode = ThemeMode.LIGHT, accentBarStyle = AccentBarStyle.MODERN) {
                 Column(Modifier.fillMaxSize()) {
-                    HorizontalPager(pager, Modifier.weight(1f).testTag("pages")) { Text("Page $it") }
+                    HorizontalPager(pager, Modifier.weight(1f).testTag("pages"), key = { tabs[it].route }) { Text("Page $it") }
                     MainTabNavigationBar(
                         tabs, pager.currentPage, { navigation.navigateTo(it.route) },
                     )
@@ -148,7 +167,7 @@ class ModernPagerTest {
             ContactsAppTheme(themeMode = ThemeMode.LIGHT, accentBarStyle = AccentBarStyle.MODERN, fontScale = 2f) {
                 Column(Modifier.width(320.dp)) {
                     MainTabNavigationBar(
-                        listOf(NavigationItem.Favorites, NavigationItem.Contacts, NavigationItem.Recents),
+                        mainNavigationTabs(toolsHidden = true),
                         1, {},
                     )
                 }
@@ -156,7 +175,7 @@ class ModernPagerTest {
         }
         compose.onNodeWithText(text(R.string.tab_contacts)).assertIsSelected()
         compose.onNodeWithText(text(R.string.tab_extras)).assertDoesNotExist()
-        for (label in listOf(R.string.tab_favorites, R.string.tab_contacts, R.string.tab_history)) {
+        for (label in listOf(R.string.tab_favorites, R.string.tab_contacts, R.string.tab_history, R.string.settings)) {
             val bounds = compose.onNodeWithText(text(label)).fetchSemanticsNode().boundsInRoot
             val density = InstrumentationRegistry.getInstrumentation().targetContext.resources.displayMetrics.density
             org.junit.Assert.assertTrue(bounds.height / density >= 48f)

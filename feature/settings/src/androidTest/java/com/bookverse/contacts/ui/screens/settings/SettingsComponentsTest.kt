@@ -1,24 +1,36 @@
 package com.bookverse.contacts.ui.screens.settings
 
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.dp
+import java.util.concurrent.atomic.AtomicInteger
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
-import java.util.concurrent.atomic.AtomicInteger
 
 class SettingsComponentsTest {
     @get:Rule
     val composeRule = createComposeRule()
 
     @Test
-    fun sectionStartsCollapsedAndRestoresItsExpandedState() {
+    fun sectionShowsItsConnectedRowsAndRestoresItsCollapsedState() {
         val restorationTester = StateRestorationTester(composeRule)
         restorationTester.setContent {
             MaterialTheme {
@@ -28,20 +40,20 @@ class SettingsComponentsTest {
             }
         }
 
-        composeRule.onNodeWithText("Theme option").assertDoesNotExist()
-        composeRule.onNodeWithText("Appearance section").performClick()
         composeRule.onNodeWithText("Theme option").assertIsDisplayed()
+        composeRule.onNodeWithText("Appearance section").performClick()
+        composeRule.onNodeWithText("Theme option").assertDoesNotExist()
 
         restorationTester.emulateSavedInstanceStateRestore()
 
-        composeRule.onNodeWithText("Theme option").assertIsDisplayed()
+        composeRule.onNodeWithText("Theme option").assertDoesNotExist()
     }
 
     @Test
     fun itemDisplaysDescriptionAndCurrentValue() {
         composeRule.setContent {
             MaterialTheme {
-                SettingsItemRow(
+                SettingsPreferenceRow(
                     item = testSection().items.single(),
                 )
             }
@@ -57,7 +69,7 @@ class SettingsComponentsTest {
         val changes = AtomicInteger(0)
         composeRule.setContent {
             MaterialTheme {
-                SettingsToggleItem(
+                SettingsPreferenceRow(
                     item = SettingsItemModel(
                         key = "toggle",
                         icon = Icons.Default.Settings,
@@ -76,6 +88,60 @@ class SettingsComponentsTest {
         composeRule.onNodeWithText("Toggle setting").performClick()
 
         assertEquals(1, changes.get())
+    }
+
+    @Test
+    fun searchingShowsMatchesInTheirCategoryEvenWhenPreviouslyFolded() {
+        val query = mutableStateOf<String?>(null)
+        val clicks = AtomicInteger(0)
+        val section = testSection()
+        val theme = section.items.single().copy(onClick = { clicks.incrementAndGet() })
+        val sections = listOf(section.copy(items = listOf(theme)))
+        composeRule.setContent {
+            MaterialTheme {
+                SettingsCategoryGrid(sections, query.value, PaddingValues(0.dp), onResultSelected = { query.value = null })
+            }
+        }
+        composeRule.onNodeWithText(section.title).performClick()
+        composeRule.onNodeWithText(theme.title).assertDoesNotExist()
+        composeRule.runOnIdle { query.value = "amoled" }
+        composeRule.onNodeWithText(section.title).assertIsDisplayed()
+        composeRule.onNodeWithText(theme.title).performClick()
+        composeRule.runOnIdle {
+            assertEquals(1, clicks.get())
+            assertNull(query.value)
+        }
+        composeRule.onNodeWithText(theme.title).assertDoesNotExist()
+    }
+
+    @Test
+    fun wholeCategoriesMoveFromAStackToColumns() {
+        val wide = mutableStateOf(false)
+        val first = testSection()
+        val second = first.copy(key = "motion", title = "Motion section", items = listOf(
+            first.items.single().copy(key = "speed", title = "Speed option"),
+        ))
+        composeRule.setContent {
+            MaterialTheme {
+                BoxWithConstraints(Modifier.fillMaxSize()) {
+                    val density = Density(minOf(LocalDensity.current.density, constraints.maxWidth / 760f), fontScale = 1f)
+                    CompositionLocalProvider(LocalDensity provides density) {
+                        SettingsCategoryGrid(
+                            sections = listOf(first, second), query = null, contentPadding = PaddingValues(0.dp),
+                            onResultSelected = {}, modifier = Modifier.width(if (wide.value) 760.dp else 340.dp),
+                        )
+                    }
+                }
+            }
+        }
+        fun bounds(text: String) = composeRule.onNodeWithText(text).fetchSemanticsNode().boundsInRoot
+        assertTrue(bounds(second.title).top >= bounds(first.items.single().title).bottom)
+        composeRule.runOnIdle { wide.value = true }
+        val a = bounds(first.title)
+        val b = bounds(second.title)
+        assertEquals(a.top, b.top, 1f)
+        assertTrue(a.right < b.left || b.right < a.left)
+        assertEquals(b.center.x, bounds(second.items.single().title).center.x, 1f)
     }
 
     private fun testSection() = SettingsSectionModel(

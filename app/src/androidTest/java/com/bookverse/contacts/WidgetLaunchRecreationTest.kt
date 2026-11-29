@@ -61,6 +61,21 @@ class WidgetLaunchRecreationTest {
     }
 
     @Test
+    fun canOpenSettingsFromTheFavoritesWidgetAndRestoreItsTab() {
+        val intent = Intent(context, MainActivity::class.java).putExtra("open_favorites", true)
+        ActivityScenario.launch<MainActivity>(intent).use { scenario ->
+            awaitTab(R.string.tab_favorites)
+            awaitObject(By.text(context.getString(R.string.settings))).click()
+            awaitTab(R.string.settings)
+            awaitTitle(SettingsR.string.search_setting)
+            awaitObject(By.textContains(context.getString(SettingsR.string.appearance)))
+            scenario.recreate()
+            awaitTab(R.string.settings)
+            awaitTitle(SettingsR.string.search_setting)
+        }
+    }
+
+    @Test
     fun expensesWidgetOpensExpensesOnce() {
         val intent = DynamicShortcuts.launchIntent(context, HomeShortcutDestination.EXPENSES)
         ActivityScenario.launch<MainActivity>(intent).use { scenario ->

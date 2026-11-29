@@ -1,5 +1,7 @@
 package com.bookverse.contacts.ui.components
 
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -26,6 +28,7 @@ import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.junit4.v2.createComposeRule
 import androidx.compose.ui.test.junit4.StateRestorationTester
+import androidx.compose.ui.test.assertIsNotEnabled
 import androidx.compose.ui.test.assertIsFocused
 import androidx.compose.ui.test.hasSetTextAction
 import androidx.compose.ui.test.onNodeWithContentDescription
@@ -111,7 +114,7 @@ class ModernChromeTest {
                 val bar = rememberAppBarScrollBehavior(expandable = false)
                 AppScreenScaffold(
                     modifier = Modifier.nestedScroll(bar.nestedScrollConnection),
-                    topBar = { ModernTopBar("Editor", bar, expandable = false) },
+                    topBar = { SecondaryTopBar("Editor", onBackClick = {}, scrollBehavior = bar) },
                 ) { padding ->
                     LazyColumn(Modifier.testTag("form").fillMaxSize(), state = state, contentPadding = padding) {
                         items(100) { Text("Field $it", Modifier.heightIn(min = 64.dp).padding(16.dp)) }
@@ -165,10 +168,10 @@ class ModernChromeTest {
                 AppScreenScaffold(
                     modifier = Modifier.nestedScroll(bar.nestedScrollConnection),
                     topBar = {
-                        ModernTopBar(
-                            "Contacts", bar, expandable = true,
+                        MainTopBar(
+                            title = "Contacts", scrollBehavior = bar,
                             searchAction = AppBarSearchAction("Search contacts", { active = true }),
-                            searchContent = if (active) ({
+                            titleContent = if (active) ({
                                 TopBarSearchField(
                                     value = query, onValueChange = { query = it }, placeholder = "Search contacts",
                                     focusRequester = focus, onClose = { active = false }, clearContentDescription = "Clear search",
@@ -230,17 +233,44 @@ class ModernChromeTest {
                 feedbackEvents.clear()
                 openCount = 0
             }
-            val search = if (barStyle == AccentBarStyle.MODERN) {
-                compose.onNodeWithText("Search contacts")
-            } else {
-                compose.onNodeWithContentDescription("Search contacts")
-            }
-            search.performClick()
+            compose.onNodeWithText("Search contacts").performClick()
             compose.runOnIdle {
                 assertEquals(listOf(HapticFeedbackType.LongPress), feedbackEvents)
                 assertEquals(1, openCount)
             }
         }
+    }
+
+    @Test
+    fun floatingSecondaryHeaderGroupsActionsWithoutMergingTheirTargets() {
+        var clicks = 0
+        compose.setContent {
+            ContactsAppTheme(themeMode = ThemeMode.LIGHT, accentBarStyle = AccentBarStyle.MODERN) {
+                Box(Modifier.width(360.dp).testTag("frame")) {
+                    SecondaryTopBar(
+                        title = "Synthetic page", onBackClick = {},
+                        searchAction = AppBarSearchAction("Find items", {}),
+                        actions = {
+                            IconAction(Icons.Default.FilterList, "First", { clicks++ })
+                            IconAction(Icons.Default.FilterList, "Second", {}, enabled = false)
+                        },
+                    )
+                }
+            }
+        }
+        val first = compose.onNodeWithContentDescription("First")
+        val second = compose.onNodeWithContentDescription("Second").assertIsNotEnabled()
+        val a = first.fetchSemanticsNode().boundsInRoot
+        val b = second.fetchSemanticsNode().boundsInRoot
+        val frame = compose.onNodeWithTag("frame").fetchSemanticsNode().boundsInRoot
+        val field = compose.onNodeWithText("Find items").fetchSemanticsNode().boundsInRoot
+        assertTrue(field.left > frame.left && field.right < frame.right && field.bottom < frame.bottom)
+        assertTrue(a.top > frame.top && a.bottom < field.top)
+        val target = with(compose.density) { 48.dp.toPx() }
+        assertTrue(a.width >= target - 1f && a.height >= target - 1f && b.width >= target - 1f)
+        assertEquals(with(compose.density) { 2.dp.toPx() }, b.left - a.right, 1f)
+        first.performClick()
+        compose.runOnIdle { assertEquals(1, clicks) }
     }
 
     private fun showList(expandable: Boolean, search: Boolean = false, searchEntry: Boolean = false, onState: (TopAppBarState) -> Unit) {
@@ -252,9 +282,9 @@ class ModernChromeTest {
                     AppScreenScaffold(
                         modifier = Modifier.nestedScroll(bar.nestedScrollConnection),
                         topBar = {
-                            ModernTopBar(
-                                "Contacts", bar, expandable,
-                                searchContent = if (search) ({ Text("Search field") }) else null,
+                            SecondaryTopBar(
+                                title = "Contacts", onBackClick = {}, scrollBehavior = bar, expandable = expandable,
+                                titleContent = if (search) ({ Text("Search field") }) else null,
                                 searchAction = if (searchEntry) AppBarSearchAction("Search contacts", {}) else null,
                                 actions = if (searchEntry) ({ IconAction(Icons.Default.FilterList, "Filter", {}) }) else null,
                             )

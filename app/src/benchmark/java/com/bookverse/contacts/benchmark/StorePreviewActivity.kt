@@ -101,6 +101,7 @@ import com.bookverse.contacts.settings.AppDataStore
 import com.bookverse.contacts.settings.LocaleController
 import com.bookverse.contacts.ui.navigation.MainNavigationScaffold
 import com.bookverse.contacts.ui.navigation.MainTabNavigationBar
+import com.bookverse.contacts.ui.navigation.mainNavigationTabs
 import com.bookverse.contacts.ui.navigation.NavigationItem
 import com.bookverse.contacts.ui.screens.calls.IncomingCallScreen
 import com.bookverse.contacts.ui.screens.calls.RejectWithMessageSheet
@@ -221,7 +222,9 @@ class StorePreviewActivity : FragmentActivity() {
     @Composable
     private fun StoreScene(scene: String, language: String, number: String, fixtureNote: Note, style: AccentBarStyle) {
         val colors = MaterialTheme.colorScheme
-        val primaryTab = scene in setOf("favorites", "contacts", "tools")
+        val tabs = mainNavigationTabs()
+        val route = if (scene == "tools") NavigationItem.Extras.route else scene
+        val tabIndex = tabs.indexOfFirst { it.route == route }
         val callScene = scene.startsWith("call")
         // Retro tints the status bar with the accent, exactly as the shipped activity does.
         val statusBackground = if (style == AccentBarStyle.RETRO && !callScene) MaterialTheme.accentPalette.seed else colors.background
@@ -244,13 +247,13 @@ class StorePreviewActivity : FragmentActivity() {
         Column(Modifier.fillMaxSize().background(colors.background)) {
             if (cutout < 24.dp) chrome(Modifier.background(statusBackground).height(28.dp))
             Box(Modifier.weight(1f)) {
-                if (primaryTab) {
+                if (tabIndex >= 0) {
                     MainNavigationScaffold(
                         modifier = Modifier,
                         bottomBar = {
                             MainTabNavigationBar(
-                                tabs = listOf(NavigationItem.Favorites, NavigationItem.Contacts, NavigationItem.Recents, NavigationItem.Extras),
-                                selectedPage = when (scene) { "contacts" -> 1; "tools" -> 3; else -> 0 },
+                                tabs = tabs,
+                                selectedPage = tabIndex,
                                 onTabSelected = {},
                             )
                         },
@@ -288,7 +291,7 @@ class StorePreviewActivity : FragmentActivity() {
             "tools" -> ToolsScreen({}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, settings, rememberLazyListState())
             "games" -> GamesScreen({}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, container.gameStatsRepository)
             "qr" -> QRGeneratorScreen({}, qrHistory)
-            else -> SettingsScreen({}, settings, AppBackupManager(this, container.gameStatsRepository, BuildConfig.VERSION_NAME), contactsViewModel = contacts, notesViewModel = notes, listState = rememberLazyListState())
+            else -> SettingsScreen(settings, AppBackupManager(this, container.gameStatsRepository, BuildConfig.VERSION_NAME), contactsViewModel = contacts, notesViewModel = notes)
         }
     }
 

@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -23,7 +24,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.ExpandMore
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -33,6 +33,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -43,12 +44,15 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.collapse
+import androidx.compose.ui.semantics.expand
+import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.bookverse.contacts.feature.settings.R
+import com.bookverse.contacts.ui.theme.AppChrome
 
 @Immutable
 internal data class SettingsToggleModel(
@@ -75,86 +79,62 @@ internal data class SettingsSectionModel(
     val items: List<SettingsItemModel>,
 )
 
+internal fun settingsRowShape(index: Int, lastIndex: Int): RoundedCornerShape {
+    val top = if (index == 0) AppChrome.groupCorner else 4.dp
+    val bottom = if (index == lastIndex) AppChrome.groupCorner else 4.dp
+    return RoundedCornerShape(topStart = top, topEnd = top, bottomStart = bottom, bottomEnd = bottom)
+}
+
 @Composable
 internal fun SettingsSectionCard(
     section: SettingsSectionModel,
     modifier: Modifier = Modifier,
+    onSearchResultSelected: (() -> Unit)? = null,
 ) {
-    var expanded by rememberSaveable(section.key) { mutableStateOf(false) }
-    val arrowRotation by animateFloatAsState(
-        targetValue = if (expanded) 180f else 0f,
-        label = "settings section arrow",
-    )
-    val expandedLabel = stringResource(if (expanded) R.string.collapse else R.string.expand)
-
-    Surface(
-        modifier = modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(24.dp),
-        color = MaterialTheme.colorScheme.surface,
-        tonalElevation = 0.dp,
-    ) {
-        Column(modifier = Modifier.fillMaxWidth()) {
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .semantics { stateDescription = expandedLabel }
-                    .clickable(role = Role.Button) { expanded = !expanded }
-                    .padding(horizontal = 16.dp, vertical = 14.dp),
-                horizontalArrangement = Arrangement.spacedBy(14.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Column(
-                    modifier = Modifier.weight(1f),
-                    verticalArrangement = Arrangement.spacedBy(3.dp),
-                ) {
-                    Text(
-                        text = section.title,
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.onSurface,
-                    )
-                    Text(
-                        text = section.description,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurface,
-                    )
+    var userExpanded by rememberSaveable(section.key) { mutableStateOf(true) }
+    val searching = onSearchResultSelected != null
+    val expanded = searching || userExpanded
+    val arrowRotation by animateFloatAsState(if (expanded) 180f else 0f, label = "settings section arrow")
+    val actionLabel = stringResource(if (expanded) R.string.collapse else R.string.expand)
+    Column(modifier.fillMaxWidth()) {
+        val header = if (searching) Modifier else Modifier.clickable(role = Role.Button, onClickLabel = actionLabel) {
+            userExpanded = !userExpanded
+        }
+        Row(
+            modifier = Modifier.fillMaxWidth().then(header).heightIn(min = 48.dp)
+                .semantics(mergeDescendants = true) {
+                    heading()
+                    if (!searching) {
+                        if (expanded) {
+                            collapse { userExpanded = false; true }
+                        } else {
+                            expand { userExpanded = true; true }
+                        }
+                    }
                 }
-                Icon(
-                    imageVector = Icons.Default.ExpandMore,
-                    contentDescription = expandedLabel,
-                    tint = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier
-                        .size(24.dp)
-                        .rotate(arrowRotation),
+                .padding(horizontal = 12.dp, vertical = 8.dp),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Column(Modifier.weight(1f)) {
+                Text(section.title, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                if (!searching) Text(
+                    section.description,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-
-            AnimatedVisibility(
-                visible = expanded,
-                enter = expandVertically() + fadeIn(),
-                exit = shrinkVertically() + fadeOut(),
-            ) {
-                Column(modifier = Modifier.fillMaxWidth()) {
-                    HorizontalDivider(
-                        modifier = Modifier.padding(horizontal = 16.dp),
-                        color = MaterialTheme.colorScheme.outline.copy(alpha = 0.55f),
-                    )
-                    section.items.forEachIndexed { index, item ->
-                        if (item.toggle == null) {
-                            SettingsItemRow(
-                                item = item,
-                            )
-                        } else {
-                            SettingsToggleItem(
-                                item = item,
-                            )
-                        }
-                        if (index != section.items.lastIndex) {
-                            HorizontalDivider(
-                                modifier = Modifier.padding(start = 72.dp, end = 16.dp),
-                                color = MaterialTheme.colorScheme.outline.copy(alpha = 0.4f),
-                            )
-                        }
+            if (!searching) Icon(Icons.Default.ExpandMore, contentDescription = null, modifier = Modifier.rotate(arrowRotation))
+        }
+        AnimatedVisibility(
+            visible = expanded,
+            enter = expandVertically() + fadeIn(),
+            exit = shrinkVertically() + fadeOut(),
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                section.items.forEachIndexed { index, item ->
+                    key(item.key) {
+                        SettingsPreferenceRow(item, settingsRowShape(index, section.items.lastIndex), onSearchResultSelected)
                     }
                 }
             }
@@ -163,32 +143,26 @@ internal fun SettingsSectionCard(
 }
 
 @Composable
-internal fun SettingsItemRow(
+internal fun SettingsPreferenceRow(
     item: SettingsItemModel,
-    modifier: Modifier = Modifier,
+    shape: RoundedCornerShape = settingsRowShape(0, 0),
+    afterAction: (() -> Unit)? = null,
 ) {
-    SettingsItemContent(
-        item = item,
-        modifier = modifier.clickable(role = Role.Button, onClick = item.onClick),
-        toggle = null,
-    )
-}
-
-@Composable
-internal fun SettingsToggleItem(
-    item: SettingsItemModel,
-    modifier: Modifier = Modifier,
-) {
-    val toggle = requireNotNull(item.toggle) { "SettingsToggleItem requires toggle state" }
-    SettingsItemContent(
-        item = item,
-        modifier = modifier.toggleable(
-            value = toggle.checked,
-            role = Role.Switch,
-            onValueChange = toggle.onCheckedChange,
-        ),
-        toggle = toggle,
-    )
+    val toggle = item.toggle
+    val action = if (toggle == null) {
+        Modifier.clickable(role = Role.Button) {
+            item.onClick()
+            afterAction?.invoke()
+        }
+    } else {
+        Modifier.toggleable(value = toggle.checked, role = Role.Switch) { checked ->
+            toggle.onCheckedChange(checked)
+            afterAction?.invoke()
+        }
+    }
+    Surface(shape = shape, color = MaterialTheme.colorScheme.surfaceContainer, contentColor = MaterialTheme.colorScheme.onSurface) {
+        SettingsItemContent(item = item, modifier = action.heightIn(min = 48.dp), toggle = toggle)
+    }
 }
 
 @Composable
@@ -232,11 +206,7 @@ private fun SettingsItemContent(
                     maxLines = if (valueBelowText) 3 else 2,
                     overflow = TextOverflow.Ellipsis,
                 )
-                if (valueBelowText) {
-                    SettingsValueBadge(
-                        value = item.currentValue,
-                    )
-                }
+                if (valueBelowText && item.currentValue != null) SettingsValueBadge(item.currentValue)
             }
 
             when {

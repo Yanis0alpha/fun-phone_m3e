@@ -71,27 +71,26 @@ search_field=$(ui_file components/TopBarSearchField.kt)
 search_surface=$(ui_file components/SearchFieldSurface.kt)
 glass_surface=$(ui_file components/LiquidGlassSurface.kt)
 search_action=$(ui_file components/AppBarSearchAction.kt)
-grep -Fq 'contentColor.copy(alpha = 0.15f)' "$search_field" || {
-  echo "Minimal and Retro search fields must retain their translucent search container."
+header_search=$(ui_file components/HeaderSearchBar.kt)
+grep -Fq 'HeaderSearchBar(modifier)' "$search_field" &&
+  grep -Fq 'HeaderSearchBar {' "$search_action" &&
+  grep -Fq 'DockedSearchBar(' "$header_search" &&
+  grep -Fq 'SearchBarDefaults.colors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh)' "$header_search" &&
+  grep -Fq 'heightIn(min = SearchBarDefaults.InputFieldHeight)' "$header_search" &&
+  grep -Fq 'MaterialTheme.colorScheme.primaryContainer' "$header_search" &&
+  grep -Fq 'MaterialTheme.colorScheme.onPrimaryContainer' "$header_search" &&
+  grep -Fq 'style.copy(color = scheme.onSurface)' "$search_field" &&
+  grep -Fq 'color = scheme.onSurfaceVariant' "$search_field" || {
+  echo "Header search must use a shared, size-adaptive Material bar and paired contrast roles."
   exit 1
 }
-grep -Fq 'LocalAppChromeStyle.current == AccentBarStyle.MODERN' "$search_field" &&
-  grep -Fq 'SearchFieldSurface(' "$search_field" &&
-  grep -Fq 'SearchFieldSurface(' "$search_action" &&
-  grep -Fq 'LocalAppChromeStyle.current == AccentBarStyle.MODERN' "$search_surface" &&
+grep -Fq 'LocalAppChromeStyle.current == AccentBarStyle.MODERN' "$search_surface" &&
   grep -Fq 'LiquidGlassSurface(modifier)' "$search_surface" &&
   grep -Fq 'allowBackdrop && LocalBackdropAllowed.current' "$search_surface" &&
   grep -Fq 'modifier.background(legacyColor, CircleShape)' "$search_surface" &&
   grep -Fq 'val glassColor = if (topBar) scheme.background else if (dark) scheme.surfaceContainer else scheme.surfaceContainerHigh' "$glass_surface" &&
-  grep -Fq 'color = glassColor' "$glass_surface" &&
-  grep -Fq 'MaterialTheme.colorScheme.onSurfaceVariant' "$search_field" &&
-  grep -Fq 'MaterialTheme.colorScheme.onSurface else LocalContentColor.current' "$search_field" &&
-  grep -Fq 'fieldStyle.copy(color = contentColor)' "$search_field" || {
-  echo "Modern search must use neutral semantic surfaces/content while preserving legacy contrast."
-  exit 1
-}
-grep -Fq 'Modifier.heightIn(min = 48.dp)' "$search_field" || {
-  echo "Modern search fields must adapt to text size and retain a 48 dp minimum target."
+  grep -Fq 'color = glassColor' "$glass_surface" || {
+  echo "Dialog search must retain its neutral, privacy-aware glass and legacy color fallback."
   exit 1
 }
 grep -Fq 'TopBarSearchField(' "$settings_screen" || {

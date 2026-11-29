@@ -1,26 +1,37 @@
 package com.bookverse.contacts.ui.navigation
 
-import com.bookverse.contacts.utils.PhoneActions
+import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import com.bookverse.contacts.App
+import com.bookverse.contacts.BuildConfig
+import com.bookverse.contacts.data.backup.AppBackupManager
 import com.bookverse.contacts.data.model.Contact
 import com.bookverse.contacts.settings.Country
-import com.bookverse.contacts.ui.screens.dialer.DialerScreen
-import com.bookverse.contacts.utils.SecondaryScreen
-import com.bookverse.contacts.ui.screens.tools.ToolsScreen
+import com.bookverse.contacts.ui.components.LocalAppBarRoute
 import com.bookverse.contacts.ui.screens.contacts.ContactListScreen
 import com.bookverse.contacts.ui.screens.contacts.FavoritesScreen
+import com.bookverse.contacts.ui.screens.dialer.DialerScreen
 import com.bookverse.contacts.ui.screens.history.HistoryScreen
+import com.bookverse.contacts.ui.screens.settings.SettingsScreen
+import com.bookverse.contacts.ui.screens.tools.ToolsScreen
 import com.bookverse.contacts.ui.viewmodel.AppSettingsViewModel
+import com.bookverse.contacts.ui.viewmodel.ContactTagViewModel
 import com.bookverse.contacts.ui.viewmodel.ContactsViewModel
 import com.bookverse.contacts.ui.viewmodel.NavigationViewModel
+import com.bookverse.contacts.ui.viewmodel.NotesViewModel
+import com.bookverse.contacts.utils.PhoneActions
+import com.bookverse.contacts.utils.SecondaryScreen
 
 @Composable
 fun MainTabsScaffold(
@@ -31,8 +42,10 @@ fun MainTabsScaffold(
     contactsListState: LazyListState,
     historyListState: LazyListState,
     extrasListState: LazyListState,
+    onFontChange: (() -> Unit)?,
+    notesViewModel: NotesViewModel,
     contactsViewModel: ContactsViewModel,
-    contactTagViewModel: com.bookverse.contacts.ui.viewmodel.ContactTagViewModel,
+    contactTagViewModel: ContactTagViewModel,
     appSettingsViewModel: AppSettingsViewModel,
     profileContact: Contact?,
     isLimitedMode: Boolean,
@@ -44,7 +57,7 @@ fun MainTabsScaffold(
     dialerNumber: String,
     onAddDialedContact: (String, Country?) -> Unit,
 ) {
-    val tabStateHolder = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
+    val tabStateHolder = rememberSaveableStateHolder()
 
     MainNavigationScaffold(
         bottomBar = {
@@ -68,82 +81,125 @@ fun MainTabsScaffold(
     ) { innerPadding ->
         HorizontalPager(
             state = pagerState,
+            key = { mainTabs[it].route },
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
                 .consumeWindowInsets(innerPadding)
         ) { page ->
-            tabStateHolder.SaveableStateProvider(mainTabs[page].route) {
-                androidx.compose.runtime.CompositionLocalProvider(
-                    com.bookverse.contacts.ui.components.LocalAppBarRoute provides mainTabs[page].route,
-                ) { when (page) {
-                0 -> FavoritesScreen(
-                    contactsViewModel = contactsViewModel,
-                    onContactClick = { onSelectContact(it) },
-                    onOpenFavoritesOrder = onOpenFavoritesOrder,
-                    onNavigateToProfile = onNavigateToProfile,
-                    appSettingsViewModel = appSettingsViewModel,
-                    profileContact = profileContact,
-                    gridState = favoritesGridState,
-                    isLimitedMode = isLimitedMode,
-                    onReviewPhoneStatus = { navigationViewModel.openSecondary(SecondaryScreen.PHONE_STATUS) },
-                    onChooseTools = { navigationViewModel.openSecondary(SecondaryScreen.TOOLS_ORDER) },
-                )
-
-                1 -> ContactListScreen(
-                    contactsViewModel = contactsViewModel,
-                    contactTagViewModel = contactTagViewModel,
-                    onContactClick = { onSelectContact(it) },
-                    appSettingsViewModel = appSettingsViewModel,
-                    listState = contactsListState,
-                    isLimitedMode = isLimitedMode,
-                    onCreateContact = { onCreateContact() },
-                    onNavigateToSettings = { navigationViewModel.openSecondary(SecondaryScreen.SETTINGS) },
-                    onReviewPhoneStatus = { navigationViewModel.openSecondary(SecondaryScreen.PHONE_STATUS) },
-                    onChooseTools = { navigationViewModel.openSecondary(SecondaryScreen.TOOLS_ORDER) },
-                )
-
-                2 -> HistoryScreen(
-                    callHistory = contactsViewModel,
-                    onOpenSecondary = { navigationViewModel.openSecondary(it) },
-                    phoneActions = PhoneActions,
-                    onDialerPhoneNumberChange = onDialerPhoneNumberChange,
-                    onContactClick = {
-                        if (it.id == profileContact?.id) onNavigateToProfile() else onSelectContact(
-                            it
+            val tab = mainTabs[page]
+            tabStateHolder.SaveableStateProvider(tab.route) {
+                CompositionLocalProvider(LocalAppBarRoute provides tab.route) {
+                    when (tab) {
+                        NavigationItem.Favorites -> FavoritesScreen(
+                            contactsViewModel = contactsViewModel,
+                            onContactClick = { onSelectContact(it) },
+                            onOpenFavoritesOrder = onOpenFavoritesOrder,
+                            onNavigateToProfile = onNavigateToProfile,
+                            appSettingsViewModel = appSettingsViewModel,
+                            profileContact = profileContact,
+                            gridState = favoritesGridState,
+                            isLimitedMode = isLimitedMode,
+                            onReviewPhoneStatus = { navigationViewModel.openSecondary(SecondaryScreen.PHONE_STATUS) },
+                            onChooseTools = { navigationViewModel.openSecondary(SecondaryScreen.TOOLS_ORDER) },
                         )
-                    },
-                    isLimitedMode = isLimitedMode,
-                    listState = historyListState
-                )
 
-                3 -> ToolsScreen(
-                    onBackClick = { navigationViewModel.navigateTo(NavigationItem.Favorites.route) },
-                    onNavigateToSettings = { navigationViewModel.openSecondary(SecondaryScreen.SETTINGS) },
-                    onNavigateToGames = { navigationViewModel.openSecondary(SecondaryScreen.GAMES) },
-                    onNavigateToNotes = { navigationViewModel.openSecondary(SecondaryScreen.NOTES) },
-                    onNavigateToQRScanner = { navigationViewModel.openSecondary(SecondaryScreen.QR_SCANNER) },
-                    onNavigateToQRGenerator = { navigationViewModel.openSecondary(SecondaryScreen.QR_GENERATOR) },
-                    onNavigateToPublicHolidays = { navigationViewModel.openSecondary(SecondaryScreen.HOLIDAYS) },
-                    onNavigateToMenstrualCalendar = {
-                        navigationViewModel.openSecondary(
-                            SecondaryScreen.MENSTRUAL_CALENDAR
+                        NavigationItem.Contacts -> ContactListScreen(
+                            contactsViewModel = contactsViewModel,
+                            contactTagViewModel = contactTagViewModel,
+                            onContactClick = { onSelectContact(it) },
+                            appSettingsViewModel = appSettingsViewModel,
+                            listState = contactsListState,
+                            isLimitedMode = isLimitedMode,
+                            onCreateContact = { onCreateContact() },
+                            onNavigateToSettings = { navigationViewModel.navigateTo(NavigationItem.Settings.route) },
+                            onReviewPhoneStatus = { navigationViewModel.openSecondary(SecondaryScreen.PHONE_STATUS) },
+                            onChooseTools = { navigationViewModel.openSecondary(SecondaryScreen.TOOLS_ORDER) },
                         )
-                    },
-                    onNavigateToVoiceRecognition = {
-                        navigationViewModel.openSecondary(
-                            SecondaryScreen.VOICE_RECOGNITION
+
+                        NavigationItem.Recents -> HistoryScreen(
+                            callHistory = contactsViewModel,
+                            onOpenSecondary = { navigationViewModel.openSecondary(it) },
+                            phoneActions = PhoneActions,
+                            onDialerPhoneNumberChange = onDialerPhoneNumberChange,
+                            onContactClick = {
+                                if (it.id == profileContact?.id) onNavigateToProfile() else onSelectContact(
+                                    it
+                                )
+                            },
+                            isLimitedMode = isLimitedMode,
+                            listState = historyListState
                         )
-                    },
-                    appSettingsViewModel = appSettingsViewModel,
-                    onNavigateToPaint = { navigationViewModel.openSecondary(SecondaryScreen.PAINT) },
-                    onNavigateToPasswords = { navigationViewModel.openSecondary(SecondaryScreen.PASSWORD_LIST) },
-                    onNavigateToExpenseManager = { navigationViewModel.openSecondary(SecondaryScreen.EXPENSES) },
-                    onNavigateToToolsReorder = { navigationViewModel.openSecondary(SecondaryScreen.TOOLS_ORDER) },
-                    onNavigateToPomodoro = { navigationViewModel.openSecondary(SecondaryScreen.POMODORO) },
-                    listState = extrasListState
-                )
-            } } }
+
+                        NavigationItem.Extras -> ToolsScreen(
+                            onBackClick = { navigationViewModel.navigateTo(NavigationItem.Favorites.route) },
+                            onNavigateToSettings = { navigationViewModel.navigateTo(NavigationItem.Settings.route) },
+                            onNavigateToGames = { navigationViewModel.openSecondary(SecondaryScreen.GAMES) },
+                            onNavigateToNotes = { navigationViewModel.openSecondary(SecondaryScreen.NOTES) },
+                            onNavigateToQRScanner = { navigationViewModel.openSecondary(SecondaryScreen.QR_SCANNER) },
+                            onNavigateToQRGenerator = { navigationViewModel.openSecondary(SecondaryScreen.QR_GENERATOR) },
+                            onNavigateToPublicHolidays = { navigationViewModel.openSecondary(SecondaryScreen.HOLIDAYS) },
+                            onNavigateToMenstrualCalendar = {
+                                navigationViewModel.openSecondary(
+                                    SecondaryScreen.MENSTRUAL_CALENDAR
+                                )
+                            },
+                            onNavigateToVoiceRecognition = {
+                                navigationViewModel.openSecondary(
+                                    SecondaryScreen.VOICE_RECOGNITION
+                                )
+                            },
+                            appSettingsViewModel = appSettingsViewModel,
+                            onNavigateToPaint = { navigationViewModel.openSecondary(SecondaryScreen.PAINT) },
+                            onNavigateToPasswords = { navigationViewModel.openSecondary(SecondaryScreen.PASSWORD_LIST) },
+                            onNavigateToExpenseManager = { navigationViewModel.openSecondary(SecondaryScreen.EXPENSES) },
+                            onNavigateToToolsReorder = { navigationViewModel.openSecondary(SecondaryScreen.TOOLS_ORDER) },
+                            onNavigateToPomodoro = { navigationViewModel.openSecondary(SecondaryScreen.POMODORO) },
+                            listState = extrasListState
+                        )
+
+                        NavigationItem.Settings -> SettingsTab(
+                            appSettingsViewModel = appSettingsViewModel,
+                            contactsViewModel = contactsViewModel,
+                            notesViewModel = notesViewModel,
+                            onFontChange = onFontChange,
+                            onOpen = navigationViewModel::openSecondary,
+                            isCurrentPage = pagerState.settledPage == page,
+                        )
+                    }
+                }
+            }
         }
     }
+}
+
+@Composable
+private fun SettingsTab(
+    appSettingsViewModel: AppSettingsViewModel,
+    contactsViewModel: ContactsViewModel,
+    notesViewModel: NotesViewModel,
+    onFontChange: (() -> Unit)?,
+    onOpen: (SecondaryScreen) -> Unit,
+    isCurrentPage: Boolean,
+) {
+    val context = LocalContext.current
+    val backupManager = remember(context) {
+        val container = (context.applicationContext as App).container
+        AppBackupManager(context, container.gameStatsRepository, BuildConfig.VERSION_NAME)
+    }
+    SettingsScreen(
+        appSettingsViewModel = appSettingsViewModel,
+        appBackupManager = backupManager,
+        onFontChange = onFontChange,
+        contactsViewModel = contactsViewModel,
+        notesViewModel = notesViewModel,
+        onNavigateToPhoneStatus = { onOpen(SecondaryScreen.PHONE_STATUS) },
+        onNavigateToProfile = { onOpen(SecondaryScreen.PROFILE) },
+        onNavigateToAbout = { onOpen(SecondaryScreen.ABOUT) },
+        onNavigateToTagManager = { onOpen(SecondaryScreen.TAG_MANAGER) },
+        onNavigateToDuplicateContacts = { onOpen(SecondaryScreen.DUPLICATE_CONTACTS) },
+        onNavigateToContactRecycleBin = { onOpen(SecondaryScreen.CONTACT_RECYCLE_BIN) },
+        onNavigateToToolsReorder = { onOpen(SecondaryScreen.TOOLS_ORDER) },
+        isCurrentPage = isCurrentPage,
+    )
 }

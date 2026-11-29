@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.height
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -19,6 +20,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PixelMap
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.test.assertIsFocused
@@ -48,21 +50,29 @@ class ModernSearchSurfaceTest {
     private var active by mutableStateOf(false)
     private var query by mutableStateOf("")
     private var textColor = Color.Unspecified
+    private var badgeColor = Color.Unspecified
+    private var containerColor = Color.Unspecified
 
     @Test
-    fun idleAndEditingShareGlassWhileInputAndClearingKeepWorking() {
+    fun idleAndEditingShareTheMaterialContainerAndShapedMagnifier() {
         showSearch(allowBackdrop = true)
-        val red = pixels().surfaceColor()
+        val image = pixels()
+        val red = image.surfaceColor()
+        assertEquals(containerColor.toArgb(), red.toArgb())
+        fun PixelMap.badgeFill() = this[with(compose.density) { 28.dp.roundToPx() }, height / 2 + with(compose.density) { 13.dp.roundToPx() }]
+        assertEquals(badgeColor.toArgb(), image.badgeFill().toArgb())
+        assertNotEquals(red, image[0, 0])
         compose.runOnIdle { backdropColor = Color.Blue }
         val blue = pixels().surfaceColor()
-        assertNotEquals(red, blue)
+        assertEquals(red, blue)
 
         compose.onNodeWithText("Search synthetic items").performClick()
         compose.onNode(hasSetTextAction()).assertIsFocused().performTextInput("A")
         compose.runOnIdle { assertEquals("A", query) }
         val editing = pixels()
         assertEquals(blue, editing.surfaceColor())
-        assertTrue("Input stays sharp above the optical layer", editing.containsForegroundColor(textColor))
+        assertEquals(badgeColor.toArgb(), editing.badgeFill().toArgb())
+        assertTrue("Typed text must contrast with the search container", editing.containsForegroundColor(textColor))
         compose.runOnIdle { backdropColor = Color.Red }
         assertEquals(red, pixels().surfaceColor())
 
@@ -84,9 +94,19 @@ class ModernSearchSurfaceTest {
     }
 
     @Test
-    fun elongatedGlassHighlightsOpposingCornersAndFadesBetweenThem() {
+    fun dialogSearchKeepsItsGlassFinishWithoutSamplingTheWindow() {
         backdropColor = Color.Black
-        showSearch(allowBackdrop = false, theme = ThemeMode.DARK)
+        compose.setContent {
+            ContactsAppTheme(themeMode = ThemeMode.DARK, accentBarStyle = AccentBarStyle.MODERN) {
+                Box(Modifier.fillMaxSize().background(Color.Black), contentAlignment = Alignment.Center) {
+                    Box(Modifier.fillMaxWidth().padding(16.dp).testTag("search-surface")) {
+                        SearchFieldSurface(MaterialTheme.colorScheme.surface, allowBackdrop = false) {
+                            Box(Modifier.fillMaxWidth().height(56.dp))
+                        }
+                    }
+                }
+            }
+        }
         val image = pixels()
         val left = (image.width * 0.2f).toInt().coerceAtLeast(image.height / 2)
         val right = image.width - left - 1
@@ -100,6 +120,8 @@ class ModernSearchSurfaceTest {
         compose.setContent {
             ContactsAppTheme(themeMode = theme, accentBarStyle = AccentBarStyle.MODERN) {
                 textColor = MaterialTheme.colorScheme.onSurface
+                badgeColor = MaterialTheme.colorScheme.primaryContainer
+                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
                 CompositionLocalProvider(
                     LocalAppBackdrop provides remember { HazeState(initialBlurEnabled = true) },
                     LocalBackdropAllowed provides allowBackdrop,
@@ -130,7 +152,6 @@ class ModernSearchSurfaceTest {
     private fun pixels() = compose.onNodeWithTag("search-surface").captureToImage().toPixelMap()
     private fun PixelMap.surfaceColor() = this[width / 2, height - 4]
     private fun PixelMap.containsForegroundColor(color: Color) = (0 until height).any { y ->
-        // AMOLED text has alpha; compare its final color over the same row's empty glass.
         val expected = color.compositeOver(this[width * 3 / 4, y])
         (0 until width / 2).any { x ->
             val pixel = this[x, y]

@@ -46,7 +46,7 @@ adaptabilidad y rendimiento consulta [QUALITY_RELEASE_GATES.md](QUALITY_RELEASE_
 
 ## 2. Arquitectura de información
 
-La experiencia principal se organiza en cuatro pestañas dentro de un `HorizontalPager`. Los flujos
+La experiencia principal se organiza en hasta cinco pestañas dentro de un `HorizontalPager`. Los flujos
 de detalle y herramientas se abren como destinos secundarios administrados por
 `NavigationViewModel` y `SecondaryScreen`.
 
@@ -66,7 +66,8 @@ flowchart TD
     Tools --> Utilities[QR · Voz · Festivos · Paint]
     Tools --> Games[Juegos]
     Protected --> Auth[Biometría / PIN]
-    Main --> Settings[Ajustes · Estado del teléfono]
+    Main --> Settings[Ajustes]
+    Settings --> PhoneStatus[Estado del teléfono]
 ```
 
 Las superficies del sistema pueden entrar sin recorrer la navegación principal. Deben restaurar el
@@ -93,7 +94,8 @@ flowchart LR
 
 ### Contrato de navegación
 
-- `NavigationItem` define exclusivamente las cuatro pestañas principales.
+- `NavigationItem` define Favoritos, Contactos, Historial, Herramientas (opcional) y Ajustes.
+  Ocultar Herramientas no quita Ajustes ni cambia la identidad de su página.
 - `SecondaryScreen` representa destinos secundarios y debe actualizarse junto con su renderizado y
   sus pruebas cuando se agregue una ruta.
 - Las pestañas conservan su posición de scroll y selección al abrir y cerrar destinos secundarios.
@@ -196,8 +198,8 @@ sea realmente común.
 | --- | --- | --- |
 | Barra principal | `MainTopBar` | título, conteo y acciones coherentes con el estilo de acento |
 | Barra secundaria | `SecondaryTopBar` | Back localizado, título por estilo y acciones contextuales |
-| Acciones de barra | `ActionPillScope` y top-bar pills | targets accesibles y contraste sobre acento/superficie |
-| Navegación principal | `MainTabNavigationBar` | cuatro destinos, selección visible y labels localizados |
+| Acciones de barra | `HeaderButtonGroup` y `ActionPillScope` | targets accesibles y contraste sobre acento/superficie |
+| Navegación principal | `MainTabNavigationBar` | hasta cinco destinos, selección visible y labels localizados |
 | Feedback breve | `AppSnackbarHost` / `AppSnackbarState` | mensaje accionable, no bloqueante y sin datos sensibles |
 | Permisos | `PermissionBanner` / `PermissionRationaleDialog` | propósito, consecuencia y ruta de recuperación |
 | Confirmación | `ConfirmDialog` | verbo específico y énfasis correcto para acción destructiva |
@@ -208,8 +210,12 @@ sea realmente común.
 ### Barras y acciones
 
 - Usar `MainTopBar` en las pestañas y `SecondaryTopBar` en destinos con regreso.
-- El estilo Retro usa la semilla como contenedor; el estilo minimal usa fondo y pills de superficie.
-- Moderno usa títulos al inicio, sin cápsulas. Las superficies de consulta usan la variante
+- Las barras comunes flotan bajo el área segura, con margen horizontal, esquinas amplias y sombra.
+  Las acciones relacionadas forman un grupo horizontal conectado (huecos de 2 dp) con un target
+  de 48 dp por botón; si falta ancho, el grupo permite desplazarse sin borrar el título ni ocultar Atrás.
+  Seleccionar contactos o llamadas usa el mismo encabezado compacto con Cancelar, Seleccionar todo y Borrar.
+- Retro conserva la semilla como contenedor; Minimal usa un título pequeño y superficie neutra.
+  Moderno conserva título al inicio y desenfoque donde se permite. Las superficies de consulta usan la variante
   expandible; formularios, marcador, juegos y superficies interactivas usan una barra compacta fija.
   La búsqueda y la selección permanecen fijas. La flecha resuelve primero el teclado y después la búsqueda.
 - Limitar las acciones visibles a las más frecuentes. El resto va a overflow o a una superficie
@@ -243,6 +249,10 @@ lista filtrada y sin duplicados.
 - Los formularios muestran labels persistentes, errores cercanos al campo y una acción de envío
   inequívoca.
 - El teclado, selección de texto y autofill no deben romper acciones nativas esperadas.
+- Ajustes presenta categorías plegables, abiertas al inicio, en una cuadrícula adaptativa de
+  columnas independientes. Cada grupo vertical tiene esquinas exteriores de 24 dp e interiores
+  de 4 dp: primera fila redonda arriba, última abajo, interiores casi planas y fila única redonda.
+  La búsqueda conserva las categorías y recalcula las esquinas sólo con las opciones visibles.
 - Los grids deben responder al ancho disponible; el número configurable de columnas nunca puede
   producir targets ilegibles o inaccesibles.
 
@@ -391,18 +401,16 @@ el scroll con el título. Solo se amplía al arrastrar hacia abajo desde el prin
 arrastrar la propia barra no cambia su altura. Cada estilo conserva sus offsets independientemente.
 El título, contador, Atrás y acciones comparten una fila que baja al expandirse; no quedan iconos
 aislados junto a la barra de estado. La tipografía interpola sus roles sin duplicar el título.
-Las pantallas con búsqueda declaran `AppBarSearchAction`: Moderno muestra una barra completa debajo
-de esa fila y los otros estilos mantienen la acción de lupa. La barra acompaña directamente el
-scroll. Al activarla, el encabezado se compacta con la velocidad elegida y la búsqueda queda fija;
-al cerrarla recupera su expansión anterior. El texto y el foco siguen siendo propiedad del destino.
-Los campos y sus previews usan roles semánticos y altura adaptable, con targets de al menos 48 dp.
-Las búsquedas Modernas comparten `SearchFieldSurface` tanto en reposo como durante la edición:
-cristal neutro, reflejos que se desvanecen entre tramos y texto/iconos nítidos. Se aplica a Contactos, Historial,
-Notas, Contraseñas, Checklist, Ajustes y los selectores de favoritos, etiquetas y marcación rápida.
-Los diálogos conservan el acabado sólido con brillo; no capturan el fondo de otra ventana.
+Las pantallas con búsqueda declaran `AppBarSearchAction`: los tres estilos muestran una barra
+Material 3 (`DockedSearchBar`) separada bajo el título flotante. Tanto la entrada como el campo
+editable muestran una lupa en una forma tonal redondeada; no es un segundo botón. El área mínima
+es de 56 dp y crece con la fuente. El destino conserva la consulta, el foco y los resultados en su
+contenido, sin abrir otro panel. Moderno compacta el encabezado al buscar y recupera su expansión
+al cerrar. La búsqueda del encabezado no captura el fondo. Los selectores en diálogo conservan
+`SearchFieldSurface` y no capturan otras ventanas.
 En ventanas de menos de 480 dp de alto usa la barra compacta para reservar espacio al contenido. La variante compacta
 no consume desplazamientos del formulario. `AppBarStateRegistry` conserva solo offsets de barras
-y listas por ruta/carpeta; nunca guarda contenido de formularios. Las cuatro pestañas conservan
+y listas por ruta/carpeta; nunca guarda contenido de formularios. Las pestañas conservan
 sus estados al volver desde un detalle. `MainTabPagerSync` coordina el toque y el swipe con el
 indicador de la barra de navegación. Las transiciones conservan sus tipos, invierten la dirección al volver y
 respetan la velocidad elegida y la escala de animaciones del sistema.

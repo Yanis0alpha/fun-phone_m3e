@@ -3,8 +3,9 @@ package com.bookverse.contacts.ui.viewmodel
 import androidx.compose.runtime.Immutable
 import androidx.lifecycle.SavedStateHandle
 import androidx.lifecycle.ViewModel
-import com.bookverse.contacts.ui.navigation.NavigationItem
 import com.bookverse.contacts.ui.navigation.DialerLaunchRequest
+import com.bookverse.contacts.ui.navigation.NavigationItem
+import com.bookverse.contacts.ui.navigation.mainNavigationTabs
 import com.bookverse.contacts.utils.SecondaryScreen
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -27,26 +28,27 @@ data class NavigationUiState(
 class NavigationViewModel(
     private val savedStateHandle: SavedStateHandle,
 ) : ViewModel() {
-    private var initialRouteApplied = savedStateHandle.contains(MAIN_TAB_KEY)
+    private val validMainTabs = mainNavigationTabs().map { it.route }
+    private val savedStack = savedStateHandle.get<List<String>>(SECONDARY_STACK_KEY)
+        ?: listOfNotNull(savedStateHandle.get<String>(SECONDARY_SCREEN_KEY))
+    private val legacySettingsIndex = savedStack.lastIndexOf("SETTINGS")
+    private var initialRouteApplied = savedStateHandle.contains(MAIN_TAB_KEY) || legacySettingsIndex >= 0
     private var initialDialerLaunchHandled = false
-    private val validMainTabs = listOf(
-        NavigationItem.Favorites.route,
-        NavigationItem.Contacts.route,
-        NavigationItem.Recents.route,
-        NavigationItem.Extras.route
-    )
-    private val restoredMainTab =
-        savedStateHandle.get<String>(MAIN_TAB_KEY)?.takeIf(validMainTabs::contains)
-            ?: NavigationItem.Contacts.route
-    private val restoredStack = savedStateHandle.get<List<String>>(SECONDARY_STACK_KEY)
-        ?.mapNotNull { name -> SecondaryScreen.entries.firstOrNull { it.name == name } }
-        ?: savedStateHandle.get<String>(SECONDARY_SCREEN_KEY)
-            ?.let { name -> SecondaryScreen.entries.firstOrNull { it.name == name } }
-            ?.let(::listOf).orEmpty()
+    private val restoredMainTab = if (legacySettingsIndex >= 0) {
+        NavigationItem.Settings.route
+    } else {
+        savedStateHandle.get<String>(MAIN_TAB_KEY)?.takeIf(validMainTabs::contains) ?: NavigationItem.Contacts.route
+    }
+    private val restoredStack = savedStack.drop(legacySettingsIndex + 1).mapNotNull { name ->
+        SecondaryScreen.entries.firstOrNull { it.name == name }
+    }
     private val _uiState = MutableStateFlow(
         NavigationUiState(
-            currentScreen = savedStateHandle.get<String>(CURRENT_SCREEN_KEY)
-                ?.takeIf(validMainTabs::contains) ?: restoredMainTab,
+            currentScreen = if (legacySettingsIndex >= 0) {
+                restoredMainTab
+            } else {
+                savedStateHandle.get<String>(CURRENT_SCREEN_KEY)?.takeIf(validMainTabs::contains) ?: restoredMainTab
+            },
             mainTabRoute = restoredMainTab,
             secondaryScreen = restoredStack.lastOrNull(),
             secondaryBackStack = restoredStack,

@@ -206,7 +206,7 @@ internal fun SettingsPreferenceSheets(
     }
 }
 
-private val STARTUP_SCREEN_OPTIONS = listOf("favorites", "contacts", "history", "extras")
+private val STARTUP_SCREEN_OPTIONS = listOf("favorites", "contacts", "history", "extras", "settings")
 private val CALL_ANSWER_STYLE_OPTIONS = listOf("swipe", "buttons")
 
 @StringRes
@@ -272,6 +272,7 @@ internal fun startupScreenLabelRes(screen: String): Int = when (screen) {
     "contacts" -> CoreUiR.string.tab_contacts
     "history" -> CoreUiR.string.tab_history
     "extras" -> CoreUiR.string.tab_extras
+    "settings" -> CoreUiR.string.settings
     else -> CoreUiR.string.tab_contacts
 }
 

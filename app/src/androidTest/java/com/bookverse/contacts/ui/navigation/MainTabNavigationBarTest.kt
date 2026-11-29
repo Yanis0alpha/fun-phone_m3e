@@ -29,7 +29,7 @@ class MainTabNavigationBarTest {
     fun selectedTabIsAnnouncedAndClickEmitsTheRequestedRoute() {
         val selectedRoute = AtomicReference<String>()
         showTabs(
-            tabs = allTabs,
+            tabs = mainNavigationTabs(),
             selectedPage = 1,
             onTabSelected = { selectedRoute.set(it.route) },
         )
@@ -38,15 +38,15 @@ class MainTabNavigationBarTest {
             .onNodeWithText(composeRule.activity.getString(R.string.tab_contacts))
             .assertIsSelected()
         composeRule
-            .onNodeWithText(composeRule.activity.getString(R.string.tab_history))
+            .onNodeWithText(composeRule.activity.getString(R.string.settings))
             .performClick()
 
-        assertEquals(NavigationItem.Recents.route, selectedRoute.get())
+        assertEquals(NavigationItem.Settings.route, selectedRoute.get())
     }
 
     @Test
     fun floatingBarLeavesSpaceAroundAllFourEdges() {
-        showTabs(allTabs, 0) {}
+        showTabs(mainNavigationTabs(), 0) {}
         val space = composeRule.onNodeWithTag("dock-space").fetchSemanticsNode().boundsInRoot
         val bar = composeRule.onNode(SemanticsMatcher.keyIsDefined(SemanticsProperties.SelectableGroup))
             .fetchSemanticsNode().boundsInRoot
@@ -57,11 +57,12 @@ class MainTabNavigationBarTest {
     @Test
     fun hiddenToolsConfigurationDoesNotExposeTheToolsTab() {
         showTabs(
-            tabs = allTabs.dropLast(1),
+            tabs = mainNavigationTabs(toolsHidden = true),
             selectedPage = 0,
             onTabSelected = {},
         )
 
+        composeRule.onNodeWithText(composeRule.activity.getString(R.string.settings)).assertExists()
         assertEquals(
             0,
             composeRule
@@ -92,14 +93,5 @@ class MainTabNavigationBarTest {
                 }
             }
         }
-    }
-
-    private companion object {
-        val allTabs = listOf(
-            NavigationItem.Favorites,
-            NavigationItem.Contacts,
-            NavigationItem.Recents,
-            NavigationItem.Extras,
-        )
     }
 }

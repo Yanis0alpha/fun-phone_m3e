@@ -59,17 +59,32 @@ class NavigationViewModelTest {
     }
 
     @Test
-    fun nestedBackReturnsToParentAndThenTheOriginalTab() {
-        val viewModel = NavigationViewModel(SavedStateHandle())
-        viewModel.navigateTo(NavigationItem.Extras.route)
-        viewModel.openSecondary(SecondaryScreen.SETTINGS)
-        viewModel.openSecondary(SecondaryScreen.ABOUT)
-        viewModel.navigateBack()
-        assertEquals(SecondaryScreen.SETTINGS, viewModel.uiState.value.secondaryScreen)
-        assertEquals(NavigationDirection.BACK, viewModel.uiState.value.direction)
-        viewModel.navigateBack()
-        assertNull(viewModel.uiState.value.secondaryScreen)
-        assertEquals(NavigationItem.Extras.route, viewModel.uiState.value.mainTabRoute)
+    fun settingsChildReturnsToTheSettingsTabAfterRecreation() {
+        val saved = SavedStateHandle()
+        NavigationViewModel(saved).apply {
+            navigateTo(NavigationItem.Settings.route)
+            openSecondary(SecondaryScreen.ABOUT)
+        }
+        val restored = NavigationViewModel(saved)
+        restored.setInitialRoute(NavigationItem.Contacts.route)
+        assertEquals(SecondaryScreen.ABOUT, restored.uiState.value.secondaryScreen)
+        restored.navigateBack()
+        assertNull(restored.uiState.value.secondaryScreen)
+        assertEquals(NavigationItem.Settings.route, restored.uiState.value.mainTabRoute)
+        assertEquals(NavigationDirection.BACK, restored.uiState.value.direction)
+    }
+
+    @Test
+    fun legacySettingsStackRestoresItsChildOverTheNewTab() {
+        val saved = SavedStateHandle(mapOf(
+            NavigationViewModel.MAIN_TAB_KEY to NavigationItem.Extras.route,
+            NavigationViewModel.SECONDARY_STACK_KEY to listOf("SETTINGS", "ABOUT"),
+        ))
+        val restored = NavigationViewModel(saved)
+        assertEquals(listOf(SecondaryScreen.ABOUT), restored.uiState.value.secondaryBackStack)
+        restored.navigateBack()
+        assertEquals(NavigationItem.Settings.route, restored.uiState.value.currentScreen)
+        assertNull(restored.uiState.value.secondaryScreen)
     }
 
     @Test
@@ -100,23 +115,23 @@ class NavigationViewModelTest {
     @Test
     fun cancellingProfileCreationReturnsToWhereTheProfileWasOpened() {
         val viewModel = NavigationViewModel(SavedStateHandle())
-        viewModel.openSecondary(SecondaryScreen.SETTINGS)
+        viewModel.navigateTo(NavigationItem.Settings.route)
         viewModel.openSecondary(SecondaryScreen.PROFILE)
         viewModel.replaceSecondary(SecondaryScreen.CREATE_PROFILE)
         viewModel.navigateBack()
-        assertEquals(SecondaryScreen.SETTINGS, viewModel.uiState.value.secondaryScreen)
-        assertEquals(listOf(SecondaryScreen.SETTINGS), viewModel.uiState.value.secondaryBackStack)
+        assertEquals(NavigationItem.Settings.route, viewModel.uiState.value.mainTabRoute)
+        assertNull(viewModel.uiState.value.secondaryScreen)
     }
 
     @Test
     fun createdProfileReplacesTheCreationForm() {
         val viewModel = NavigationViewModel(SavedStateHandle())
-        viewModel.openSecondary(SecondaryScreen.SETTINGS)
+        viewModel.navigateTo(NavigationItem.Settings.route)
         viewModel.openSecondary(SecondaryScreen.PROFILE)
         viewModel.replaceSecondary(SecondaryScreen.CREATE_PROFILE)
         viewModel.replaceSecondary(SecondaryScreen.PROFILE)
         assertEquals(
-            listOf(SecondaryScreen.SETTINGS, SecondaryScreen.PROFILE),
+            listOf(SecondaryScreen.PROFILE),
             viewModel.uiState.value.secondaryBackStack,
         )
     }
@@ -156,9 +171,9 @@ class NavigationViewModelTest {
         val viewModel = NavigationViewModel(SavedStateHandle())
         viewModel.navigateTo(NavigationItem.Favorites.route)
 
-        viewModel.navigateTo("settings")
+        viewModel.navigateTo("not-a-tab")
 
-        assertEquals("settings", viewModel.uiState.value.currentScreen)
+        assertEquals("not-a-tab", viewModel.uiState.value.currentScreen)
         assertEquals(NavigationItem.Favorites.route, viewModel.uiState.value.mainTabRoute)
     }
 

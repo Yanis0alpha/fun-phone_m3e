@@ -137,17 +137,19 @@ internal data class SettingsSectionsActions(
     val onAbout: () -> Unit,
 )
 
-internal fun filterSettingsItems(
+internal fun filterSettingsSections(
     sections: List<SettingsSectionModel>,
     query: String,
-): List<SettingsItemModel> {
-    val items = sections.flatMap(SettingsSectionModel::items)
-    if (query.isBlank()) return items
-
-    return items.filter { item ->
-        item.title.contains(query, ignoreCase = true) ||
-            item.description.contains(query, ignoreCase = true) ||
-            item.currentValue?.contains(query, ignoreCase = true) == true
+): List<SettingsSectionModel> {
+    val term = query.trim()
+    if (term.isEmpty()) return sections
+    return sections.mapNotNull { section ->
+        if (section.title.contains(term, ignoreCase = true)) return@mapNotNull section
+        val matches = section.items.filter { item ->
+            item.title.contains(term, ignoreCase = true) || item.description.contains(term, ignoreCase = true) ||
+                item.currentValue?.contains(term, ignoreCase = true) == true
+        }
+        if (matches.isEmpty()) null else section.copy(items = matches)
     }
 }
 

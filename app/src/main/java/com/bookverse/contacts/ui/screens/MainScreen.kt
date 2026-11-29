@@ -70,6 +70,7 @@ import com.bookverse.contacts.ui.auth.rememberPasswordAuthState
 import com.bookverse.contacts.ui.components.CallStateBanner
 import com.bookverse.contacts.ui.components.StatusBarProtection
 import com.bookverse.contacts.ui.navigation.HomeShortcutDestination
+import com.bookverse.contacts.ui.navigation.mainNavigationTabs
 import com.bookverse.contacts.ui.navigation.MainTabsScaffold
 import com.bookverse.contacts.ui.navigation.NavigationEffects
 import com.bookverse.contacts.ui.navigation.NavigationItem
@@ -164,18 +165,11 @@ fun MainScreen(
     val secondaryScreen = navState.secondaryScreen
     val toolsOrder by appSettingsViewModel.toolsOrder.collectAsStateWithLifecycle()
     val mainTabs = remember(toolsOrder.toolsMenuHidden) {
-        buildList {
-            add(NavigationItem.Favorites)
-            add(NavigationItem.Contacts)
-            add(NavigationItem.Recents)
-            if (!toolsOrder.toolsMenuHidden) {
-                add(NavigationItem.Extras)
-            }
-        }
+        mainNavigationTabs(toolsHidden = toolsOrder.toolsMenuHidden)
     }
     val mainTabRoutes = mainTabs.map { it.route }
 
-    LaunchedEffect(toolsOrder.toolsMenuHidden) {
+    LaunchedEffect(toolsOrder.toolsMenuHidden, currentScreen) {
         if (toolsOrder.toolsMenuHidden && currentScreen == NavigationItem.Extras.route) {
             navigationViewModel.navigateTo(NavigationItem.Favorites.route)
         }
@@ -316,7 +310,6 @@ fun MainScreen(
     val favoritesGridState = rememberSaveable(saver = LazyGridState.Saver) { LazyGridState() }
     val historyListState = rememberSaveable(saver = LazyListState.Saver) { LazyListState() }
     val extrasListState = rememberSaveable(saver = LazyListState.Saver) { LazyListState() }
-    val settingsListState = rememberSaveable(saver = LazyListState.Saver) { LazyListState() }
 
     val pagerState = rememberPagerState(
         initialPage = mainTabRoutes.indexOf(currentScreen).coerceAtLeast(0)
@@ -560,6 +553,8 @@ fun MainScreen(
                                     contactsListState = contactsListState,
                                     historyListState = historyListState,
                                     extrasListState = extrasListState,
+                                    onFontChange = onFontChange,
+                                    notesViewModel = notesViewModel,
                                     contactsViewModel = contactsViewModel,
                                     contactTagViewModel = contactTagViewModel,
                                     appSettingsViewModel = appSettingsViewModel,
@@ -637,8 +632,6 @@ fun MainScreen(
                                     pendingInCallNumber = pendingInCallNumber,
                                     selectedPasswordId = selectedPasswordId,
                                     onSelectedPasswordIdChange = { selectedPasswordId = it },
-                                    onFontChange = onFontChange,
-                                    settingsListState = settingsListState,
                                 ) } }
                             }
                         }

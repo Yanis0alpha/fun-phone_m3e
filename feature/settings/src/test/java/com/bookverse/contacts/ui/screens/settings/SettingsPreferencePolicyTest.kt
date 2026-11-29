@@ -1,5 +1,7 @@
 package com.bookverse.contacts.ui.screens.settings
 
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.unit.dp
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Settings
 import com.bookverse.contacts.feature.settings.R
@@ -24,6 +26,7 @@ class SettingsPreferencePolicyTest {
         assertEquals(CoreUiR.string.tab_contacts, startupScreenLabelRes("unknown"))
         assertEquals(R.string.call_answer_style_swipe, callAnswerStyleLabelRes("unknown"))
         assertEquals(R.string.vibration_pattern_simple, vibrationPatternLabelRes("unknown"))
+        assertEquals(CoreUiR.string.settings, startupScreenLabelRes("settings"))
         assertNotEquals(startupScreenLabelRes("favorites"), startupScreenLabelRes("contacts"))
     }
 
@@ -57,8 +60,25 @@ class SettingsPreferencePolicyTest {
             ),
         )
 
-        assertEquals("theme", filterSettingsItems(listOf(section), "amoled").single().key)
-        assertEquals("theme", filterSettingsItems(listOf(section), "interface").single().key)
-        assertEquals("theme", filterSettingsItems(listOf(section), "theme").single().key)
+        val general = section.copy(key = "general", title = "General", items = listOf(
+            section.items.single().copy(key = "lang", title = "Language", description = "Interface language", currentValue = "French"),
+        ))
+        val sections = listOf(section, general)
+        for (query in listOf("  amoled ", "theme", "APPEARANCE")) {
+            val match = filterSettingsSections(sections, query).single()
+            assertEquals("appearance", match.key)
+            assertEquals("theme", match.items.single().key)
+        }
+        assertEquals(listOf("appearance", "general"), filterSettingsSections(sections, "Interface").map { it.key })
+        assertEquals(emptyList<SettingsSectionModel>(), filterSettingsSections(sections, "unmatched"))
+        assertEquals(sections, filterSettingsSections(sections, " "))
+    }
+
+    @Test
+    fun connectedRowCornersFollowTheActualNumberOfResults() {
+        assertEquals(RoundedCornerShape(24.dp), settingsRowShape(0, 0))
+        assertEquals(RoundedCornerShape(24.dp, 24.dp, 4.dp, 4.dp), settingsRowShape(0, 2))
+        assertEquals(RoundedCornerShape(4.dp), settingsRowShape(1, 2))
+        assertEquals(RoundedCornerShape(4.dp, 4.dp, 24.dp, 24.dp), settingsRowShape(2, 2))
     }
 }

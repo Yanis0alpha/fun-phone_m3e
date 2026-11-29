@@ -1,11 +1,8 @@
 package com.bookverse.contacts.ui.navigation
 
-import androidx.compose.runtime.remember
-import com.bookverse.contacts.data.backup.AppBackupManager
 import com.bookverse.contacts.BuildConfig
 import com.bookverse.contacts.utils.PhoneActions
 import android.annotation.SuppressLint
-import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
 import androidx.compose.ui.platform.LocalContext
@@ -26,7 +23,6 @@ import com.bookverse.contacts.ui.screens.settings.PhoneStatusScreen
 import com.bookverse.contacts.ui.screens.qr.QRGeneratorScreen
 import com.bookverse.contacts.ui.screens.qr.QRScannerScreen
 import com.bookverse.contacts.utils.SecondaryScreen
-import com.bookverse.contacts.ui.screens.settings.SettingsScreen
 import com.bookverse.contacts.ui.screens.tools.PomodoroScreen
 import com.bookverse.contacts.ui.screens.tools.VoiceScreen
 import com.bookverse.contacts.ui.screens.expenses.ExpenseManagerScreen
@@ -83,7 +79,6 @@ import com.bookverse.contacts.ui.theme.ThemeMode
 @Composable
 fun SecondaryScreenContent(
     screen: SecondaryScreen?,
-    settingsListState: LazyListState,
     navigationViewModel: NavigationViewModel,
     appSettingsViewModel: AppSettingsViewModel,
     themeMode: ThemeMode,
@@ -118,33 +113,9 @@ fun SecondaryScreenContent(
     pendingInCallNumber: String?,
     selectedPasswordId: Long?,
     onSelectedPasswordIdChange: (Long?) -> Unit,
-    onFontChange: (() -> Unit)?
 ) {
     val appContainer = (LocalContext.current.applicationContext as App).container
     when (screen) {
-        SecondaryScreen.SETTINGS -> {
-            val backupContext = LocalContext.current
-            val appBackupManager = remember(backupContext) {
-                AppBackupManager(backupContext, appContainer.gameStatsRepository, BuildConfig.VERSION_NAME)
-            }
-            SettingsScreen(
-                onBackClick = { navigationViewModel.navigateBack() },
-                appSettingsViewModel = appSettingsViewModel,
-                appBackupManager = appBackupManager,
-                onFontChange = onFontChange,
-                contactsViewModel = contactsViewModel,
-                notesViewModel = notesViewModel,
-                listState = settingsListState,
-                onNavigateToPhoneStatus = { navigationViewModel.openSecondary(SecondaryScreen.PHONE_STATUS) },
-                onNavigateToProfile = { navigationViewModel.openSecondary(SecondaryScreen.PROFILE) },
-                onNavigateToAbout = { navigationViewModel.openSecondary(SecondaryScreen.ABOUT) },
-                onNavigateToTagManager = { navigationViewModel.openSecondary(SecondaryScreen.TAG_MANAGER) },
-                onNavigateToDuplicateContacts = { navigationViewModel.openSecondary(SecondaryScreen.DUPLICATE_CONTACTS) },
-                onNavigateToContactRecycleBin = { navigationViewModel.openSecondary(SecondaryScreen.CONTACT_RECYCLE_BIN) },
-                onNavigateToToolsReorder = { navigationViewModel.openSecondary(SecondaryScreen.TOOLS_ORDER) }
-            )
-        }
-
         SecondaryScreen.DIALER -> DialerScreen(
             onBack = { navigationViewModel.navigateBack() },
             appSettingsViewModel = appSettingsViewModel,

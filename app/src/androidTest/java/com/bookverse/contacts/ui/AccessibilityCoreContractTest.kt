@@ -8,7 +8,7 @@ import com.bookverse.contacts.data.model.ToolsOrderConfig
 import com.bookverse.contacts.testing.ComposeTestContent
 import com.bookverse.contacts.testing.ComposeTestHostActivity
 import com.bookverse.contacts.ui.navigation.MainTabNavigationBar
-import com.bookverse.contacts.ui.navigation.NavigationItem
+import com.bookverse.contacts.ui.navigation.mainNavigationTabs
 import com.bookverse.contacts.ui.screens.tools.ToolsPresetSelector
 import org.junit.Assert.assertTrue
 import org.junit.Rule
@@ -25,12 +25,7 @@ class AccessibilityCoreContractTest {
             ComposeTestContent.show {
                 MaterialTheme {
                     MainTabNavigationBar(
-                        tabs = listOf(
-                            NavigationItem.Favorites,
-                            NavigationItem.Contacts,
-                            NavigationItem.Recents,
-                            NavigationItem.Extras,
-                        ),
+                        tabs = mainNavigationTabs(),
                         selectedPage = 0,
                         onTabSelected = {},
                     )

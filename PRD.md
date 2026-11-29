@@ -203,7 +203,7 @@ repository/data boundaries across feature and core Gradle modules.
 ### 4.2 Architecture
 - MVVM layers with `ViewModel`s (manual DI via `AppContainer` and `ViewModelProvider.Factory`, no Hilt) exposing `StateFlow`, Compose screens collecting state with `collectAsStateWithLifecycle()`, and repositories mapping to system APIs (Contacts Provider, CalendarContract, WorkManager and bounded Android adapters).
 - Domain data classes annotated with `@Immutable` for Compose compiler stability guarantees; semantic color tokens defined in `:core:designsystem` (`ContactsAppTheme`).
-- Navigation managed by `NavigationViewModel` with consolidated `NavigationUiState` StateFlow; main tab pager (Favorites, Contacts, Recents, Extras) plus `SecondaryScreen` enum for detail flows.
+- Navigation managed by `NavigationViewModel` with consolidated `NavigationUiState` StateFlow; main tab pager (Favorites, Contacts, Recents, optional Extras, Settings) plus `SecondaryScreen` enum for detail flows.
 - Room + WorkManager for offline caches; DataStore for global settings and game statistics; existing SharedPreferences integrations remain limited.
 - `:app` hosts the call services (`FunPhoneInCallService`, `IncomingCallService`, `OngoingCallService`, `FunPhoneCallScreeningService`) and helpers (`CallController`, `CallNotificationManager`).
 - `ContactsViewModel` implements `onCleared()` for actor channel cleanup and photo cache eviction.
@@ -279,7 +279,7 @@ repository/data boundaries across feature and core Gradle modules.
 - Adaptive layouts with responsive typography scales.
 
 ### 6.2 Key Screens & States
-- **Main Tabs**: Bottom nav + pager for Favorites, Contacts, Recents, Extras.
+- **Main Tabs**: Bottom nav + pager for Favorites, Contacts, Recents, optional Extras, and Settings.
 - **Favorites Grid**: Configurable columns, reorder drag handles, widget sync indicator.
 - **Contact List & Detail**: Alphabet scrollbar, action chips (call, message, QR, share, block), tags, duplicates and recycle bin, photo controls via Coil/uCrop.
 - **Dialer & Call Flow**: Compose incoming/in-call UI, keypad, banners, ongoing notification handling, phone status view.
@@ -290,11 +290,11 @@ repository/data boundaries across feature and core Gradle modules.
 - **Public Holidays**: Country selector, yearly timeline, month pager, account selection dialog, error/empty placeholders.
 - **Expenses**: Monthly/yearly views, filters, budgets, categories, CSV export.
 - **Games, Paint & Pomodoro**: Grid of games, leaderboard sheet, in-game overlays, paint toolbar and options dialogs, Pomodoro timer.
-- **Settings & About**: Accordions for customization, security, privacy, backup and support content.
+- **Settings & About**: An adaptive grid of expandable categories with connected preference rows; search retains category context.
 
 ### 6.3 Navigation Structure
 - Bottom navigation for main tabs; HorizontalPager ensures smooth swipes with state retention.
-- Secondary navigation via `NavigationViewModel` and the `SecondaryScreen` enum for settings, notes, games, QR, voice, holidays, paint, passwords, expenses, Pomodoro, dialer, onboarding, about.
+- Secondary navigation via `NavigationViewModel` and the `SecondaryScreen` enum for settings subpages, notes, games, QR, voice, holidays, paint, passwords, expenses, Pomodoro, dialer, onboarding, about.
 - Deep link handling for app shortcuts, widget taps, tel: intents, and share actions.
 - Back handler prioritizes secondary stack dismissal before exiting app; limited mode prompts before closing.
 

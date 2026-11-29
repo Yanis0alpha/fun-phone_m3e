@@ -1,7 +1,6 @@
 package com.bookverse.contacts.utils
 
 enum class SecondaryScreen {
-    SETTINGS,
     DIALER,
     DETAIL,
     FAVORITES_ORDER,
