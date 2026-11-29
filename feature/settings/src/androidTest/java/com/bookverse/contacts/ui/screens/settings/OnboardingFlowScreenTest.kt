@@ -1,6 +1,9 @@
 package com.bookverse.contacts.ui.screens.settings
 
 import androidx.activity.ComponentActivity
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.size
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -8,47 +11,56 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.size
+import androidx.compose.ui.MotionDurationScale
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asAndroidBitmap
+import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.captureToImage
 import androidx.compose.ui.test.hasClickAction
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
-import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onNodeWithTag
+import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.compose.ui.test.performScrollToIndex
+import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipe
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import com.bookverse.contacts.data.model.ToolsOrderConfig
 import com.bookverse.contacts.data.model.ToolsPreset
 import com.bookverse.contacts.feature.settings.R
+import com.bookverse.contacts.settings.AnimationSpeed
+import com.bookverse.contacts.settings.AnimationSpeed.Companion.LocalAnimationSpeed
+import com.bookverse.contacts.settings.GlassEffects
 import com.bookverse.contacts.ui.components.PermissionBanner
 import com.bookverse.contacts.ui.components.setupActionContainerColor
 import com.bookverse.contacts.ui.components.setupActionContentColor
 import com.bookverse.contacts.ui.components.setupContrastRatio
+import com.bookverse.contacts.ui.theme.AccentBarStyle
 import com.bookverse.contacts.ui.theme.ContactsAppTheme
 import com.bookverse.contacts.ui.theme.DarkModeStyle
 import com.bookverse.contacts.ui.theme.ThemeMode
+import java.io.File
+import java.util.concurrent.atomic.AtomicInteger
+import java.util.concurrent.atomic.AtomicReference
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
-import java.io.File
-import java.util.concurrent.atomic.AtomicInteger
-import java.util.concurrent.atomic.AtomicReference
 import com.bookverse.contacts.core.ui.R as CoreUiR
 import com.bookverse.contacts.feature.tools.R as ToolsR
 
 class OnboardingFlowScreenTest {
     @get:Rule
-    val composeRule = createAndroidComposeRule<ComponentActivity>()
+    val composeRule = createAndroidComposeRule<ComponentActivity>(effectContext = object : MotionDurationScale {
+        override val scaleFactor = 1f
+    })
     private val testContent = SwappableComposeContent { composeRule.setContent(it) }
 
     @Test
@@ -71,6 +83,104 @@ class OnboardingFlowScreenTest {
         click(R.string.onboarding_continue_later)
         assertEquals(0, requests.get())
         assertEquals(1, finishes.get())
+    }
+
+    @Test
+    fun welcomeCannotSwipeIntoSystemSetupAndNotNowBypassesEveryRequest() {
+        val requests = AtomicInteger()
+        val finishes = AtomicInteger()
+        showWizard(requests, finishes)
+        val start = node(R.string.onboarding_get_started)
+        start.performTouchInput { swipe(center, center - Offset(0f, height * 2f)) }
+        node(R.string.onboarding_setup_title).assertDoesNotExist()
+        click(R.string.onboarding_not_now)
+        assertEquals(0, requests.get())
+        assertEquals(1, finishes.get())
+    }
+
+    @Test
+    fun expandedGripReturnsToTheActionPairWithoutRequestingOrFinishing() {
+        val requests = AtomicInteger()
+        val finishes = AtomicInteger()
+        showWizard(requests, finishes)
+        val sheet = composeRule.onNodeWithTag("onboarding_sheet")
+        val peek = sheet.fetchSemanticsNode().boundsInRoot.top
+        click(R.string.onboarding_get_started)
+        val open = sheet.fetchSemanticsNode().boundsInRoot.top
+        assertTrue("The same sheet must rise above its peek", open < peek)
+        node(R.string.onboarding_not_now).assertDoesNotExist()
+        composeRule.onNodeWithTag("onboarding_grip").performTouchInput { swipe(center, center + Offset(0f, peek - open)) }
+        node(R.string.onboarding_not_now).assertIsDisplayed()
+        assertEquals(peek, sheet.fetchSemanticsNode().boundsInRoot.top, 2f)
+        assertEquals(0, requests.get())
+        assertEquals(0, finishes.get())
+    }
+
+    @Test
+    fun startMovesTheExistingSheetThroughAnIntermediatePosition() {
+        val requests = AtomicInteger()
+        showWizard(requests, AtomicInteger(), speed = AnimationSpeed.NORMAL)
+        val sheet = composeRule.onNodeWithTag("onboarding_sheet")
+        val peek = sheet.fetchSemanticsNode().boundsInRoot.top
+        composeRule.mainClock.autoAdvance = false
+        node(R.string.onboarding_get_started).performClick()
+        composeRule.mainClock.advanceTimeBy(112)
+        val moving = sheet.fetchSemanticsNode().boundsInRoot.top
+        composeRule.mainClock.advanceTimeBy(600)
+        composeRule.mainClock.autoAdvance = true
+        val open = sheet.fetchSemanticsNode().boundsInRoot.top
+        assertTrue("The geometry, not just the label, animates", peek > moving && moving > open)
+        assertEquals(0, requests.get())
+    }
+
+    private fun showWizard(requests: AtomicInteger, finishes: AtomicInteger, speed: AnimationSpeed = AnimationSpeed.OFF) {
+        show {
+            CompositionLocalProvider(LocalAnimationSpeed provides speed) {
+                ContactsAppTheme(themeMode = ThemeMode.LIGHT, accentBarStyle = AccentBarStyle.MODERN, glassEffects = GlassEffects.OFF) {
+                    val flow = rememberOnboardingFlowController()
+                    OnboardingContent(flow.uiState.currentStep, PhoneSetupUiState(missingRole()), accent,
+                        onNext = { flow.moveTo(OnboardingStep.PHONE_SETUP) }, onBack = { flow.moveTo(OnboardingStep.WELCOME) },
+                        onRequest = { requests.incrementAndGet() }, onFinish = { finishes.incrementAndGet() })
+                }
+            }
+        }
+    }
+
+    @Test
+    fun disabledGlassMakesTheSheetSolidEvenAboveTheDecoratedBackdrop() {
+        val paper = AtomicInteger()
+        show {
+            ContactsAppTheme(themeMode = ThemeMode.LIGHT, accentBarStyle = AccentBarStyle.MODERN, glassEffects = GlassEffects.OFF) {
+                paper.set(MaterialTheme.colorScheme.surface.toArgb())
+                OnboardingScene(OnboardingStep.PHONE_SETUP, onBack = {}, welcome = {}, peekActions = {}, requirements = { _, _ -> })
+            }
+        }
+        val bitmap = composeRule.onNodeWithTag("onboarding_sheet").captureToImage().asAndroidBitmap()
+        // Sample well within the sheet, below the grip, away from the shadow and stroke.
+        for (x in listOf(bitmap.width / 4, bitmap.width / 2, bitmap.width * 3 / 4)) {
+            assertEquals(paper.get(), bitmap.getPixel(x, bitmap.height / 2))
+        }
+    }
+
+    @Test
+    fun deviceStatusKeepsRecoveryAndOptionalScreeningAsSeparateExplicitActions() {
+        val requests = AtomicReference<PhoneStatusRequirement>()
+        val screening = AtomicInteger()
+        show {
+            PhoneStatusContent(
+                PhoneSetupUiState(missingRole().copy(hasCallScreening = false, canRequestCallScreening = true)),
+                onBack = {}, onRequest = { requests.set(it) }, onScreening = { screening.incrementAndGet() },
+            )
+        }
+        val list = composeRule.onNodeWithTag("phone_status_list")
+        list.performScrollToIndex(2)
+        click(R.string.call_screening_enable_action)
+        assertEquals(null, requests.get())
+        assertEquals(1, screening.get())
+        list.performScrollToIndex(1)
+        click(R.string.onboarding_allow_default)
+        assertEquals(PhoneStatusRequirement.DEFAULT_DIALER, requests.get())
+        assertEquals(1, screening.get())
     }
 
     @Test
@@ -185,7 +295,7 @@ class OnboardingFlowScreenTest {
         )) {
             val contrast = AtomicReference<Float>()
             testContent.show {
-                ContactsAppTheme(themeMode = mode, darkModeStyle = style) {
+                ContactsAppTheme(themeMode = mode, darkModeStyle = style, accentBarStyle = AccentBarStyle.MODERN) {
                     contrast.set(setupContrastRatio(setupActionContentColor(accent), setupActionContainerColor(accent)))
                     Content(PhoneSetupUiState(missingRole()))
                 }
@@ -232,7 +342,7 @@ class OnboardingFlowScreenTest {
             )
         }
         composeRule.onNodeWithTag("onboarding_body").performScrollToIndex(1)
-        node(R.string.onboarding_optional_tools_title).assertIsDisplayed()
+        node(R.string.onboarding_optional_tools_title).assertIsDisplayed().performClick()
         click(ToolsR.string.tools_preset_everything)
         assertEquals(ToolsPreset.EVERYTHING, selectedPreset.get())
         click(R.string.onboarding_customize_tools)
@@ -270,7 +380,7 @@ class OnboardingFlowScreenTest {
 
     @Composable
     private fun Theme(content: @Composable () -> Unit) {
-        ContactsAppTheme(themeMode = ThemeMode.DARK, darkModeStyle = DarkModeStyle.AMOLED, content = content)
+        ContactsAppTheme(themeMode = ThemeMode.DARK, darkModeStyle = DarkModeStyle.AMOLED, accentBarStyle = AccentBarStyle.MODERN, content = content)
     }
 
     private fun show(content: @Composable () -> Unit) {

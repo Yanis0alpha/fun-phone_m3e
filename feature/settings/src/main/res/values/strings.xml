@@ -2,6 +2,7 @@
 <resources xmlns:tools="http://schemas.android.com/tools">
     <string name="about_copyright" translatable="false">© Bookverse 2026</string>
     <string name="onboarding_tagline">Your private dialer with intuitive contact management and useful tools.</string>
+    <string name="onboarding_not_now">Not now</string>
     <string name="onboarding_get_started">Get started</string>
     <string name="blocked_numbers_title">Blocked numbers</string>
     <string name="blocked_numbers_description">Manage the numbers you block through Fun Phone.</string>

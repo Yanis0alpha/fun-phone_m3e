@@ -2,10 +2,15 @@ package com.bookverse.contacts.settings
 
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.compositionLocalOf
+import kotlin.math.roundToInt
 
 @Immutable
 data class AnimationSpeed private constructor(val durationMs: Int) {
     val step: Int get() = durationMs / STEP_MS
+
+    /** Scale a design token once. Compose's frame clock owns nonzero Android animator scales. */
+    fun durationFor(normalMillis: Int, systemScale: Float): Int =
+        if (systemScale <= 0f) 0 else (normalMillis * (durationMs.toFloat() / NORMAL.durationMs)).roundToInt()
 
     val name: String
         get() = when (this) {

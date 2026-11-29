@@ -1,23 +1,19 @@
 package com.bookverse.contacts.ui.navigation
 
-import androidx.compose.foundation.pager.PagerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.runtime.getValue
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.bookverse.contacts.data.model.Contact
 import com.bookverse.contacts.domain.call.CallState
 import com.bookverse.contacts.domain.call.UiCall
 import com.bookverse.contacts.ui.auth.PasswordAuthState
-import com.bookverse.contacts.utils.SecondaryScreen
 import com.bookverse.contacts.ui.viewmodel.ContactsViewModel
 import com.bookverse.contacts.ui.viewmodel.NavigationViewModel
+import com.bookverse.contacts.utils.SecondaryScreen
 
 @Composable
 fun NavigationEffects(
-    currentScreen: String,
-    pagerState: PagerState,
-    mainTabRoutes: List<String>,
     navigationViewModel: NavigationViewModel,
     openFavorites: Boolean,
     openContactDetails: Boolean,
@@ -46,8 +42,6 @@ fun NavigationEffects(
     authMethod: com.bookverse.contacts.ui.viewmodel.PasswordAuthMethod?
 ) {
     val contacts by contactsViewModel.contacts.collectAsStateWithLifecycle()
-
-    MainTabPagerSync(currentScreen, pagerState, mainTabRoutes, navigationViewModel)
 
     LaunchedEffect(openFavorites, openContactDetails, contactId, contacts) {
         if (openFavorites && !openContactDetails) {

@@ -19,10 +19,8 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.heading
@@ -30,9 +28,10 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import com.bookverse.contacts.settings.AnimationSpeed.Companion.LocalAnimationSpeed
 import com.bookverse.contacts.ui.theme.AccentBarStyle
+import com.bookverse.contacts.ui.theme.ExpressiveMotion
 import com.bookverse.contacts.ui.theme.LocalAppChromeStyle
+import com.bookverse.contacts.ui.theme.expressiveDuration
 
 @Composable
 fun Modifier.emptyTabViewport(top: Dp): Modifier = fillMaxSize()
@@ -47,12 +46,10 @@ fun ExpressiveEmptyState(
     actions: (@Composable () -> Unit)? = null,
 ) {
     val scheme = MaterialTheme.colorScheme
-    val speed = LocalAnimationSpeed.current.durationMs
-    val systemScale = rememberCoroutineScope().coroutineContext[MotionDurationScale]?.scaleFactor ?: 1f
-    val animate = speed > 0 && systemScale > 0f && LocalAppChromeStyle.current == AccentBarStyle.MODERN
-    val entry = remember(icon) { Animatable(if (animate) 0f else 1f) }
-    LaunchedEffect(entry, animate, speed) {
-        if (animate) entry.animateTo(1f, tween(speed.coerceAtMost(360))) else entry.snapTo(1f)
+    val duration = if (LocalAppChromeStyle.current == AccentBarStyle.MODERN) expressiveDuration(ExpressiveMotion.Travel) else 0
+    val entry = remember(icon) { Animatable(if (duration > 0) 0f else 1f) }
+    LaunchedEffect(entry, duration) {
+        if (duration > 0) entry.animateTo(1f, tween(duration, easing = ExpressiveMotion.enter)) else entry.snapTo(1f)
     }
     Column(
         modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 16.dp),

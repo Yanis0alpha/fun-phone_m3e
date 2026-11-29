@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="onboarding_tagline">Ihre private Telefon-App mit intuitiver Kontaktverwaltung und optionalen Werkzeugen.</string>
+    <string name="onboarding_not_now">Nicht jetzt</string>
     <string name="onboarding_get_started">Los geht’s</string>
     <string name="blocked_numbers_title">Blockierte Nummern</string>
     <string name="blocked_numbers_description">Verwalten Sie die Nummern, die Sie über Fun Phone blockieren.</string>

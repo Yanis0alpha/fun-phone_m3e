@@ -83,6 +83,17 @@ inicia con una pulsación explícita; si se pospone, la misma capacidad se recup
 teléfono sin ocultar los contactos ni mostrar un diálogo automático al entrar en la pantalla
 principal.
 
+Como en Messages M3 Expressive, cuatro figuras **estáticas** (Cookie12, Clover8, Sunny y Cookie9)
+enmarcan la bienvenida. Abajo hay una pareja de acciones: empezar o posponer. Empezar abre la misma
+hoja al 90 % de la altura útil; en una ventana baja o con letra grande usa toda la altura útil.
+En reposo ocupa el 10 % (normalmente al menos 80 dp); los botones pasan a una columna desplazable
+si no caben. La lista y el pie de acciones tienen scroll independiente. Solo tras empezar se puede
+arrastrar el asa hacia abajo; plegar, Atrás y girar el teléfono nunca solicitan acceso. Se restaura
+el paso lógico, no la posición de un arrastre a medias. En Moderno el vidrio solo muestrea la
+geometría de fondo; sin permiso de captura, capacidad de blur o efectos, la hoja es opaca.
+Estado del teléfono retoma la misma iconografía y las filas conectadas; el rol de cribado de
+llamadas sigue siendo opcional y separado del siguiente requisito.
+
 ```mermaid
 flowchart LR
     System[Android] -->|tel: / rol de marcador| Dialer[Marcador]
@@ -265,6 +276,10 @@ lista filtrada y sin duplicados.
   del destino mantiene su posición al recomponer. Las fotos y sus iniciales comparten una máscara
   por identidad (gema, trébol o galletas con distintos lóbulos), sin modificar la foto. Son las
   mismas siluetas que recortan las placas de iconos y asoman, más grandes y giradas, por el borde.
+  Los contornos son datos vectoriales **oficiales** de [Material Components for Android 1.14.0](https://github.com/material-components/material-components-android/tree/66c334b7946dabf33adfe1a2b7cad6bcaa4ea3ad/lib/java/com/google/android/material/shape/res/drawable),
+  no aproximaciones ni llamadas a `MaterialShapes.toShape()` de otra BOM. `MaterialShapePaths`
+  conserva los trazados originales (Apache-2.0); `MaterialSilhouette` quita el margen de exportación
+  y escala una copia para cada máscara, sin deformar el contorno ni la foto.
   Los estados vacíos usan una de estas placas sobre el título y se pueden desplazar con letra grande.
   El fondo no se extiende a editores, destinos protegidos o llamadas.
 - Los grids deben responder al ancho disponible; el número configurable de columnas nunca puede
@@ -440,6 +455,12 @@ y listas por ruta/carpeta; nunca guarda contenido de formularios. Las pestañas 
 sus estados al volver desde un detalle. `MainTabPagerSync` coordina el toque y el swipe con el
 indicador de la barra de navegación. Las transiciones conservan sus tipos, invierten la dirección al volver y
 respetan la velocidad elegida y la escala de animaciones del sistema.
+En Moderno, al tocar otro destino el contenido baja a 0,88× en 180 ms, el pager salta a la página
+elegida y crece en 280 ms (a velocidad normal). El dock no se escala y el swipe sigue siendo nativo.
+La hoja de bienvenida, la pulsación de grupos y las entradas de estados vacíos comparten tiempos
+y curvas enfatizadas; no se multiplica dos veces la escala Android. OFF o escala cero omiten el
+movimiento sin quitar las acciones. Las llamadas, editores y pantallas protegidas no usan la
+nueva transición de directorio.
 
 Las pestañas principales comparten una `NavigationBar` Material 3 flotante. Moderno usa esquinas
 exteriores de 32 dp, sombra y un icono relleno para el destino activo; los demás usan contornos.

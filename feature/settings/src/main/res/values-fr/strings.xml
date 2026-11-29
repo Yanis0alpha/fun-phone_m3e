@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="onboarding_tagline">Votre composeur privé avec gestion intuitive des contacts et outils facultatifs.</string>
+    <string name="onboarding_not_now">Pas maintenant</string>
     <string name="onboarding_get_started">Commencer</string>
     <string name="blocked_numbers_title">Numéros bloqués</string>
     <string name="blocked_numbers_description">Gérez les numéros que vous bloquez via Fun Phone.</string>

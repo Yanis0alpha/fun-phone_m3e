@@ -72,6 +72,8 @@ done
 app_test_classes="com.bookverse.contacts.ui.screens.settings.OnboardingRestorationTest"
 app_test_classes+=",com.bookverse.contacts.ui.navigation.MainTabNavigationBarTest"
 app_test_classes+=",com.bookverse.contacts.ui.navigation.MainDialerSheetTest"
+app_test_classes+=",com.bookverse.contacts.ui.navigation.ModernPagerTest#tapThenSwipeKeepsRouteAndIndicatorTogether"
+app_test_classes+=",com.bookverse.contacts.ui.navigation.ModernPagerTest#motionOffSelectsWithoutShrinkingOrSettlingThroughOtherPages"
 app_test_classes+=",com.bookverse.contacts.ui.components.ModernChromeTest#floatingSecondaryHeaderGroupsActionsWithoutMergingTheirTargets"
 app_test_classes+=",com.bookverse.contacts.ui.components.ModernChromeTest#theRectangularFrameContinuesAlongsideTheIdleAndEditableSearchField"
 app_test_classes+=",com.bookverse.contacts.ui.components.ModernChromeTest#modernDockFramesSearchAboveACenteredHeadingAllTheWayToTheEdge"

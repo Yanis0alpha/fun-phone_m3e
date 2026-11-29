@@ -2,6 +2,7 @@ package com.bookverse.contacts.ui.components
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -17,8 +18,8 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
@@ -33,34 +34,39 @@ fun PermissionBanner(
 ) {
     val colors = MaterialTheme.colorScheme
     Surface(
-        modifier = Modifier.fillMaxWidth().background(colors.background).padding(horizontal = 24.dp, vertical = 12.dp),
-        shape = RoundedCornerShape(22.dp),
-        color = colors.surface,
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+        shape = RoundedCornerShape(24.dp),
+        color = expressiveListColor(),
         contentColor = colors.onSurface,
     ) {
         Column(
             modifier = Modifier.heightIn(max = 280.dp).verticalScroll(rememberScrollState()).padding(20.dp),
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
-            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                Icon(Lucide.Smartphone, null, tint = colors.onSurface, modifier = Modifier.size(24.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(40.dp).background(colors.secondaryContainer, CookiePlate), contentAlignment = Alignment.Center) {
+                    Icon(Lucide.Smartphone, null, tint = colors.onSecondaryContainer, modifier = Modifier.size(22.dp))
+                }
                 Text(stringResource(R.string.permission_banner_title), style = MaterialTheme.typography.titleMedium)
             }
             Text(stringResource(R.string.permission_banner_description), style = MaterialTheme.typography.bodyMedium)
-            Button(
-                onClick = onReviewPhoneStatus,
-                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                shape = RoundedCornerShape(20.dp),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = colors.primary,
-                    contentColor = colors.onPrimary,
-                ),
-            ) { Text(stringResource(R.string.permission_banner_cta)) }
-            TextButton(
-                onClick = onChooseTools,
-                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                colors = ButtonDefaults.textButtonColors(contentColor = colors.onSurface),
-            ) { Text(stringResource(R.string.onboarding_choose_tools)) }
+            Column(verticalArrangement = Arrangement.spacedBy(GroupRowGap)) {
+                Button(
+                    onClick = onReviewPhoneStatus,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                    shape = connectedRowShape(0, 1),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = colors.primary,
+                        contentColor = colors.onPrimary,
+                    ),
+                ) { Text(stringResource(R.string.permission_banner_cta)) }
+                Button(
+                    onClick = onChooseTools,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                    shape = connectedRowShape(1, 1),
+                    colors = ButtonDefaults.buttonColors(containerColor = colors.surfaceContainerHigh, contentColor = colors.onSurface),
+                ) { Text(stringResource(R.string.onboarding_choose_tools)) }
+            }
         }
     }
 }

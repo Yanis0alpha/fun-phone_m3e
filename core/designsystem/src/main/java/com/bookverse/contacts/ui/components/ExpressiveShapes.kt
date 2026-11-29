@@ -1,72 +1,60 @@
 package com.bookverse.contacts.ui.components
 
-import androidx.compose.foundation.shape.GenericShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.geometry.center
+import androidx.compose.ui.graphics.Matrix
 import androidx.compose.ui.graphics.Outline
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.vector.PathParser
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
-import kotlin.math.PI
-import kotlin.math.cos
-import kotlin.math.sin
 import kotlin.random.Random
 
-private fun scallopedShape(lobes: Int, depth: Double): Shape {
-    val steps = lobes * 4
-    val step = 2 * PI / steps
-    val knots = List(steps) { i ->
-        val t = i * step
-        val r = 1.0 - depth * (1.0 - cos(lobes * t))
-        val dr = -depth * lobes * sin(lobes * t)
-        val point = Offset(((1 + r * cos(t)) / 2).toFloat(), ((1 + r * sin(t)) / 2).toFloat())
-        val tangent = Offset(((dr * cos(t) - r * sin(t)) * step / 6).toFloat(), ((dr * sin(t) + r * cos(t)) * step / 6).toFloat())
-        point to tangent
-    }
-    return GenericShape { size, _ ->
-        val start = knots.first().first
-        moveTo(start.x * size.width, start.y * size.height)
-        knots.forEachIndexed { i, (p, tangent) ->
-            val (next, nextTangent) = knots[(i + 1) % steps]
-            val a = p + tangent
-            val b = next - nextTangent
-            cubicTo(a.x * size.width, a.y * size.height, b.x * size.width, b.y * size.height, next.x * size.width, next.y * size.height)
+/** Official static Material silhouettes without requiring the newer Compose MaterialShapes API. */
+enum class MaterialSilhouette(private val data: String) : Shape {
+    Gem(MaterialShapePaths.GEM),
+    Cookie6(MaterialShapePaths.COOKIE_6),
+    Cookie7(MaterialShapePaths.COOKIE_7),
+    Cookie9(MaterialShapePaths.COOKIE_9),
+    Cookie12(MaterialShapePaths.COOKIE_12),
+    Clover8(MaterialShapePaths.CLOVER_8),
+    Sunny(MaterialShapePaths.SUNNY);
+
+    // Strip the drawable's export margins, but preserve the geometry and aspect ratio.
+    private val centered by lazy {
+        PathParser().parsePathString(data).toPath().apply {
+            val bounds = getBounds()
+            translate(-bounds.center)
+            val factor = 1f / maxOf(bounds.width, bounds.height)
+            transform(Matrix().apply { scale(factor, factor) })
         }
-        close()
     }
+
+    override fun createOutline(size: Size, layoutDirection: LayoutDirection, density: Density): Outline =
+        Outline.Generic(Path().apply {
+            addPath(centered)
+            transform(Matrix().apply { scale(size.minDimension, size.minDimension) })
+            translate(size.center)
+        })
 }
 
-val CookiePlate: Shape = scallopedShape(6, 0.082)
-private val gem = GenericShape { size, _ ->
-    val w = size.width
-    val h = size.height
-    moveTo(w * 0.50f, h)
-    cubicTo(w * 0.40f, h, w * 0.02f, h * 0.87f, 0f, h * 0.77f)
-    cubicTo(0f, h * 0.61f, w * 0.035f, h * 0.31f, w * 0.12f, h * 0.21f)
-    cubicTo(w * 0.19f, h * 0.12f, w * 0.37f, 0f, w * 0.50f, 0f)
-    cubicTo(w * 0.63f, 0f, w * 0.81f, h * 0.12f, w * 0.88f, h * 0.21f)
-    cubicTo(w * 0.965f, h * 0.31f, w, h * 0.61f, w, h * 0.77f)
-    cubicTo(w * 0.98f, h * 0.87f, w * 0.60f, h, w * 0.50f, h)
-    close()
-}
-
-private val silhouettes = listOf(
-    gem, CookiePlate, scallopedShape(7, 0.078), scallopedShape(9, 0.056),
-    scallopedShape(12, 0.046), scallopedShape(8, 0.12), scallopedShape(4, 0.145),
-)
+val CookiePlate: Shape = MaterialSilhouette.Cookie6
 
 fun expressiveShape(key: String): Shape {
     val mixedHash = key.hashCode() * -1640531527
-    return silhouettes[(mixedHash ushr 16) % silhouettes.size]
+    return MaterialSilhouette.entries[(mixedHash ushr 16) % MaterialSilhouette.entries.size]
 }
 
 private data class Motif(val outline: Outline, val offset: Offset, val center: Offset, val angle: Float)
@@ -78,7 +66,7 @@ fun Modifier.materialShapePattern(key: String): Modifier {
     val stone = scheme.outlineVariant
     return drawWithCache {
         val random = Random(key.hashCode())
-        val shapes = silhouettes.shuffled(random)
+        val shapes = MaterialSilhouette.entries.shuffled(random)
         val motifs = List(4) { i ->
             val side = (size.minDimension * (0.38f + random.nextFloat() * 0.16f)).coerceAtMost(216.dp.toPx())
             val right = (i % 2 == 0) == (layoutDirection == LayoutDirection.Ltr)

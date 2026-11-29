@@ -307,8 +307,8 @@ class MainActivity : LocalizedAppCompatActivity() {
                             accentBarStyle == AccentBarStyle.RETRO &&
                                 !isIncomingCall && secondaryScreen != SecondaryScreen.IN_CALL
                         }
-                        val statusBarBackground = retroStatusBarColor ?: backgroundColor
-                        val systemBarsReady = isDataLoaded && hasCompletedOnboarding
+                        val statusBarBackground = if (hasCompletedOnboarding) retroStatusBarColor ?: backgroundColor else backgroundColor
+                        val systemBarsReady = isDataLoaded
                         LaunchedEffect(systemBarsReady, backgroundColor) {
                             if (systemBarsReady) {
                                 configureTransparentSystemBars(backgroundColor, statusBarBackground)

@@ -42,4 +42,19 @@ class AnimationSpeedTest {
         assertEquals(AnimationSpeed.OFF, AnimationSpeed.fromName("-40"))
         assertEquals(400, AnimationSpeed.fromName("390").durationMs)
     }
+
+    @Test
+    fun expressiveTokensRespectTheSliderButDoNotDoubleApplyTheSystemScale() {
+        assertEquals(450, AnimationSpeed.NORMAL.durationFor(450, 1f))
+        assertEquals(225, AnimationSpeed.FAST.durationFor(450, 1f))
+        assertEquals(675, AnimationSpeed.SLOW.durationFor(450, 1f))
+        assertEquals(360, AnimationSpeed.of(600).durationFor(300, 0.5f))
+        assertEquals(360, AnimationSpeed.of(600).durationFor(300, 2f))
+    }
+
+    @Test
+    fun eitherMotionOffSettingSkipsEvenLongTransitions() {
+        assertEquals(0, AnimationSpeed.NORMAL.durationFor(450, 0f))
+        assertEquals(0, AnimationSpeed.OFF.durationFor(450, 2f))
+    }
 }

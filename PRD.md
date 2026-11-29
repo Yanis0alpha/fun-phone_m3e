@@ -35,7 +35,9 @@ repository/data boundaries across feature and core Gradle modules.
 - Two-step onboarding: a concise welcome with contact/call benefits, followed by guided phone setup.
   Each missing requirement is requested only after an explicit tap; users can continue immediately
   in limited mode and recover through Device Status. The welcome also offers optional tool presets
-  and custom visibility, with the same choices preserved in Settings.
+  and custom visibility, with the same choices preserved in Settings. Its static Material backdrop
+  and glass action pair lead into one expandable setup sheet. “Not now” is available before any
+  prompt; Back or folding the grip returns to the welcome, never to a permission request.
 - Limited-mode guidance links to Device Status and tool customization without automatically
   requesting access or changing tool visibility. Setup is reconciled on return from Android Settings
   and Device Status, including notification channels, exact-alarm access for birthday reminders,
@@ -279,7 +281,7 @@ repository/data boundaries across feature and core Gradle modules.
 - Adaptive layouts with responsive typography scales.
 
 ### 6.2 Key Screens & States
-- **Main Tabs**: Bottom nav + pager for Favorites, Contacts, Recents, optional Extras, and Settings. All tabs have stable, tonal background shapes. In Modern, one edge-attached glass header frames search above the centered title, and content scrolls behind a floating navigation dock. Glass falls back to a solid surface without changing the layout.
+- **Main Tabs**: Bottom nav + pager for Favorites, Contacts, Recents, optional Extras, and Settings. All tabs have stable, tonal background shapes. In Modern, one edge-attached glass header frames search above the centered title, and content scrolls behind a floating navigation dock. Glass falls back to a solid surface without changing the layout. Modern dock taps shrink, swap and grow the page over its backdrop without scrolling past intermediate tabs; direct swipes still use the pager.
 - **Favorites Grid**: Configurable columns, reorder drag handles, widget sync indicator.
 - **Contact List & Detail**: A tap in Contacts or Favorites opens a Material identity sheet with grouped call, SMS, WhatsApp and full-card actions. A long press in Contacts still selects. Portraits and initials share a stable shape per contact.
 - **History**: Responsive, date-grouped call tiles. Tapping an entry shows the name or unsaved number and its actions in one pill, with that day’s activity beneath it. Editing a number and confirmed deletion keep their existing scope.

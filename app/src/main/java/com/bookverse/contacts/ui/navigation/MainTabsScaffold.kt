@@ -1,5 +1,7 @@
 package com.bookverse.contacts.ui.navigation
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -7,8 +9,11 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.grid.LazyGridState
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.FloatState
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -16,9 +21,11 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.bookverse.contacts.App
 import com.bookverse.contacts.BuildConfig
 import com.bookverse.contacts.data.backup.AppBackupManager
@@ -28,6 +35,7 @@ import com.bookverse.contacts.ui.components.LocalAppBackdrop
 import com.bookverse.contacts.ui.components.LocalAppBarRoute
 import com.bookverse.contacts.ui.components.LocalBackdropAllowed
 import com.bookverse.contacts.ui.components.LocalMainContentBottomPadding
+import com.bookverse.contacts.ui.components.materialShapePattern
 import com.bookverse.contacts.ui.components.rememberAppBackdrop
 import com.bookverse.contacts.ui.screens.contacts.ContactListScreen
 import com.bookverse.contacts.ui.screens.contacts.FavoritesScreen
@@ -70,6 +78,9 @@ fun MainTabsScaffold(
     dialerNumber: String,
     onAddDialedContact: (String, Country?) -> Unit,
 ) {
+    val nav by navigationViewModel.uiState.collectAsStateWithLifecycle()
+    val routes = remember(mainTabs) { mainTabs.map { it.route } }
+    val pageScale = MainTabPagerSync(nav.currentScreen, pagerState, routes, navigationViewModel)
     val tabStateHolder = rememberSaveableStateHolder()
     var quickContactId by rememberSaveable(mainTabs.getOrNull(pagerState.settledPage)?.route) { mutableStateOf<String?>(null) }
 
@@ -105,9 +116,8 @@ fun MainTabsScaffold(
         },
     ) { innerPadding ->
         val dockClearance = if (overlayDock) innerPadding.calculateBottomPadding() else 0.dp
-        HorizontalPager(
-            state = pagerState,
-            key = { mainTabs[it].route },
+        MainTabPages(
+            pagerState = pagerState, tabs = mainTabs, scale = pageScale,
             modifier = Modifier.fillMaxSize()
                 .then(if (overlayDock) Modifier else Modifier.padding(innerPadding))
                 .consumeWindowInsets(innerPadding),
@@ -243,4 +253,22 @@ private fun SettingsTab(
         onNavigateToToolsReorder = { onOpen(SecondaryScreen.TOOLS_ORDER) },
         isCurrentPage = isCurrentPage,
     )
+}
+
+@Composable
+private fun MainTabPages(
+    pagerState: PagerState,
+    tabs: List<NavigationItem>,
+    scale: FloatState,
+    modifier: Modifier,
+    page: @Composable (Int) -> Unit,
+) {
+    Box(modifier) {
+        val turning by remember(scale) { derivedStateOf { scale.floatValue < 1f } }
+        if (turning) Box(Modifier.matchParentSize().background(MaterialTheme.colorScheme.background).materialShapePattern("tab-switch"))
+        HorizontalPager(
+            state = pagerState, key = { tabs[it].route },
+            modifier = Modifier.fillMaxSize().graphicsLayer { scaleX = scale.floatValue; scaleY = scaleX },
+        ) { page(it) }
+    }
 }

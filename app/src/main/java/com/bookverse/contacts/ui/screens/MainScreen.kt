@@ -5,6 +5,8 @@ import android.app.Activity
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.ExperimentalAnimationApi
 import androidx.compose.animation.core.EaseInElastic
 import androidx.compose.animation.core.EaseOutElastic
@@ -43,7 +45,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalResources
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.bookverse.contacts.core.ui.R
 import com.bookverse.contacts.data.model.Contact
@@ -61,6 +66,7 @@ import com.bookverse.contacts.integration.ExpensesViewModelFactory
 import com.bookverse.contacts.service.DefaultCallRepository
 import com.bookverse.contacts.service.birthday.BirthdayReminderNotifier
 import com.bookverse.contacts.service.birthday.BirthdayReminderScheduler
+import com.bookverse.contacts.settings.AnimationSpeed
 import com.bookverse.contacts.settings.AnimationSpeed.Companion.LocalAnimationSpeed
 import com.bookverse.contacts.settings.Country
 import com.bookverse.contacts.settings.Fonts
@@ -76,6 +82,8 @@ import com.bookverse.contacts.ui.navigation.NavigationEffects
 import com.bookverse.contacts.ui.navigation.NavigationItem
 import com.bookverse.contacts.ui.navigation.SecondaryScreenContent
 import com.bookverse.contacts.ui.theme.ContactsAppTheme
+import com.bookverse.contacts.ui.theme.ExpressiveMotion
+import com.bookverse.contacts.ui.theme.expressiveDuration
 import com.bookverse.contacts.ui.theme.accentPalette
 import com.bookverse.contacts.ui.viewmodel.AppSettingsViewModel
 import com.bookverse.contacts.ui.theme.AccentBarStyle
@@ -317,7 +325,9 @@ fun MainScreen(
 
     val routeStateHolder = androidx.compose.runtime.saveable.rememberSaveableStateHolder()
     val appBarStates = com.bookverse.contacts.ui.components.rememberAppBarStateRegistry()
-    val duration = animationSpeed.durationMs
+    val duration = expressiveDuration(AnimationSpeed.NORMAL.durationMs, animationSpeed)
+    val travel = expressiveDuration(ExpressiveMotion.Travel, animationSpeed)
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
 
     val passwordAuthState = rememberPasswordAuthState(appSettingsViewModel)
     val passwordBackupActions = com.bookverse.contacts.ui.screens.passwords.rememberPasswordBackupActions(
@@ -382,9 +392,6 @@ fun MainScreen(
     }
 
     NavigationEffects(
-        currentScreen = currentScreen,
-        pagerState = pagerState,
-        mainTabRoutes = mainTabRoutes,
         navigationViewModel = navigationViewModel,
         openFavorites = openFavorites,
         openContactDetails = openContactDetails,
@@ -413,26 +420,21 @@ fun MainScreen(
         authMethod = passwordAuthMethod
     )
 
-    fun getTransitionSpec(slideDirection: Int) = when (transitionType) {
-        TransitionType.SCALE -> scaleIn(animationSpec = tween(duration)) togetherWith scaleOut(
-            animationSpec = tween(duration)
-        )
+    fun getTransitionSpec(slideDirection: Int, modern: Boolean) = when (transitionType) {
+        TransitionType.SCALE -> if (modern) {
+            (scaleIn(tween(travel, easing = ExpressiveMotion.enter), initialScale = ExpressiveMotion.TabMinScale) + fadeIn(tween(travel))) togetherWith
+                (scaleOut(tween(travel, easing = ExpressiveMotion.exit), targetScale = ExpressiveMotion.TabMinScale) + fadeOut(tween(travel)))
+        } else scaleIn(tween(duration)) togetherWith scaleOut(tween(duration))
 
         TransitionType.SLIDE -> {
-            if (slideDirection > 0) {
-                slideInHorizontally(animationSpec = tween(duration)) { it } togetherWith slideOutHorizontally(
-                    animationSpec = tween(duration)
-                ) { -it }
-            } else {
-                slideInHorizontally(animationSpec = tween(duration)) { -it } togetherWith slideOutHorizontally(
-                    animationSpec = tween(duration)
-                ) { it }
-            }
+            val spec = if (modern) tween<IntOffset>(travel, easing = ExpressiveMotion.emphasized) else tween<IntOffset>(duration)
+            val sign = if (modern && rtl) -slideDirection else slideDirection
+            slideInHorizontally(spec) { it * sign } togetherWith slideOutHorizontally(spec) { -it * sign }
         }
 
-        TransitionType.FADE -> fadeIn(animationSpec = tween(duration)) togetherWith fadeOut(
-            animationSpec = tween(duration)
-        )
+        TransitionType.FADE -> if (modern) {
+            fadeIn(tween(travel, easing = ExpressiveMotion.enter)) togetherWith fadeOut(tween(travel, easing = ExpressiveMotion.exit))
+        } else fadeIn(tween(duration)) togetherWith fadeOut(tween(duration))
 
         TransitionType.FLIP -> slideInVertically(animationSpec = tween(duration)) { it * slideDirection } togetherWith slideOutVertically(
             animationSpec = tween(duration)
@@ -541,7 +543,13 @@ fun MainScreen(
                     ) {
                         AnimatedContent(
                             targetState = secondaryScreen,
-                            transitionSpec = { getTransitionSpec(if (navState.direction == com.bookverse.contacts.ui.viewmodel.NavigationDirection.FORWARD) 1 else -1) },
+                            transitionSpec = {
+                                if (duration == 0) EnterTransition.None togetherWith ExitTransition.None
+                                else getTransitionSpec(
+                                    slideDirection = if (navState.direction == com.bookverse.contacts.ui.viewmodel.NavigationDirection.FORWARD) 1 else -1,
+                                    modern = accentBarStyle == AccentBarStyle.MODERN && initialState.usesDirectoryMotion() && targetState.usesDirectoryMotion(),
+                                )
+                            },
                             modifier = Modifier.fillMaxSize()
                         ) { screen ->
                             when (screen) {
@@ -674,4 +682,12 @@ fun MainScreen(
             state = passwordAuthState,
         )
     }
+}
+
+// Calls, editors and protected routes keep their existing transition and window ownership.
+private fun SecondaryScreen?.usesDirectoryMotion(): Boolean = when (this) {
+    null, SecondaryScreen.DETAIL, SecondaryScreen.PROFILE, SecondaryScreen.ABOUT,
+    SecondaryScreen.PHONE_STATUS, SecondaryScreen.TOOLS_ORDER, SecondaryScreen.FAVORITES_ORDER,
+    SecondaryScreen.DUPLICATE_CONTACTS, SecondaryScreen.CONTACT_RECYCLE_BIN -> true
+    else -> false
 }

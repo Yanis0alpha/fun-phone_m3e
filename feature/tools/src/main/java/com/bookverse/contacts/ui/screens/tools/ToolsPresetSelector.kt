@@ -3,6 +3,7 @@ package com.bookverse.contacts.ui.screens.tools
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
@@ -21,6 +22,8 @@ import androidx.compose.ui.unit.dp
 import com.bookverse.contacts.data.model.ToolsOrderConfig
 import com.bookverse.contacts.data.model.ToolsPreset
 import com.bookverse.contacts.feature.tools.R
+import com.bookverse.contacts.ui.components.GroupRowGap
+import com.bookverse.contacts.ui.components.connectedRowShape
 
 @Composable
 fun ToolsPresetSelector(
@@ -44,30 +47,32 @@ fun ToolsPresetSelector(
             style = MaterialTheme.typography.bodySmall,
             color = colorScheme.onSurface
         )
-        ToolsPreset.entries.forEach { preset ->
-            val selected = selectedPreset == preset
-            Button(
-                onClick = { onPresetSelected(preset) },
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(12.dp),
-                colors = ButtonDefaults.buttonColors(
-                    containerColor = if (selected) colorScheme.primaryContainer else colorScheme.surface,
-                    contentColor = colorScheme.onSurface,
-                ),
-            ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 2.dp)
+        Column(verticalArrangement = Arrangement.spacedBy(GroupRowGap)) {
+            ToolsPreset.entries.forEachIndexed { index, preset ->
+                val active = selectedPreset == preset
+                Button(
+                    onClick = { onPresetSelected(preset) },
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).semantics { selected = active },
+                    shape = connectedRowShape(index, ToolsPreset.entries.lastIndex),
+                    colors = ButtonDefaults.buttonColors(
+                        containerColor = if (active) colorScheme.primaryContainer else colorScheme.surfaceContainerHigh,
+                        contentColor = colorScheme.onSurface,
+                    ),
                 ) {
-                    Text(
-                        text = stringResource(preset.titleRes()),
-                        style = MaterialTheme.typography.labelLarge
-                    )
-                    Text(
-                        text = stringResource(preset.descriptionRes()),
-                        style = MaterialTheme.typography.bodySmall
-                    )
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(vertical = 2.dp)
+                    ) {
+                        Text(
+                            text = stringResource(preset.titleRes()),
+                            style = MaterialTheme.typography.labelLarge
+                        )
+                        Text(
+                            text = stringResource(preset.descriptionRes()),
+                            style = MaterialTheme.typography.bodySmall
+                        )
+                    }
                 }
             }
         }

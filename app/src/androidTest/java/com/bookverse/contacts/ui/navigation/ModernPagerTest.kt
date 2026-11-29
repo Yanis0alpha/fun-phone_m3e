@@ -7,11 +7,14 @@ import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.PagerState
 import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material3.Text
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.FloatState
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.MotionDurationScale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toPixelMap
 import androidx.compose.ui.platform.testTag
@@ -27,19 +30,25 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.SavedStateHandle
 import androidx.test.platform.app.InstrumentationRegistry
 import com.bookverse.contacts.core.ui.R
-import com.bookverse.contacts.ui.theme.ContactsAppTheme
+import com.bookverse.contacts.settings.AnimationSpeed
+import com.bookverse.contacts.settings.AnimationSpeed.Companion.LocalAnimationSpeed
 import com.bookverse.contacts.ui.theme.AccentBarStyle
-import com.bookverse.contacts.ui.viewmodel.NavigationViewModel
-import com.bookverse.contacts.ui.theme.ThemeMode
+import com.bookverse.contacts.ui.theme.ContactsAppTheme
 import com.bookverse.contacts.ui.theme.DarkModeStyle
+import com.bookverse.contacts.ui.theme.ExpressiveMotion
+import com.bookverse.contacts.ui.theme.ThemeMode
+import com.bookverse.contacts.ui.viewmodel.NavigationViewModel
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 
 class ModernPagerTest {
-    @get:Rule val compose = createComposeRule()
+    @get:Rule val compose = createComposeRule(effectContext = object : MotionDurationScale {
+        override val scaleFactor = 1f
+    })
     private lateinit var pagerState: PagerState
+    private lateinit var pageScale: FloatState
 
     @Test
     fun materialIndicatorUsesTheAccentOnlyOnTheSelectedTab() {
@@ -143,19 +152,52 @@ class ModernPagerTest {
         }
     }
 
-    private fun showPager(navigation: NavigationViewModel, toolsHidden: () -> Boolean = { false }) {
+    @Test
+    fun modernTapShrinksSwapsAndGrowsWithoutScrollingPastIntermediateTabs() {
+        val navigation = NavigationViewModel(SavedStateHandle())
+        showPager(navigation)
+        compose.mainClock.autoAdvance = false
+        compose.onNodeWithText(text(R.string.settings)).performClick()
+        compose.mainClock.advanceTimeBy(110)
+        compose.runOnIdle {
+            assertEquals(1, pagerState.currentPage)
+            assertTrue(pageScale.floatValue < 1f && pageScale.floatValue >= ExpressiveMotion.TabMinScale)
+            assertEquals(0f, pagerState.currentPageOffsetFraction, 0.001f)
+        }
+        compose.mainClock.advanceTimeBy(160)
+        compose.runOnIdle {
+            assertEquals(4, pagerState.currentPage)
+            assertTrue(pageScale.floatValue < 1f)
+        }
+        compose.mainClock.advanceTimeBy(400)
+        compose.mainClock.autoAdvance = true
+        compose.runOnIdle { assertEquals(1f, pageScale.floatValue, 0f) }
+    }
+
+    @Test
+    fun motionOffSelectsWithoutShrinkingOrSettlingThroughOtherPages() {
+        val navigation = NavigationViewModel(SavedStateHandle())
+        showPager(navigation, speed = AnimationSpeed.OFF)
+        compose.onNodeWithText(text(R.string.settings)).performClick().assertIsSelected()
+        compose.runOnIdle {
+            assertEquals(4, pagerState.settledPage)
+            assertEquals(1f, pageScale.floatValue, 0f)
+        }
+    }
+
+    private fun showPager(navigation: NavigationViewModel, speed: AnimationSpeed = AnimationSpeed.NORMAL, toolsHidden: () -> Boolean = { false }) {
         compose.setContent {
-            val tabs = mainNavigationTabs(toolsHidden())
-            val route by navigation.uiState.collectAsState()
-            val pager = rememberPagerState(initialPage = 1) { tabs.size }
-            pagerState = pager
-            MainTabPagerSync(route.currentScreen, pager, tabs.map { it.route }, navigation)
-            ContactsAppTheme(themeMode = ThemeMode.LIGHT, accentBarStyle = AccentBarStyle.MODERN) {
-                Column(Modifier.fillMaxSize()) {
-                    HorizontalPager(pager, Modifier.weight(1f).testTag("pages"), key = { tabs[it].route }) { Text("Page $it") }
-                    MainTabNavigationBar(
-                        tabs, pager.currentPage, { navigation.navigateTo(it.route) },
-                    )
+            CompositionLocalProvider(LocalAnimationSpeed provides speed) {
+                ContactsAppTheme(themeMode = ThemeMode.LIGHT, accentBarStyle = AccentBarStyle.MODERN) {
+                    val tabs = mainNavigationTabs(toolsHidden())
+                    val route by navigation.uiState.collectAsState()
+                    val pager = rememberPagerState(initialPage = 1) { tabs.size }
+                    pagerState = pager
+                    pageScale = MainTabPagerSync(route.currentScreen, pager, tabs.map { it.route }, navigation)
+                    Column(Modifier.fillMaxSize()) {
+                        HorizontalPager(pager, Modifier.weight(1f).testTag("pages"), key = { tabs[it].route }) { Text("Page $it") }
+                        MainTabNavigationBar(tabs, pager.currentPage, { navigation.navigateTo(it.route) })
+                    }
                 }
             }
         }

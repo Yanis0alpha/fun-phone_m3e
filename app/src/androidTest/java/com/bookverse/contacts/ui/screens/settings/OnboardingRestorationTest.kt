@@ -13,6 +13,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.StateRestorationTester
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
+import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
@@ -36,12 +37,17 @@ class OnboardingRestorationTest {
                 OnboardingFlowScreen(onFinish = { _, _ -> }, settingsViewModel = remember { AppSettingsViewModel() })
             }
         }
+        val sheet = composeRule.onNodeWithTag("onboarding_sheet")
+        val peek = sheet.fetchSemanticsNode().boundsInRoot.top
         composeRule.onNodeWithText(composeRule.activity.getString(SettingsR.string.onboarding_get_started))
             .performScrollTo().performClick()
+        val open = sheet.fetchSemanticsNode().boundsInRoot.top
         restoration.emulateSavedInstanceStateRestore()
+        assertEquals(open, sheet.fetchSemanticsNode().boundsInRoot.top, 2f)
         composeRule.onNodeWithText(composeRule.activity.getString(SettingsR.string.onboarding_setup_title)).assertIsDisplayed()
         composeRule.runOnUiThread { composeRule.activity.onBackPressedDispatcher.onBackPressed() }
         composeRule.onNodeWithText(composeRule.activity.getString(SettingsR.string.onboarding_welcome_title)).assertIsDisplayed()
+        assertEquals(peek, sheet.fetchSemanticsNode().boundsInRoot.top, 2f)
     }
     @Test
     fun cancelingAndroidRoleDialogReturnsToSetupAndCanFinishInLimitedMode() {
